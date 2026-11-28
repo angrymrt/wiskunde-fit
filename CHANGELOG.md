@@ -2,6 +2,15 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.30.0
+
+### Nieuw
+
+- **Hoofdstuk 5 van havo 3: Algebraïsche vaardigheden.** Vier nieuwe onderwerpen met 23 nieuwe soorten vragen. Bij Herleiden werk je haakjes weg en gebruik je de merkwaardige producten. Bij Machten herleiden vermenigvuldig, deel en tel je machten op. Bij Breuken met letters vereenvoudig je breuken, haal je de letter uit de breuk en tel je breuken op, ook als ze niet gelijknamig zijn. Bij Wortels herleiden vermenigvuldig en deel je wortels en zet je een zo groot mogelijke factor voor het wortelteken. Bij elk onderwerp staat uitleg, en bij een fout antwoord zie je wat er mis ging.
+- **Zelf een uitdrukking typen.** Bij deze vragen typ je het antwoord zelf, zoals `12a^3b^6`, `2a/(3c)` of `3√5`. Onder het veld zie je hoe de site het leest. De volgorde van de termen maakt niet uit. Klopt je antwoord maar kan het nog korter, dan zegt de site wat er nog niet herleid is.
+- **Drie nieuwe uitdagingen.** Haakjes wegwerken met machten, ontbinden en dan vereenvoudigen, en de wortel uit de noemer wegwerken. Ze hebben het label Uitdaging.
+- **Methode-indeling.** In Getal & Ruimte, 13e editie, havo 3 staat hoofdstuk 5 nu bij de vragen. Bij elke paragraaf staat wat je hier nog niet kunt oefenen.
+
 ## 1.29.0
 
 ### Nieuw
