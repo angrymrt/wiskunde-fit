@@ -279,6 +279,64 @@ test('nakijken en valkuilen in een vraag met twee uitdrukkingen (#304)', () => {
   );
 });
 
+test('stappen: de laatste stap is het antwoord, en de melding zegt waar het misging (#319)', () => {
+  const q = vraag();
+  // Elke stap op een eigen regel, met = ertussen of aan het begin, en lege regels: de laatste telt.
+  for (const raw of [
+    '2a^4 · 6a^3\n12a^7',
+    '2 · 6 · a^4 · a^3\n= 12a^7',
+    '2a^4 · 6a^3 = 2 · 6 · a^7 = 12a^7',
+    '\n12a^7\n\n',
+    '12a^7 =',
+  ])
+    assert.ok(UITDRUKKING.lees(raw) && checkAnswer(q, [raw, '7a^2']).ok, raw);
+  // Een tussenstap die niet herleid is, mag; de laatste moet herleid zijn.
+  const niet = findTrap(q, ['12a^7\n2a^4 · 6a^3', '7a^2']);
+  assert.equal(niet.id, 'getallen-niet-samen');
+  assert.match(niet.m, /^Je antwoord klopt, maar/);
+  // Fout: de melding zegt in welke stap het misging, met de valkuil erachter.
+  const keer = findTrap(q, ['2a^4 · 6a^3\n2 · 6 · a^12\n12a^12', '7a^2']);
+  assert.equal(keer.id, 'exponenten-keer');
+  assert.match(keer.m, /^Het ging mis in stap 2: .*\. Bij keer tel je de exponenten op\.$/);
+  assert.match(
+    findTrap(q, ['12a^12\n12a^12', '7a^2']).m,
+    /^Het ging mis in de eerste stap: .*\. Bij keer/,
+  );
+  assert.match(
+    findTrap(q, ['2a^4 · 6a^3\n12a^12', '7a^2']).m,
+    /^Het ging mis in de laatste stap: .*\. Bij keer/,
+  );
+  // Zonder valkuil die past: stap-fout, met de stap erbij.
+  const anders = findTrap(q, ['2a^4 · 6a^3\n2 · 6 · a\n12a', '7a^2']);
+  assert.equal(anders.id, 'stap-fout');
+  assert.match(anders.m, /^Het ging mis in stap 2: .*\. Kijk die stap nog eens na\.$/);
+  assert.match(anders.id, VALKUIL_ID);
+  // Met één stap blijft alles zoals het was.
+  assert.equal(findTrap(q, ['12a^12', '7a^2']).m, 'Bij keer tel je de exponenten op.');
+  assert.equal(findTrap(q, ['12a', '7a^2']), null);
+  // Een goed antwoord na een foute tussenstap is goed: alleen het antwoord telt.
+  assert.ok(checkAnswer(q, ['12a^12\n12a^7', '7a^2']).ok);
+  // Lezen kan alleen als elke stap te lezen is, en de Rekenhulp leest de laatste stap voor.
+  assert.ok(UITDRUKKING.lees('2a^4 · 6a^3\n= 12a^7'));
+  assert.ok(!UITDRUKKING.lees('2a^4 · (6a^3\n= 12a^7'));
+  assert.ok(!UITDRUKKING.lees('\n = \n'));
+  assert.equal(UITDRUKKING.welkeOnleesbaar('2a^4 · (6a^3\n= 12a^7'), 'Stap 1 kan ik niet lezen. ');
+  assert.equal(UITDRUKKING.welkeOnleesbaar('12a^7 +'), '');
+  assert.equal(UITDRUKKING.zeg('2a^4 · 6a^3\n12a^7'), UITDRUKKING.zeg('12a^7'));
+});
+
+test('de Rekenhulp: een nieuwe regel voor de volgende stap, en ⌫ haalt die weer weg (#319)', async () => {
+  const { uitdrukkingToetsen, uitdrukkingTyp } = await import('../src/js/ui/rekenhulp.js');
+  assert.match(uitdrukkingToetsen('a'), /data-k="V:REGEL"[^>]*aria-label="nieuwe regel/);
+  assert.equal(uitdrukkingTyp('2a · 6a', 'REGEL'), '2a · 6a\n');
+  assert.equal(uitdrukkingTyp('2a · 6a\n', 'REGEL'), '2a · 6a\n', 'geen lege regel erbij');
+  assert.equal(uitdrukkingTyp('', 'REGEL'), '');
+  assert.equal(uitdrukkingTyp('2a · 6a\n', 'WIS'), '2a · 6a');
+  assert.equal(uitdrukkingTyp('2a · 6a\n', '-'), '2a · 6a\n−');
+  assert.equal(uitdrukkingTyp('2a · 6a\n', '+'), '2a · 6a\n');
+  assert.equal(uitdrukkingTyp('2a · 6a\n12', 'a'), '2a · 6a\n12a');
+});
+
 test('een uitdrukking als HTML en in woorden (#304)', () => {
   assert.equal(
     U('12a^3b^6'),

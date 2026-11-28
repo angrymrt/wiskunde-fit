@@ -100,6 +100,8 @@ Een veld voor een **uitdrukking** (#304) laat de leerling een herleid antwoord z
 | `breuk: 'ervoor'` | Een breuk met een getal als noemer staat vóór de letter: `1/8x` en niet `x/8`.                  |
 | `wortelUitNoemer` | Met `true` mag er geen wortel in de noemer staan: `5/6√2` en niet `5/(3√2)`. Standaard mag het. |
 
+Het veld is een vak met meer regels (#319): de leerling mag tussenstappen schrijven, elk op een eigen regel of met `=` ertussen, en de laatste stap is het antwoord. Nakijken en valkuilen kijken alleen naar die laatste stap. Is het antwoord fout, dan zet `metUitdrukking` vóór de melding van de valkuil in welke stap het misging, en valt anders de valkuil `stap-fout`. Daar hoeft een generator niets voor te doen.
+
 Een valkuil bij een uitdrukking geef je een foute uitdrukking in `als` in plaats van een `f`. Hij valt als het antwoord daaraan gelijk is, in elke volgorde en schrijfwijze. `als` mag ook een lijst zijn, en `veld` is het nummer van het veld (standaard het eerste met een uitdrukking). `metUitdrukking` maakt er een gewone valkuil van; `npm test` faalt als een valkuil geen `f` heeft.
 
 ```js

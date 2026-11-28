@@ -367,6 +367,33 @@ function lees(raw) {
   return r;
 }
 
+// Stappen (#319). De leerling mag tussenstappen schrijven, elk op een eigen regel of met = ertussen,
+// zoals '3(a + 2) = 3a + 6'. Een = aan het begin of eind van een regel mag ook. De laatste stap is het
+// antwoord: alleen die moet herleid zijn.
+const stappen = (raw) =>
+  String(raw ?? '')
+    .split(/[\n=]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+const antwoordVan = (raw) => stappen(raw).pop() ?? '';
+// Het nummer (vanaf 0) van de eerste stap die niet gelijk is aan het goede antwoord, en dus ook niet aan
+// de opgave. Null bij één stap, of als elke stap gelijk is. Een stap die niet te lezen is, telt als fout.
+function eersteFouteStap(f, raw) {
+  const lijst = stappen(raw),
+    v = lees(f.a);
+  if (lijst.length < 2 || !v) return null;
+  const k = lijst.findIndex((s) => {
+    const r = lees(s);
+    try {
+      return !r || !gelijk(r.w, v.w);
+    } catch (e) {
+      if (e !== KAPOT) throw e;
+      return false;
+    }
+  });
+  return k < 0 ? null : k;
+}
+
 // ---------------------------------------------------------------------------------------------------
 // Herleid. Een antwoord dat gelijk is aan het goede antwoord, is ook goed als het herleid is zoals in
 // het boek. Elke reden waarom het nog niet herleid is, is de id van een valkuil, met een melding.
@@ -560,7 +587,7 @@ function herleidFout(r, opties = {}, verwacht = null) {
 // de opties in uitdrukking (zie UF). Geeft { gelijk, fout, goed }: gelijk als de waarde klopt, fout met
 // de reden als het niet herleid is, en goed als het allebei klopt.
 function oordeel(f, raw) {
-  const r = lees(raw),
+  const r = lees(antwoordVan(raw)),
     v = lees(f.a);
   if (!r || !v || !gelijk(r.w, v.w)) return { gelijk: false, fout: null, goed: false };
   let fout = null;
@@ -621,7 +648,7 @@ function alsValkuil(fields, t) {
     id: t.id,
     m: t.m,
     f: (v, raw = []) => {
-      const r = lees(raw[veld] ?? '');
+      const r = lees(antwoordVan(raw[veld]));
       return !!r && fout.some((x) => gelijk(r.w, x.w));
     },
   };
@@ -740,7 +767,7 @@ function breukVoorLetter(fields) {
     f: (v, raw = []) =>
       fields.some((f, i) => {
         if (!f.uitdrukking) return false;
-        const s = normaal(raw[i]),
+        const s = normaal(antwoordVan(raw[i])),
           t = s.replace(ANDERS, '$1$2/($3$4)'),
           goed = lees(f.a);
         if (t === s || !goed) return false;
@@ -750,16 +777,45 @@ function breukVoorLetter(fields) {
       }),
   };
 }
+// Waar het misging, voor de melding bij een fout antwoord met stappen (#319), of '' als dat er niet is.
+// Alleen als het antwoord zelf niet klopt: is het gelijk maar niet herleid, dan gaat de melding daarover.
+// De stap staat erbij zoals de site hem leest. Dat is veilig als HTML, want html maakt hem uit de boom.
+function misgegaan(fields, raw = []) {
+  for (let i = 0; i < fields.length; i++) {
+    if (!fields[i].uitdrukking) continue;
+    const k = eersteFouteStap(fields[i], raw[i]);
+    if (k == null || oordeel(fields[i], raw[i]).gelijk) continue;
+    const lijst = stappen(raw[i]),
+      r = lees(lijst[k]),
+      welke =
+        k === 0 ? 'de eerste stap' : k === lijst.length - 1 ? 'de laatste stap' : `stap ${k + 1}`;
+    return `Het ging mis in ${welke}${r ? `: ${html(r.boom)}` : ''}. `;
+  }
+  return '';
+}
 // Een vraag met een uitdrukking, met de valkuilen erbij: die met als, die voor een breuk voor een
-// letter, en die voor een antwoord dat niet herleid is.
-const metUitdrukking = (q) => ({
-  ...q,
-  traps: [
+// letter, en die voor een antwoord dat niet herleid is. Schreef de leerling stappen, dan zegt elke
+// valkuil ook in welke stap het misging (melding, zie findTrap), en valt anders stap-fout.
+function metUitdrukking(q) {
+  const traps = [
     ...(q.traps ?? []).map((t) => (t.als == null ? t : alsValkuil(q.fields, t))),
     ...(q.fields.some((f) => f.uitdrukking) ? [breukVoorLetter(q.fields)] : []),
     ...herleidValkuilen(q.fields),
-  ],
-});
+  ];
+  if (!q.fields.some((f) => f.uitdrukking)) return { ...q, traps };
+  return {
+    ...q,
+    traps: [
+      ...traps.map((t) => ({ ...t, melding: (raw) => misgegaan(q.fields, raw) + t.m })),
+      {
+        id: 'stap-fout',
+        f: (v, raw) => !!misgegaan(q.fields, raw),
+        m: 'Kijk die stap nog eens na.',
+        melding: (raw) => `${misgegaan(q.fields, raw)}Kijk die stap nog eens na.`,
+      },
+    ],
+  };
+}
 
 // Voor de v van een generator: vult voor elke letter een getal in, zoals invullen('2a^3', { a: 2 }) = 16.
 // Vul dezelfde getallen in in de opgave en in het antwoord, en vergelijk: zo rekent v anders dan de
@@ -774,9 +830,18 @@ function invullen(tekst, waarden) {
 }
 
 UITDRUKKING.klopt = uitdrukkingKlopt;
-UITDRUKKING.lees = (raw) => !!lees(raw);
+// Te lezen als elke stap te lezen is. stappen geeft de stappen, voor wat onder het veld staat. html en zeg
+// gaan over één stap; zeg leest de laatste stap voor, want daar typt de leerling.
+UITDRUKKING.lees = (raw) => stappen(raw).length > 0 && stappen(raw).every((s) => !!lees(s));
+UITDRUKKING.stappen = stappen;
 UITDRUKKING.html = (raw) => (lees(raw) ? html(lees(raw).boom) : '');
-UITDRUKKING.zeg = (raw) => (lees(raw) ? zeg(lees(raw).boom) : '');
+UITDRUKKING.zeg = (raw) => (lees(antwoordVan(raw)) ? zeg(lees(antwoordVan(raw)).boom) : '');
+// De melding als een stap niet te lezen is. Bij meer stappen staat erbij welke.
+UITDRUKKING.welkeOnleesbaar = (raw) => {
+  const lijst = stappen(raw),
+    k = lijst.findIndex((s) => !lees(s));
+  return lijst.length > 1 && k >= 0 ? `Stap ${k + 1} kan ik niet lezen. ` : '';
+};
 UITDRUKKING.onleesbaar =
   'Deze uitdrukking kan ik niet lezen. Kijk of elk haakje dicht is. Een macht typ je als a^3, een wortel als √5 en een breuk als 2a/(3c).';
 
@@ -788,5 +853,6 @@ export {
   lees as leesUitdrukking,
   gelijk as uitdrukkingGelijk,
   oordeel as uitdrukkingOordeel,
+  stappen as uitdrukkingStappen,
   NIET_HERLEID,
 };

@@ -293,10 +293,15 @@ test('een vraag met een uitdrukking toont het veld, hoe het eruitziet en het goe
     seed: 7,
   });
   const leeg = fieldsHTML(q, 'p', []);
-  assert.match(leeg, /<input id="pf0" [^>]*data-uitdrukking="abc"[^>]*aria-describedby="pq pf0z"/);
+  // Een vak met meer regels, voor tussenstappen (#319).
+  assert.match(
+    leeg,
+    /<textarea id="pf0" rows="3" [^>]*data-uitdrukking="abc"[^>]*aria-describedby="pq pf0z"/,
+  );
   assert.match(leeg, /autocapitalize="off"/);
   // Niet te lang, zodat heel diepe haakjes niet kunnen.
-  assert.match(leeg, /<input id="pf0" [^>]*maxlength="200"/);
+  assert.match(leeg, /<textarea id="pf0" [^>]*maxlength="600"/);
+  assert.match(leeg, /Tussenstappen mogen/);
   assert.match(leeg, /een wortel als √5 of wortel 5/);
   assert.match(leeg, /<div class="uitdr-zien" id="pf0z"><\/div>/);
   assert.match(leeg, /Een macht typ je als a\^3/);
@@ -314,6 +319,18 @@ test('een vraag met een uitdrukking toont het veld, hoe het eruitziet en het goe
   assert.equal(fieldsHTML(q, 'p', ['2a/3c']), vol, 'twee keer dezelfde HTML');
   assert.match(unreadable(q, ['2a/(3c']), /Deze uitdrukking kan ik niet lezen/);
   assert.equal(unreadable(q, ['2a/3c']), '');
+  // Met stappen (#319): elke stap op een eigen regel, met = ervoor, en een schermlezer hoort de laatste.
+  const stappen = fieldsHTML(q, 'p', ['10ab/(15bc)\n= 2a/(3c)']);
+  assert.ok(stappen.includes('>10ab/(15bc)\n= 2a/(3c)</textarea>'));
+  assert.equal((stappen.match(/class="uitdr-stap"/g) ?? []).length, 2);
+  assert.match(stappen, /<span class="uitdr-stap">= <span class="f">/);
+  assert.match(stappen, /<span class="sr">Stap 2\. Zo lees ik het: breuk met teller 2 a/);
+  assert.match(fieldsHTML(q, 'p', ['10ab/(15bc)\n2a/(3c']), /dit kan ik nog niet lezen/);
+  assert.match(
+    unreadable(q, ['10ab/(15bc)\n2a/(3c']),
+    /^Stap 2 kan ik niet lezen\. Deze uitdrukking/,
+  );
+  assert.equal(unreadable(q, ['10ab/(15bc) = 2a/(3c)']), '');
   // Op het oefenscherm staat de uitleg bij het veld, en niet die voor een getal.
   const topic = TOPICS[0];
   try {

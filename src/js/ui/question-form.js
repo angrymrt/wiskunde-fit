@@ -47,8 +47,11 @@ function unreadable(q, vals) {
   const leeg = (i) => !vals[i].trim();
   if (q.fields.some((f, i) => f.berekening && !leeg(i) && !BEREKENING.lees?.(vals[i])))
     return 'Deze berekening kan ik niet lezen. Kijk of elk haakje dicht is, en of er tussen twee getallen een rekenteken staat.';
-  if (q.fields.some((f, i) => f.uitdrukking && !leeg(i) && !UITDRUKKING.lees?.(vals[i])))
-    return UITDRUKKING.onleesbaar;
+  const nietTeLezen = q.fields.findIndex(
+    (f, i) => f.uitdrukking && !leeg(i) && !UITDRUKKING.lees?.(vals[i]),
+  );
+  if (nietTeLezen >= 0)
+    return (UITDRUKKING.welkeOnleesbaar?.(vals[nietTeLezen]) ?? '') + UITDRUKKING.onleesbaar;
   return q.fields.some(
     (f, i) =>
       !f.sel &&

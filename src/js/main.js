@@ -153,7 +153,7 @@ function focusedSelector() {
 function focusOn(selector) {
   const el = app.querySelector(selector);
   if (!el) return false;
-  if (!el.matches('button, input, select')) el.tabIndex = -1;
+  if (!el.matches('button, input, select, textarea')) el.tabIndex = -1;
   el.focus();
   return document.activeElement === el;
 }
@@ -387,6 +387,18 @@ function watchPracticeBar() {
   barWatch = new IntersectionObserver(([e]) => bar.classList.toggle('away', e.isIntersecting));
   barWatch.observe(button);
 }
+// In het vak voor een uitdrukking geeft Enter een nieuwe regel voor de volgende stap (#319). Ctrl+Enter (of
+// Cmd+Enter) kijkt na, net als Enter in een gewoon veld.
+app.addEventListener('keydown', (e) => {
+  if (
+    e.key !== 'Enter' ||
+    !(e.ctrlKey || e.metaKey) ||
+    !e.target.matches?.('textarea[data-uitdrukking]')
+  )
+    return;
+  e.preventDefault();
+  e.target.form?.querySelector('button[type="submit"]')?.click();
+});
 // Onder een veld voor een uitdrukking staat hoe die eruitziet (#304).
 app.addEventListener(
   'input',

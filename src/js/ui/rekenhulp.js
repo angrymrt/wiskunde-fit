@@ -47,12 +47,13 @@ const REKEN = [
   ['0'], [':', ':', 'op', 'gedeeld door'], ['Leeg', 'LEEG', 'fn rh-breed', 'Maak het veld leeg'],
 ].map(([tekst, waarde, soort, naam]) => [tekst, `V:${waarde ?? tekst}`, soort, naam]); // prettier-ignore
 // Het tabblad Toetsenbord bij een veld voor een uitdrukking (#304): cijfers, rekentekens, breukstreep, macht, wortel,
-// haakjes, een spatie voor een gemengd getal en de letters uit de vraag (die komen er in uitdrukkingToetsen bij).
+// haakjes, een spatie voor een gemengd getal, een nieuwe regel voor de volgende stap (#319) en de letters uit de
+// vraag (die komen er in uitdrukkingToetsen bij).
 const UITDR = [
   ['7'], ['8'], ['9'], ['+', '+', 'op', 'plus'], ['−', '-', 'op', 'min'], ['⌫', 'WIS', 'fn', 'Wis het laatste teken'],
   ['4'], ['5'], ['6'], ['·', '*', 'op', 'keer'], ['/', '/', 'op', 'breukstreep'], ['(', '(', 'fn', 'haakje openen'],
   ['1'], ['2'], ['3'], ['^', '^', 'fn', 'macht'], ['√', '√', 'fn', 'wortel'], [')', ')', 'fn', 'haakje sluiten'],
-  ['0'], [',', ',', '', 'komma'], ['␣', ' ', 'fn', 'spatie, voor een gemengd getal'],
+  ['0'], [',', ',', '', 'komma'], ['␣', ' ', 'fn', 'spatie, voor een gemengd getal'], ['↵', 'REGEL', 'fn', 'nieuwe regel, voor de volgende stap'],
 ]; // prettier-ignore
 // De toetsen bij een uitdrukking, met de letters erachter. Leeg vult de rest van de onderste rij, of staat op een eigen
 // rij als die vol is.
@@ -91,7 +92,9 @@ const toets = ([tekst, waarde, soort, naam]) =>
 // De velden van de vraag waar de uitkomst in kan: de tekstvelden, in de volgorde van het scherm.
 // Een vergrendeld veld, na Toon uitwerking, telt niet mee.
 const velden = () => [
-  ...document.querySelectorAll('#pform .fld input[type="text"]:not(:disabled)'),
+  ...document.querySelectorAll(
+    '#pform .fld input[type="text"]:not(:disabled), #pform .fld textarea:not(:disabled)',
+  ),
 ];
 // De naam van een veld: de label voor een schermlezer, anders de tekst ervoor (zonder de eenheid erachter).
 function veldNaam(el) {
@@ -297,6 +300,7 @@ function typ(k) {
   veld.value = t;
   veld.dispatchEvent(new Event('input', { bubbles: true }));
   teken();
+  if (k === 'REGEL') return zeg('Nieuwe regel.');
   // Een uitdrukking die te lezen is, leest een schermlezer voor zoals de site hem leest, zoals "a kwadraat".
   zeg((veld.hasAttribute('data-uitdrukking') && UITDRUKKING.zeg?.(t)) || uitspraak(t) || 'leeg');
 }
@@ -313,12 +317,14 @@ function rekenTyp(t, k) {
 // Een toets in een veld voor een uitdrukking. Plus en min tussen twee termen en keer krijgen een spatie ervoor en
 // erna. Een min aan het begin, na een rekenteken of na ( staat vast aan wat erachter komt. Een breukstreep, macht en
 // wortel staan zonder spatie, zodat 2/3x één breuk voor de x blijft. Een spatie komt alleen na een cijfer, voor een
-// gemengd getal (2 1/3).
+// gemengd getal (2 1/3). Een nieuwe regel begint de volgende stap (#319), en ⌫ haalt die ook weer weg.
 function uitdrukkingTyp(t, k) {
-  const kaal = t.trimEnd();
-  if (k === 'WIS') return kaal.slice(0, -1).trimEnd();
+  const kaal = t.replace(/ +$/, '');
+  if (k === 'WIS') return kaal.slice(0, -1).replace(/ +$/, '');
   if (k === 'LEEG') return '';
+  if (k === 'REGEL') return kaal && !kaal.endsWith('\n') ? `${kaal}\n` : t;
   if (k === '-' && !/[\da-z)²³]$/.test(kaal)) return `${t}−`;
+  if (k === '+' && (!kaal || kaal.endsWith('\n'))) return t;
   if (k === '+' || k === '-' || k === '*') return `${kaal} ${{ '+': '+', '-': '−', '*': '·' }[k]} `;
   if (k === ' ') return /\d$/.test(t) ? `${t} ` : t;
   return t + k;
@@ -565,4 +571,4 @@ function synchroniseer() {
   if (nieuw) zetRuimte(true);
 }
 
-export { zet, synchroniseer, uitdrukkingToetsen };
+export { zet, synchroniseer, uitdrukkingToetsen, uitdrukkingTyp };
