@@ -205,7 +205,9 @@ function teken() {
     : '';
   paneel.querySelector('#rh-doel').textContent = doel;
   paneel.querySelector('#rh-invnaam').textContent = doel;
-  paneel.querySelector('#rh-invwaarde').textContent = veld?.value || '';
+  // Bij een uitdrukking met stappen (#319) staan de stappen op één rij, met = ertussen. Zo zie je ook een nieuwe
+  // regel.
+  paneel.querySelector('#rh-invwaarde').textContent = (veld?.value || '').split('\n').join(' = ');
   // Bij een veld voor een berekening krijgt het tabblad Toetsenbord rekentekens en haakjes, en bij een uitdrukking ook
   // de letters, de macht, de wortel en de breukstreep.
   const soort = veld?.hasAttribute('data-uitdrukking')

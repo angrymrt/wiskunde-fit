@@ -34,9 +34,9 @@ function uitdrukkingVeld(q, i, pfx, waarde, cl, locked) {
     naam = f.label ? `aria-label="${esc(f.label)}"` : f.pre ? '' : `aria-label="Antwoord ${i + 1}"`,
     tip =
       q.fields.findIndex((g) => g.uitdrukking) === i
-        ? '<p class="small muted">Een macht typ je als a^3, een wortel als √5 of wortel 5, een breuk als 2a/(3c) en een gemengd getal als 2 1/3. Tussenstappen mogen: zet elke stap op een nieuwe regel. De laatste stap is je antwoord.</p>'
+        ? '<p class="small muted">Een macht typ je als a^3, een wortel als √5 of wortel 5, een breuk als 2a/(3c) en een gemengd getal als 2 1/3. Tussenstappen mogen: zet elke stap op een nieuwe regel. De laatste stap is je antwoord. Nakijken doe je met Controleer, of met Ctrl+Enter.</p>'
         : '';
-  const input = `<textarea id="${id}" rows="3" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="600" data-uitdrukking="${letters}" ${naam} aria-describedby="${pfx}q ${id}z" ${locked ? 'disabled' : ''}>${esc(waarde ?? '')}</textarea>`;
+  const input = `<textarea id="${id}" rows="3" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="600" data-uitdrukking="${letters}" aria-keyshortcuts="Control+Enter" ${naam} aria-describedby="${pfx}q ${id}z" ${locked ? 'disabled' : ''}>${esc(waarde ?? '')}</textarea>`;
   return `<label class="fld uitdr ${cl}">${f.pre ? `<span>${T(f.pre)}</span>` : ''}${input}</label><div class="uitdr-zien" id="${id}z">${zienHTML(waarde)}</div>${tip}`;
 }
 

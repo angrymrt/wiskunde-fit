@@ -301,7 +301,8 @@ test('een vraag met een uitdrukking toont het veld, hoe het eruitziet en het goe
   assert.match(leeg, /autocapitalize="off"/);
   // Niet te lang, zodat heel diepe haakjes niet kunnen.
   assert.match(leeg, /<textarea id="pf0" [^>]*maxlength="600"/);
-  assert.match(leeg, /Tussenstappen mogen/);
+  assert.match(leeg, /Tussenstappen mogen[^<]*met Ctrl\+Enter\./);
+  assert.match(leeg, /<textarea [^>]*aria-keyshortcuts="Control\+Enter"/);
   assert.match(leeg, /een wortel als √5 of wortel 5/);
   assert.match(leeg, /<div class="uitdr-zien" id="pf0z"><\/div>/);
   assert.match(leeg, /Een macht typ je als a\^3/);
