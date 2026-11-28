@@ -440,7 +440,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     // Mijn stof: uit welk boek de stof komt, en een half gekozen onderwerp staat half aangevinkt.
     await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-3'));
     assert.deepEqual(await current(), ['Mijn stof true']);
-    assert.equal(await p.locator('.chapter details').count(), 5, 'ingeklapte hoofdstukken');
+    assert.equal(await p.locator('.chapter details').count(), 4, 'ingeklapte hoofdstukken');
     await p.click('[data-act="chapter"][data-id="1"]');
     // De balk onderaan geeft ruimte bij het scrollen, ook in browsers zonder :has().
     const withBar = () =>
@@ -1320,8 +1320,8 @@ test('een leerling kiest stof uit het boek en oefent die', { timeout: 120_000 },
       await p.textContent('label:has([data-act="para"][data-id="3.3"])'),
       /Pythagoras .* nog niet oefenen/,
     );
-    assert.equal(await p.locator('[data-act="chapter"][data-id="5"]').count(), 0);
-    assert.match(await p.textContent('.chapter:nth-of-type(5)'), /nog niet oefenen/);
+    assert.equal(await p.locator('[data-act="chapter"][data-id="6"]').count(), 0);
+    assert.match(await p.textContent('.chapter:nth-of-type(6)'), /nog niet oefenen/);
     await fits('methode-indeling');
     await p.screenshot({ path: `${shotDir}methode-indeling.png`, fullPage: true });
 
@@ -2226,7 +2226,10 @@ test('een uitdaging heeft een label en komt alleen als je hem zelf kiest (#309)'
     await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-3'));
     await p.check('[data-act="para"][data-id="1.3"]');
     assert.deepEqual(await p.evaluate(() => wiskundefit.prog.stof), [17, 18, 19, 20, 21]);
-    const uitdaging = p.locator('.pick-topics', { has: p.locator('.pill.uitdaging') });
+    const uitdaging = p.locator('.pick-topics', {
+      has: p.locator('.pill.uitdaging'),
+      hasText: 'berekenen',
+    });
     await uitdaging.scrollIntoViewIfNeeded();
     await p.screenshot({ path: `${shotDir}uitdaging-boek.png` });
     assert.equal(await uitdaging.locator('a').getAttribute('href'), `/${slug}/oefenen?soort=22`);
@@ -3761,7 +3764,10 @@ const LIMITS = {
   // Alleen Zo maken we de vragen: alle 184 vraagsoorten en drie roosters staan erin (10,1 kB, dus de grens ging van 10 naar 10,5).
   // Rekenen met breuken (#244) voegde er zes toe (nu 200 vraagsoorten): 10,6 kB, dus de grens ging van 10,5 naar 11.
   // De puzzels (#262) voegden er vijf toe (nu 220 vraagsoorten): 11,1 kB, dus de grens ging van 11 naar 11,5.
-  lijst: { sent: 12.5, why: 'de pagina met alle vraagsoorten; groeit met elke vraagsoort (H5 havo 3, #101)' },
+  lijst: {
+    sent: 12.5,
+    why: 'de pagina met alle vraagsoorten; groeit met elke vraagsoort (H5 havo 3, #101)',
+  },
   shell: { sent: 2.5, why: 'een schil of de 404-pagina' },
   // Het volledig-schermmodus (#222) voegde 0,5 kB toe aan main. De grens ging van 52 naar 53, en onverpakt van 130 naar 133 kB.
   // Hoofdstuk 1 van havo/vwo 1 (#232) voegde vier onderwerpen met 19 vraagsoorten toe. Van elk onderwerp staat de
