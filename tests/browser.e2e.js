@@ -2071,7 +2071,7 @@ test('Enter op de laatste vraag van een proeftoets laat de site niet vastlopen',
           (e) => (e.value = wiskundefit.state.test.items[wiskundefit.state.test.i].q.fields[0].a),
         );
       else
-        for (const el of await p.$$('#tform select, #tform input[type="text"]'))
+        for (const el of await p.$$('#tform select, #tform input[type="text"], #tform textarea'))
           (await el.evaluate((e) => e.tagName)) === 'SELECT'
             ? await el.selectOption({ index: 1 })
             : await el.fill('1');
