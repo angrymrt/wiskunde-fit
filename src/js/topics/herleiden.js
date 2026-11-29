@@ -882,20 +882,33 @@ export default {
       p: [
         zin(
           'Staat er een getal of een min voor een merkwaardig product, zoals bij ',
-          W('-(h + 6)^2'),
+          W('3(2p + 5)(2p - 5)'),
           ', werk dan eerst het merkwaardig product weg en laat het resultaat tussen haakjes staan. Werk daarna de haakjes weg.',
         ),
+        zin(
+          'Bij een min is het getal -1: ',
+          W('-(h + 6)^2 = -(h^2 + 12h + 36) = -h^2 - 12h - 36'),
+          '.',
+        ),
+      ],
+      how: [
+        'Werk het merkwaardig product weg. Laat het resultaat tussen haakjes staan.',
+        'Vermenigvuldig elke term tussen de haakjes met het getal ervoor. Bij een min verander je het teken van elke term.',
       ],
       ex: {
-        q: `${T('Herleid')} ${U('-(h + 6)^2')}.`,
-        steps: [rij('-(h + 6)^2'), rij('= -(h^2 + 12h + 36)'), rij('= -h^2 - 12h - 36')],
+        q: `${T('Herleid')} ${U('3(2p + 5)(2p - 5)')}.`,
+        steps: [rij('3(2p + 5)(2p - 5)'), rij('= 3(4p^2 - 25)'), rij('= 12p^2 - 75')],
       },
       ex2: {
         q: `${T('Herleid')} ${U('(g + 8)(8 - g)')}.`,
         steps: [rij('(g + 8)(8 - g)'), rij('= (8 + g)(8 - g)'), rij('= 64 - g^2')],
       },
       watch: zin(
-        'Staan de termen in een andere volgorde, zet ze dan eerst om. De term met hetzelfde teken in allebei de haakjes komt voorop: ',
+        'Het getal ervoor hoort niet bij allebei de haakjes: ',
+        W('3(2p + 5)(2p - 5)'),
+        ' is niet ',
+        W('(6p + 15)(6p - 15)'),
+        '. Staan de termen in een andere volgorde, zet ze dan eerst om. De term met hetzelfde teken in allebei de haakjes komt voorop: ',
         W('(g + 8)(8 - g) = (8 + g)(8 - g)'),
         '.',
       ),
