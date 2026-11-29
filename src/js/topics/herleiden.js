@@ -883,7 +883,7 @@ export default {
         zin(
           'Staat er een getal of een min voor een merkwaardig product, zoals bij ',
           W('3(2p + 5)(2p - 5)'),
-          ', werk dan eerst het merkwaardig product weg en laat het resultaat tussen haakjes staan. Werk daarna de haakjes weg.',
+          ', dan werk je in twee stappen.',
         ),
         zin(
           'Bij een min is het getal -1: ',
