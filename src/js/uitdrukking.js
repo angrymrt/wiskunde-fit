@@ -671,11 +671,11 @@ function html(n) {
     case 'letter':
       return `<span class="v">${n.w}</span>`;
     case 'wortel': {
-      // Een breuk is hoger dan de regel: dan komt de streep boven de breuk, en blijft het wortelteken
-      // op dezelfde regel als de breuk.
+      // Een breuk is hoger dan de regel: dan komt de streep boven de breuk. Het wortelteken is dan een
+      // getekende lijn zo hoog als de breuk, want het teken uit een lettertype verschilt per toestel.
       const binnen = html(zonderHaakjes(n.a));
       return binnen.includes('class="f"')
-        ? `<span class="wortel-breuk"><span class="wt">√</span><span class="wortel">${binnen}</span></span>`
+        ? `<span class="wortel-breuk"><svg class="wt" viewBox="0 0 10 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12.5L2.5 11L5.5 20L10 0"/></svg><span class="wortel">${binnen}</span></span>`
         : `√<span class="wortel">${binnen}</span>`;
     }
     case 'macht':

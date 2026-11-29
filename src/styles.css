@@ -572,19 +572,25 @@ mark {
   border-top: 1px solid currentColor;
   padding-top: 0.05em;
 }
-/* Een breuk onder het wortelteken is hoger dan de regel: dan staat de streep boven de breuk, en wordt het
-   wortelteken hoger, zodat het bij de streep aansluit. */
+/* Een breuk onder het wortelteken is hoger dan de regel: dan staat de streep boven de breuk, en is het
+   wortelteken een getekende lijn die zo hoog is als de breuk en bij de streep aansluit. */
 .wortel-breuk {
+  display: inline-flex;
+  vertical-align: middle;
   white-space: nowrap;
 }
-.wortel-breuk > .wortel {
-  display: inline-block;
-}
 .wortel-breuk > .wt {
-  display: inline-block;
-  transform: scaleY(2.2);
-  transform-origin: 50% 58%;
-  margin-right: -0.02em;
+  flex: none;
+  width: 0.55em;
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3px;
+  stroke-linejoin: round;
+}
+.wortel-breuk > .wt path {
+  vector-effect: non-scaling-stroke;
 }
 sup,
 sub {
