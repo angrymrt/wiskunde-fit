@@ -675,7 +675,7 @@ function html(n) {
       // op dezelfde regel als de breuk.
       const binnen = html(zonderHaakjes(n.a));
       return binnen.includes('class="f"')
-        ? `<span class="wortel-breuk">√<span class="wortel">${binnen}</span></span>`
+        ? `<span class="wortel-breuk"><span class="wt">√</span><span class="wortel">${binnen}</span></span>`
         : `√<span class="wortel">${binnen}</span>`;
     }
     case 'macht':

@@ -572,12 +572,19 @@ mark {
   border-top: 1px solid currentColor;
   padding-top: 0.05em;
 }
-/* Een breuk onder het wortelteken is hoger dan de regel: dan staat de streep boven de breuk. */
+/* Een breuk onder het wortelteken is hoger dan de regel: dan staat de streep boven de breuk, en wordt het
+   wortelteken hoger, zodat het bij de streep aansluit. */
 .wortel-breuk {
   white-space: nowrap;
 }
 .wortel-breuk > .wortel {
   display: inline-block;
+}
+.wortel-breuk > .wt {
+  display: inline-block;
+  transform: scaleY(2.2);
+  transform-origin: 50% 58%;
+  margin-right: -0.02em;
 }
 sup,
 sub {
