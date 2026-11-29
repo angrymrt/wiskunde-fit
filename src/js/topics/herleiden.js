@@ -795,8 +795,8 @@ export default {
         ),
       ],
       how: [
-        'Werk elk product van twee haakjes weg, en neem de gelijksoortige termen tussen de haakjes samen.',
-        'Zet het resultaat tussen haakjes als er een getal of een min voor staat.',
+        'Werk elk product van twee haakjes weg. Staat er een getal of een min voor, zet het resultaat dan meteen tussen haakjes.',
+        'Neem de gelijksoortige termen tussen de haakjes samen.',
         'Werk die haakjes weg: vermenigvuldig elke term met het getal ervoor. Bij een min verander je het teken van elke term.',
         'Neem de gelijksoortige termen samen.',
       ],
