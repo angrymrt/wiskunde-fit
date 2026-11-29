@@ -567,6 +567,11 @@ mark {
 .f > span:last-child {
   padding: 0 0.2em;
 }
+/* De streep boven wat onder het wortelteken staat (#304). */
+.wortel {
+  border-top: 1px solid currentColor;
+  padding-top: 0.05em;
+}
 sup,
 sub {
   font-size: 0.72em;
@@ -1910,25 +1915,50 @@ ol.how {
 .fields.compact .fld input {
   width: 3.8em;
 }
-/* Een berekening die de leerling zelf typt (#262) past op een telefoon over de hele breedte. */
-.fld.bereken {
+/* Een berekening of uitdrukking die de leerling zelf typt (#262, #304) past op een telefoon over de hele breedte. Onder
+   een uitdrukking staat hoe de site hem leest. */
+.fld.bereken,
+.fld.uitdr,
+.uitdr-zien {
   flex: 1 1 100%;
 }
+.uitdr-zien {
+  min-height: 1.6em;
+  margin-top: -6px;
+}
+.fld.uitdr textarea,
 .fld.bereken input {
   width: 100%;
   max-width: 22em;
   min-width: 0;
+}
+/* Het vak voor een uitdrukking heeft meer regels, een per stap (#319). Onder het vak staat elke stap op een eigen
+   regel. */
+.fld.uitdr textarea {
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  padding: 6px 8px;
+  background: var(--sheet);
+  color: inherit;
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+.uitdr-stap {
+  display: block;
 }
 .fbreak {
   flex-basis: 100%;
   height: 0;
 }
 .fld.ok input,
+.fld.ok textarea,
 .fld.ok select {
   border-color: var(--good);
   background: var(--good-soft);
 }
 .fld.no input,
+.fld.no textarea,
 .fld.no select {
   border-color: var(--bad);
   background: var(--bad-soft);
@@ -2784,6 +2814,9 @@ html.rh-open body {
 .rh-invtoetsen.rh-reken {
   grid-template-columns: repeat(5, 1fr);
 }
+.rh-invtoetsen.rh-uitdr {
+  grid-template-columns: repeat(6, 1fr);
+}
 .rh-reken .rh-breed {
   grid-column: span 3;
 }
@@ -2967,7 +3000,8 @@ button.rh-neem[disabled] {
   font-weight: 700;
 }
 /* Net als de velden in de vraag: het veld waar de uitkomst heen gaat. */
-.fld input.rh-doelveld {
+.fld input.rh-doelveld,
+.fld textarea.rh-doelveld {
   outline: 3px solid var(--blue);
   outline-offset: 1px;
 }

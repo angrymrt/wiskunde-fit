@@ -88,7 +88,7 @@ test('Kies uit je boek toont de boeken die bij de filters passen, met je boek bo
   assert.deepEqual(all.ids, ['gr13-hv1', 'gr13-hv2', 'gr13-vwo1', 'gr13-havo3']);
   assert.equal(all.status, '4 boeken');
   assert.doesNotMatch(all.html, /Mijn boek/);
-  assert.match(all.html, /20 van de 46 paragrafen kun je hier oefenen, 4 daarvan deels\./);
+  assert.match(all.html, /24 van de 46 paragrafen kun je hier oefenen, 7 daarvan deels\./);
   assert.match(all.html, /14 van de 39 paragrafen kun je hier deels oefenen\./);
   assert.match(all.html, /Deel 1 en deel 2, leerboek of FLEX-boek/);
   // Een boek voor havo/vwo hoort bij havo en bij vwo.
@@ -277,6 +277,78 @@ test('een onderwerp oefent standaard alleen de gekozen soorten, en alles als je 
     prog.stof = vorig;
     delete state.prac[topic.slug];
   }
+});
+
+test('een vraag met een uitdrukking toont het veld, hoe het eruitziet en het goede antwoord (#304)', async () => {
+  const { vPractice } = await import(new URL('topic.js', ui));
+  const { fieldsHTML, unreadable } = await import(new URL('question-form.js', ui));
+  const { state } = await import(new URL('state.js', ui));
+  const { UF, metUitdrukking } = await import('../src/js/uitdrukking.js');
+  // Een vraag zoals een generator hem maakt, alleen voor deze test.
+  const q = metUitdrukking({
+    q: 'Herleid 10ab/(15bc).',
+    fields: [UF('', '2a/(3c)', { letters: 'abc' })],
+    hint: 'Deel teller en noemer door 5b.',
+    steps: ['Deel door 5b.'],
+    seed: 7,
+  });
+  const leeg = fieldsHTML(q, 'p', []);
+  // Een vak met meer regels, voor tussenstappen (#319).
+  assert.match(
+    leeg,
+    /<textarea id="pf0" rows="3" [^>]*data-uitdrukking="abc"[^>]*aria-describedby="pq pf0z"/,
+  );
+  assert.match(leeg, /autocapitalize="off"/);
+  // Niet te lang, zodat heel diepe haakjes niet kunnen.
+  assert.match(leeg, /<textarea id="pf0" [^>]*maxlength="600"/);
+  assert.match(leeg, /Tussenstappen mogen[^<]*met Ctrl\+Enter\./);
+  assert.match(leeg, /<textarea [^>]*aria-keyshortcuts="Control\+Enter"/);
+  assert.match(leeg, /een wortel als √5 of wortel 5/);
+  assert.match(leeg, /<div class="uitdr-zien" id="pf0z"><\/div>/);
+  assert.match(leeg, /Een macht typ je als a\^3/);
+  // Met een antwoord staat eronder hoe de site het leest, en voor een schermlezer in woorden.
+  const vol = fieldsHTML(q, 'p', ['2a/3c']);
+  assert.match(
+    vol,
+    /id="pf0z"><span aria-hidden="true">[^]*<span class="f"><span>2<span class="v">a<\/span>/,
+  );
+  assert.match(
+    vol,
+    /<span class="sr">Zo lees ik het: breuk met teller 2 a en noemer 3 c, einde breuk\.<\/span>/,
+  );
+  assert.match(fieldsHTML(q, 'p', ['2a/(3c']), /Dit kan ik nog niet lezen/);
+  assert.equal(fieldsHTML(q, 'p', ['2a/3c']), vol, 'twee keer dezelfde HTML');
+  assert.match(unreadable(q, ['2a/(3c']), /Deze uitdrukking kan ik niet lezen/);
+  assert.equal(unreadable(q, ['2a/3c']), '');
+  // Met stappen (#319): elke stap op een eigen regel, met = ervoor, en een schermlezer hoort de laatste.
+  const stappen = fieldsHTML(q, 'p', ['10ab/(15bc)\n= 2a/(3c)']);
+  assert.ok(stappen.includes('>10ab/(15bc)\n= 2a/(3c)</textarea>'));
+  assert.equal((stappen.match(/class="uitdr-stap"/g) ?? []).length, 2);
+  assert.match(stappen, /<span class="uitdr-stap">= <span class="f">/);
+  assert.match(stappen, /<span class="sr">Stap 2\. Zo lees ik het: breuk met teller 2 a/);
+  assert.match(fieldsHTML(q, 'p', ['10ab/(15bc)\n2a/(3c']), /dit kan ik nog niet lezen/);
+  assert.match(
+    unreadable(q, ['10ab/(15bc)\n2a/(3c']),
+    /^Stap 2 kan ik niet lezen\. Deze uitdrukking/,
+  );
+  assert.equal(unreadable(q, ['10ab/(15bc) = 2a/(3c)']), '');
+  // Op het oefenscherm staat de uitleg bij het veld, en niet die voor een getal.
+  const topic = TOPICS[0];
+  try {
+    vPractice(topic, 'x');
+    Object.assign(state.prac[topic.slug], { q, vals: ['2a/3c'], status: 'open' });
+    const html = vPractice(topic, 'x');
+    assert.match(html, /class="fld uitdr /);
+    assert.doesNotMatch(html, /Een kommagetal schrijf je als/);
+  } finally {
+    delete state.prac[topic.slug];
+  }
+  // De uitslag van een proeftoets toont het goede antwoord netjes, ook als uitdrukking.js niet geladen is.
+  const { toon } = JSON.parse(JSON.stringify(q.fields[0]));
+  assert.match(
+    toon,
+    /^<span class="f"><span>2<span class="v">a<\/span><\/span><span>3<span class="v">c<\/span><\/span><\/span>$/,
+  );
 });
 
 test('een uitdaging heeft een label en komt alleen als je hem zelf kiest', async () => {

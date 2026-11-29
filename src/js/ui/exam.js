@@ -138,8 +138,15 @@ const filled = (v) => String(v ?? '').trim();
 // Een minteken zetten we als echt minteken, net als in de rest van de site.
 const typed = (v) =>
   filled(v) ? esc(filled(v)).replace(/-/g, '−') : '<span class="muted">niet ingevuld</span>';
+// Een uitdrukking met stappen op meer regels (#319) staat in de uitslag op één rij, met = ertussen.
+const stappenOpEenRij = (v) =>
+  String(v ?? '')
+    .split('\n')
+    .map((r) => r.trim())
+    .filter(Boolean)
+    .join(' = ');
 const rightField = (f) =>
-  `${f.sel ? esc(f.a) : f.berekening ? T(f.a) : (f.round != null ? '≈ ' : '') + T(f.round != null ? d(rd(f.a, f.round)) : fmtAns(f.a, f.vorm))}${f.post ? ' ' + T(f.post) : ''}`;
+  `${f.sel ? esc(f.a) : f.uitdrukking ? (f.toon ?? esc(f.a)) : f.berekening ? T(f.a) : (f.round != null ? '≈ ' : '') + T(f.round != null ? d(rd(f.a, f.round)) : fmtAns(f.a, f.vorm))}${f.post ? ' ' + T(f.post) : ''}`;
 function answerRows({ q, vals, c }) {
   if (q.mc)
     return [[null, filled(vals[0]) ? q.mc.opts[vals[0]] : typed(''), c.each[0], q.mc.opts[q.mc.a]]];
@@ -167,7 +174,7 @@ function answerRows({ q, vals, c }) {
   const to = matchFields(q.fields, vals);
   return q.fields.map((f, i) => [
     label(f, i),
-    `${typed(vals[i])}${f.post && filled(vals[i]) ? ' ' + T(f.post) : ''}`,
+    `${typed(f.uitdrukking ? stappenOpEenRij(vals[i]) : vals[i])}${f.post && filled(vals[i]) ? ' ' + T(f.post) : ''}`,
     c.each[i],
     rightField(q.fields[to[i]]),
   ]);

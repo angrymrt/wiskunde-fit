@@ -130,10 +130,28 @@ export default {
       part: 'deel 1',
       description: 'Rekenen met letters',
       paragraphs: [
-        ['5.1', 'Uitdrukkingen met letters korter schrijven'],
-        ['5.2', 'Breuken met letters vereenvoudigen'],
-        ['5.3', 'Rekenregels voor machten'],
-        ['5.4', 'Vereenvoudigen met wortels'],
+        ['5.1', 'Uitdrukkingen met letters korter schrijven', [237, 238, 239, 240, 241, 242]],
+        [
+          '5.2',
+          'Breuken met letters vereenvoudigen',
+          [249, 250, 251, 252, 253, 254],
+          'deels',
+          'Een formule opstellen bij een verhaal en die herleiden kun je hier nog niet oefenen.',
+        ],
+        [
+          '5.3',
+          'Rekenregels voor machten',
+          [243, 244, 245, 246, 247, 248],
+          'deels',
+          'Machten met een letter in de exponent kun je hier nog niet oefenen.',
+        ],
+        [
+          '5.4',
+          'Vereenvoudigen met wortels',
+          [255, 256, 257, 258, 259],
+          'deels',
+          'Een wortel uit de noemer wegwerken als daar een som of verschil van wortels staat, kun je hier nog niet oefenen.',
+        ],
       ],
     },
     {

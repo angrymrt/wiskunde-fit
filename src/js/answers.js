@@ -1,5 +1,17 @@
 // Antwoorden lezen en nakijken. Bevat geen DOM-code, dus goed los te testen.
-import { near, isNice, rd, roundText, gcd, TEKEN, BEREKENING, Q, d, fr } from './math.js';
+import {
+  near,
+  isNice,
+  rd,
+  roundText,
+  gcd,
+  TEKEN,
+  BEREKENING,
+  UITDRUKKING,
+  Q,
+  d,
+  fr,
+} from './math.js';
 
 const netjes = (s) => String(s).trim().replace(/[−–]/g, '-').replace(/\s+/g, ' ');
 function parseNum(s) {
@@ -61,6 +73,8 @@ function checkField(f, raw) {
   if (f.sel) return raw === f.a;
   // Een berekening (#262): berekening.js vult BEREKENING in, en laadt met de onderwerpen die zo'n veld hebben.
   if (f.berekening) return !!BEREKENING.klopt && BEREKENING.klopt(f.berekening, raw);
+  // Een uitdrukking (#304), zoals 12a^3b^6: uitdrukking.js vult UITDRUKKING in.
+  if (f.uitdrukking) return !!UITDRUKKING.klopt && UITDRUKKING.klopt(f, raw);
   const v = parseNum(raw);
   if (Number.isNaN(v)) return false;
   if (f.vorm && vormFout(f.vorm, raw)) return false;
@@ -266,7 +280,8 @@ function findTrap(q, vals) {
     : q.fields.map((f, i) => (f.sel || f.teken ? vals[i] : parseNum(vals[i])));
   for (const t of q.traps) {
     try {
-      if (t.f(v, vals)) return t;
+      // Een valkuil met melding maakt zijn tekst bij het antwoord, zoals in welke stap het misging (#319).
+      if (t.f(v, vals)) return t.melding ? { ...t, m: t.melding(vals) } : t;
     } catch (e) {}
   }
   return null;

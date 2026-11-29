@@ -91,13 +91,13 @@ test('een deels gedekte paragraaf zegt wat ontbreekt', () => {
   }
 });
 
-test('havo 3 dekt zestien paragrafen en vier deels, zonder de voorkennis', () => {
+test('havo 3 dekt zeventien paragrafen en zeven deels, zonder de voorkennis', () => {
   const m = MAPPING['gr13-havo3'];
   const count = (c) => paragraphsOf(m).filter((p) => p.coverage === c).length;
-  assert.equal(count('gedekt'), 16);
-  assert.equal(count('deels'), 4);
-  assert.equal(count('niet'), 26);
-  assert.equal(skillIdsOf(m).length, 120);
+  assert.equal(count('gedekt'), 17);
+  assert.equal(count('deels'), 7);
+  assert.equal(count('niet'), 22);
+  assert.equal(skillIdsOf(m).length, 143);
   for (const id of [1, 2, 38, 39, 40]) assert.ok(!skillIdsOf(m).includes(id), `voorkennis ${id}`);
 });
 
@@ -146,7 +146,7 @@ test('de stofkeuze is een lijst vraagsoorten die je aan en uit kunt zetten', () 
   );
   // Alle stof, zonder de uitdagingen.
   setStof(ALL_IDS);
-  assert.equal(prog.stof.length, 235);
+  assert.equal(prog.stof.length, 255);
   assert.ok(!prog.stof.includes(22));
   setStof([]);
 });
