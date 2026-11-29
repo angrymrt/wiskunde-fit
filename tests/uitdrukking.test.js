@@ -355,7 +355,7 @@ test('een uitdrukking als HTML en in woorden (#304)', () => {
   assert.equal(
     U('√(16/49)'),
     // Een breuk onder het wortelteken krijgt de streep erboven, niet erdoorheen.
-    '<span class="wortel-breuk"><svg class="wt" viewBox="0 0 10 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12.5L2.5 11L5.5 20L10 0"/></svg><span class="wortel"><span class="f"><span>16</span><span>49</span></span></span></span>',
+    '<span class="wortel-breuk" style="display:inline-flex;vertical-align:middle"><svg class="wt" width="0.55em" viewBox="0 0 10 20" preserveAspectRatio="none" overflow="visible" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M0 12.5L2.5 11L5.5 20L10 0" vector-effect="non-scaling-stroke"/></svg><span class="wortel"><span class="f"><span>16</span><span>49</span></span></span></span>',
   );
   assert.equal(
     U('2 1/3x'),

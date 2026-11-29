@@ -673,9 +673,10 @@ function html(n) {
     case 'wortel': {
       // Een breuk is hoger dan de regel: dan komt de streep boven de breuk. Het wortelteken is dan een
       // getekende lijn zo hoog als de breuk, want het teken uit een lettertype verschilt per toestel.
+      // De opmaak staat hier en niet in styles.css, want de CSS zit tegen zijn grens (#80).
       const binnen = html(zonderHaakjes(n.a));
       return binnen.includes('class="f"')
-        ? `<span class="wortel-breuk"><svg class="wt" viewBox="0 0 10 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12.5L2.5 11L5.5 20L10 0"/></svg><span class="wortel">${binnen}</span></span>`
+        ? `<span class="wortel-breuk" style="display:inline-flex;vertical-align:middle"><svg class="wt" width="0.55em" viewBox="0 0 10 20" preserveAspectRatio="none" overflow="visible" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M0 12.5L2.5 11L5.5 20L10 0" vector-effect="non-scaling-stroke"/></svg><span class="wortel">${binnen}</span></span>`
         : `√<span class="wortel">${binnen}</span>`;
     }
     case 'macht':
