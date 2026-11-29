@@ -670,8 +670,14 @@ function html(n) {
       return n.tekst;
     case 'letter':
       return `<span class="v">${n.w}</span>`;
-    case 'wortel':
-      return `√<span class="wortel">${html(zonderHaakjes(n.a))}</span>`;
+    case 'wortel': {
+      // Een breuk is hoger dan de regel: dan komt de streep boven de breuk, en blijft het wortelteken
+      // op dezelfde regel als de breuk.
+      const binnen = html(zonderHaakjes(n.a));
+      return binnen.includes('class="f"')
+        ? `<span class="wortel-breuk">√<span class="wortel">${binnen}</span></span>`
+        : `√<span class="wortel">${binnen}</span>`;
+    }
     case 'macht':
       return `${html(n.a)}<sup>${n.e}</sup>`;
     case 'haakjes':

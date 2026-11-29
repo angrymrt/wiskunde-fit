@@ -572,6 +572,13 @@ mark {
   border-top: 1px solid currentColor;
   padding-top: 0.05em;
 }
+/* Een breuk onder het wortelteken is hoger dan de regel: dan staat de streep boven de breuk. */
+.wortel-breuk {
+  white-space: nowrap;
+}
+.wortel-breuk > .wortel {
+  display: inline-block;
+}
 sup,
 sub {
   font-size: 0.72em;
