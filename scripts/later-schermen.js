@@ -27,6 +27,7 @@ const LATER = {
     'uitdrukkingVeld',
     'toonUitdrukking',
   ],
+  'stof.js': ['vPick', 'vMapping', 'vStof', 'vStofPractice'],
   'topic.js': [
     'vTopic',
     'vPractice',
@@ -56,6 +57,11 @@ const SCHERM_VAN = {
   contact: 'about',
   toets: 'exam',
   toetsres: 'exam',
+  kies: 'stof',
+  mapping: 'stof',
+  domain: 'stof',
+  stof: 'stof',
+  stofoefen: 'stof',
 };
 
 function laterSchermenPlugin() {

@@ -9,6 +9,7 @@ import { klaar as aboutKlaar, laad as laadAbout } from './about.js';
 import { klaar as cijfersKlaar, laad as laadCijfers } from './cijfers.js';
 import { klaar as examKlaar, laad as laadExam } from './exam.js';
 import { klaar as interactiefKlaar, laad as laadInteractief } from './interactief.js';
+import { klaar as stofKlaar, laad as laadStof } from './stof.js';
 import { crumbs, pageHead } from './layout.js';
 import { state } from './state.js';
 import { klaar as topicKlaar, laad as laadTopic } from './topic.js';
@@ -34,6 +35,11 @@ const nogTeLaden = () => nodig().filter((t) => !geladen(t));
 // er is. Een schil, zoals bij de proeftoets, zegt in de tussentijd dat het laadt.
 const examen = { klaar: examKlaar, laad: laadExam };
 const about = { klaar: aboutKlaar, laad: laadAbout, vooraf: true };
+// Kies uit je boek, een boek, Mijn stof en Mijn stof oefenen staan in stof.js, met de hoofdstukken van
+// de methode-indelingen. Een domein noemt de paragrafen uit elk boek en wacht dus ook daarop. Mijn stof
+// hangt af van wat in de browser staat en is vooraf een schil.
+const stofScherm = { klaar: stofKlaar, laad: laadStof, vooraf: true };
+const stofSchil = { klaar: stofKlaar, laad: laadStof };
 const LATER = {
   vragen: { klaar: vragenKlaar, laad: laadVragen, vooraf: true },
   cijfers: { klaar: cijfersKlaar, laad: laadCijfers, vooraf: true },
@@ -42,6 +48,11 @@ const LATER = {
   contact: about,
   toets: examen,
   toetsres: examen,
+  kies: stofScherm,
+  mapping: stofScherm,
+  domain: stofScherm,
+  stof: stofSchil,
+  stofoefen: stofSchil,
 };
 const schermVooraf = (v = state.view) => LATER[v.name]?.vooraf === true;
 // Een scherm met een onderwerp heeft ook de bestanden uit BIJ_ONDERWERP in scripts/later-schermen.js

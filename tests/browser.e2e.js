@@ -1246,6 +1246,8 @@ test('een leerling kiest stof uit het boek en oefent die', { timeout: 120_000 },
 
     // Kies uit je boek: alle boeken, en op een telefoon staan de filters achter een knop.
     await p.click('.hero a[href="/methode-indeling"]');
+    // Kies uit je boek laadt apart, met de hoofdstukken van de indelingen (#206).
+    await p.waitForSelector('.book');
     const status = () => p.textContent('.found-count [role="status"]');
     const search = () => new URL(p.url()).search;
     assert.equal(await p.locator('.book').count(), 4);
@@ -3783,7 +3785,12 @@ const LIMITS = {
   // De eigenaar koos een grens van 114 kB, met ruimte voor de rest van hoofdstuk 5 van havo 3 (#101).
   // Wortels herleiden (#308), het vierde onderwerp van dat hoofdstuk, maakte het 114,65 kB onverpakt en 43,2 kB
   // verstuurd. De eigenaar koos 116 en 44 kB. Voor het volgende hoofdstuk eerst #206 verder: de catalogus later laden.
-  start: { sent: 44, own: 116, why: 'de code bij het eerste bezoek' },
+  // De schermen om stof te kiezen (ui/stof.js) laden sinds #206 apart, met de hoofdstukken van de
+  // methode-indelingen: elke indeling staat in een eigen bestand (scripts/indelingen.js), dat pas laadt
+  // als een scherm het nodig heeft. Het eerste bezoek ging van 114,7 naar 93,7 kB onverpakt en van 43,2
+  // naar 36,8 kB verstuurd, en groeit niet meer met elk hoofdstuk in een indeling. De grenzen gingen van
+  // 44 naar 38 en van 116 naar 96 kB.
+  start: { sent: 38, own: 96, why: 'de code bij het eerste bezoek' },
   // De tellen voor de pagina Cijfers (src/js/cijfers-data.js). Dit bestand groeit met elke week aan
   // tellen en valt niet onder de code bij het eerste bezoek. Wordt het te groot, dan moet de build de
   // cijfers beperken of in delen splitsen. Nu is het 5,4 kB zelf en 1,0 kB verstuurd (vier dagen
@@ -4012,6 +4019,63 @@ test('Zo maken we de vragen laadt in een eigen bestand, en blijft staan terwijl 
       await p.click('[data-act=opnieuw]');
       await antwoord;
       await p.waitForSelector('.vtotaal');
+      assert.equal(await p.$('#laadfout'), null, 'na opnieuw proberen is de fout weg');
+      await p.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test('een boek laadt apart met zijn hoofdstukken, en blijft staan terwijl dat duurt', async () => {
+  const browser = await launch();
+  try {
+    const boek = '**/assets/gr13-havo3-*.js';
+    const geladen = /\/assets\/(stof|gr13-[a-z0-9]+)-\w+\.js$/;
+    // Rechtstreeks openen: de vooraf gebouwde pagina van het boek blijft staan, ook als het bestand
+    // met de hoofdstukken laat komt (#206).
+    {
+      const p = await browser.newPage({ viewport: { width: 390, height: 800 } });
+      let release;
+      const gate = new Promise((resolve) => (release = resolve));
+      await p.route(boek, async (route) => {
+        await gate;
+        await route.continue();
+      });
+      const gevraagd = p.waitForRequest(/\/assets\/gr13-havo3-/);
+      await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-3'));
+      await p.waitForFunction(() => window.wiskundefit);
+      await gevraagd;
+      await p.waitForTimeout(600);
+      assert.ok(await p.$('[data-act="chapter"]'), 'de vooraf gebouwde pagina staat er');
+      assert.equal(await p.$('#app :text("Even laden")'), null, 'geen laadmelding');
+      const binnen = p.waitForResponse((r) => /\/assets\/gr13-havo3-/.test(r.url()) && r.ok());
+      release();
+      await binnen;
+      // Nu werkt aanvinken: een hoofdstuk komt in de stofkeuze.
+      await p.click('[data-act="chapter"][data-id="1"]');
+      await p.waitForFunction(() => wiskundefit.prog.stof?.length > 0);
+      await p.evaluate(() => localStorage.clear());
+      await p.close();
+    }
+    // Home laadt niets hiervan. Kies uit je boek laadt het pas nu, en bij een fout is er een melding
+    // met opnieuw proberen.
+    {
+      const p = await browser.newPage({ viewport: { width: 390, height: 800 } });
+      const aangevraagd = [];
+      p.on('request', (r) => geladen.test(r.url()) && aangevraagd.push(r.url()));
+      await p.goto(siteUrl, { waitUntil: 'networkidle' });
+      await p.waitForFunction(() => window.wiskundefit);
+      assert.deepEqual(aangevraagd, [], 'Home laadt de stof en de indelingen niet');
+      await p.route(boek, (route) => route.abort());
+      await p.evaluate(() => wiskundefit.go({ name: 'kies' }));
+      await p.waitForSelector('#laadfout');
+      await p.unroute(boek);
+      const antwoord = p.waitForResponse((r) => /\/assets\/gr13-havo3-/.test(r.url()) && r.ok());
+      await p.click('[data-act=opnieuw]');
+      await antwoord;
+      await p.waitForSelector('.book');
+      assert.equal(await p.locator('.book').count(), 4);
       assert.equal(await p.$('#laadfout'), null, 'na opnieuw proberen is de fout weg');
       await p.close();
     }
