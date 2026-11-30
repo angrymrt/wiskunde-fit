@@ -523,6 +523,9 @@ test('opgeslagen voortgang houdt alleen wat klopt', () => {
       empty,
       String(v),
     );
+  // Vanaf versie 3 blijft de voortgang staan, ook bij de oudste versies met vaste nummers.
+  for (const v of [3, 4])
+    assert.deepEqual(cleanProgress({ v, skills: { 3: [1, 0] } }).skills, { 3: [1, 0] }, String(v));
 });
 
 test('elk onderwerp heeft een adres dat bij de titel past', () => {
