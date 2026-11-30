@@ -2,6 +2,12 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.30.1
+
+### Goed om te weten
+
+- **Oude voortgang vervalt.** Op 7 november kreeg elke soort vraag een vast nummer. Heb je daarna nog een vraag beantwoord of je stof gekozen, dan is je voortgang toen vanzelf omgezet en merk je niets. Heb je sinds 7 november niets meer op de site gedaan, dan is je voortgang van daarvoor weg, en ook je oude keuze voor hoofdstuk 1 of 2 bij de proeftoets. Kies je stof dan opnieuw.
+
 ## 1.30.0
 
 ### Nieuw
