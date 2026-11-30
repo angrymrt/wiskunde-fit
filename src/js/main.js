@@ -526,9 +526,11 @@ app.addEventListener('click', (e) => {
     // Een tweede klik tijdens het laden telt niet, anders gaat een vinkje aan en weer uit.
     if (wachtKlik) return;
     wachtKlik = true;
+    // Ga je intussen naar een ander scherm, zoals een ander boek, dan telt de klik niet meer.
+    const view = state.view;
     render().then(() => {
       wachtKlik = false;
-      if (wachtOpScherm()) return;
+      if (state.view !== view || wachtOpScherm()) return;
       app
         .querySelector(
           `[data-act="${a}"]${id === undefined ? '' : `[data-id="${CSS.escape(id)}"]`}`,

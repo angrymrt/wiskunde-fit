@@ -4051,8 +4051,11 @@ test('een boek laadt apart met zijn hoofdstukken, en blijft staan terwijl dat du
       assert.equal(await p.$('#app :text("Even laden")'), null, 'geen laadmelding');
       // Een vinkje dat je aanklikt terwijl de hoofdstukken laden, telt zodra ze er zijn. Twee keer
       // klikken telt één keer.
-      await p.click('[data-act="chapter"][data-id="1"]');
-      await p.click('[data-act="chapter"][data-id="1"]');
+      // In één keer, want na 300 ms staat er Even laden en is het vinkje weg.
+      await p.$eval('[data-act="chapter"][data-id="1"]', (el) => {
+        el.click();
+        el.click();
+      });
       assert.equal(await p.evaluate(() => wiskundefit.prog.stof), null, 'nog niets gekozen');
       release();
       await p.waitForFunction(() => wiskundefit.prog.stof?.length > 0);
