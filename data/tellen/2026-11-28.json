@@ -1,0 +1,23 @@
+{
+  "poging": [
+    {"soort":162,"uitkomst":"goed","duur":7,"hint":false,"aantal":1},
+    {"soort":162,"uitkomst":"goed","duur":17,"hint":false,"aantal":1},
+    {"soort":163,"uitkomst":"goed","duur":9,"hint":false,"aantal":1},
+    {"soort":163,"uitkomst":"goed","duur":13,"hint":false,"aantal":1},
+    {"soort":163,"uitkomst":"goed","duur":198,"hint":false,"aantal":1},
+    {"soort":164,"uitkomst":"goed","duur":14,"hint":false,"aantal":2},
+    {"soort":164,"uitkomst":"goed","duur":18,"hint":false,"aantal":1},
+    {"soort":165,"uitkomst":"goed","duur":35,"hint":false,"aantal":1},
+    {"soort":165,"uitkomst":"goed","duur":58,"hint":false,"aantal":1},
+    {"soort":170,"uitkomst":"goed","duur":13,"hint":false,"aantal":1},
+    {"soort":170,"uitkomst":"goed","duur":18,"hint":false,"aantal":1},
+    {"soort":171,"uitkomst":"goed","duur":32,"hint":false,"aantal":1},
+    {"soort":172,"uitkomst":"fout","duur":19,"hint":false,"aantal":1},
+    {"soort":172,"uitkomst":"goed","duur":21,"hint":false,"aantal":1},
+    {"soort":173,"uitkomst":"goed","duur":33,"hint":false,"aantal":1},
+    {"soort":173,"uitkomst":"goed","duur":37,"hint":false,"aantal":1}
+  ],
+  "valkuil": [
+    {"soort":172,"valkuil":"grond-of-bovenvlak-vergeten","aantal":1}
+  ]
+}
