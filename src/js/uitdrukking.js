@@ -671,13 +671,12 @@ function html(n) {
     case 'letter':
       return `<span class="v">${n.w}</span>`;
     case 'wortel': {
-      // Een breuk is hoger dan de regel: dan komt de streep boven de breuk. Het wortelteken is dan een
-      // getekende lijn zo hoog als de breuk, want het teken uit een lettertype verschilt per toestel.
-      // De opmaak staat hier en niet in styles.css, want de CSS zit tegen zijn grens (#80).
-      const binnen = html(zonderHaakjes(n.a));
-      return binnen.includes('class="f"')
-        ? `<span class="wortel-breuk" style="display:inline-flex;vertical-align:middle"><svg class="wt" width="0.55em" viewBox="0 0 10 20" preserveAspectRatio="none" overflow="visible" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M0 12.5L2.5 11L5.5 20L10 0" vector-effect="non-scaling-stroke"/></svg><span class="wortel">${binnen}</span></span>`
-        : `√<span class="wortel">${binnen}</span>`;
+      // Het wortelteken is een getekende lijn die vastzit aan de streep, want het teken uit een
+      // lettertype verschilt per toestel en sluit niet aan (#325). Wat onder het wortelteken staat, is
+      // een inline-block met de streep als rand: zo is de lijn zo hoog als wat eronder staat, ook een
+      // breuk, en staat de streep in een noemer niet op de breukstreep. De opmaak staat hier en niet
+      // in styles.css, want de CSS zit tegen zijn grens (#80).
+      return `<span class="wortel" style="display:inline-block;position:relative;margin-left:0.72em;line-height:1.15;padding-top:0.1em"><svg role="img" aria-label="wortel" style="position:absolute;left:-0.62em;top:-1px;bottom:0;height:calc(100% + 1px)" width="0.6em" viewBox="0 0 10 20" preserveAspectRatio="none" overflow="visible" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M0 12.5L2.5 11L5.5 20L10 0" vector-effect="non-scaling-stroke"/></svg>${html(zonderHaakjes(n.a))}</span>`;
     }
     case 'macht':
       return `${html(n.a)}<sup>${n.e}</sup>`;

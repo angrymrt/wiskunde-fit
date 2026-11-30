@@ -351,12 +351,18 @@ test('een uitdrukking als HTML en in woorden (#304)', () => {
     U('-2a/(3c)'),
     /^<span class="negatief"><span class="nmin">−<\/span><span class="f">/,
   );
-  assert.equal(U('6√3'), '6√<span class="wortel">3</span>');
-  assert.equal(
-    U('√(16/49)'),
-    // Een breuk onder het wortelteken krijgt de streep erboven, niet erdoorheen.
-    '<span class="wortel-breuk" style="display:inline-flex;vertical-align:middle"><svg class="wt" width="0.55em" viewBox="0 0 10 20" preserveAspectRatio="none" overflow="visible" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M0 12.5L2.5 11L5.5 20L10 0" vector-effect="non-scaling-stroke"/></svg><span class="wortel"><span class="f"><span>16</span><span>49</span></span></span></span>',
-  );
+  // Het wortelteken is altijd getekend en zit vast aan de streep, ook in een breuk en boven een
+  // breuk (#325). Er staat dus geen √ uit het lettertype in de HTML.
+  const wortel = (binnen) =>
+    new RegExp(
+      `^<span class="wortel" style="[^"]*"><svg role="img" aria-label="wortel"[^>]*><path [^>]*/></svg>${binnen}</span>$`,
+    );
+  assert.match(U('√66'), wortel('66'));
+  assert.match(U('6√3').slice(1), wortel('3'));
+  assert.match(U('√(16/49)'), wortel('<span class="f"><span>16</span><span>49</span></span>'));
+  assert.match(U('1/√7'), /^<span class="f"><span>1<\/span><span><span class="wortel"/);
+  for (const s of ['6√3', '√(16/49)', '5/(3√2)', '(2 + √3)/(4√5)'])
+    assert.ok(!U(s).includes('√'), s);
   assert.equal(
     U('2 1/3x'),
     '2<span class="f"><span>1</span><span>3</span></span><span class="v">x</span>',

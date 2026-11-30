@@ -2,6 +2,12 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.30.3
+
+### Hersteld
+
+- Het wortelteken sluit nu overal mooi aan op de streep erboven, ook bij een gewone wortel zoals √66. In een breuk loopt de streep van een wortel niet meer door de breukstreep.
+
 ## 1.30.2
 
 ### Verbeterd
