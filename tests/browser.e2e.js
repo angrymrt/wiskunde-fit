@@ -444,7 +444,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     assert.equal(await p.locator('.chapter details').count(), 4, 'ingeklapte hoofdstukken');
     await p.click('[data-act="chapter"][data-id="1"]');
     // Het vinkje telt pas als de hoofdstukken er zijn (#206).
-    await p.waitForSelector('.stof-bar a');
+    await p.waitForFunction(() => (wiskundefit.prog.stof || []).length > 0);
     // De balk onderaan geeft ruimte bij het scrollen, ook in browsers zonder :has().
     const withBar = () =>
       p.evaluate(() => document.documentElement.classList.contains('met-stof-bar'));
