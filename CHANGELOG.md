@@ -2,6 +2,12 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.30.4
+
+### Verbeterd
+
+- De site laadt bij het eerste bezoek nog wat sneller. De uitleg bij elk onderwerp en de namen van de soorten vragen komen pas als je een scherm opent dat ze laat zien.
+
 ## 1.30.3
 
 ### Hersteld
