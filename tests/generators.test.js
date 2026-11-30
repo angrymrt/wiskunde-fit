@@ -20,7 +20,7 @@ import {
   vormTraps,
   VORMEN,
 } from '../src/js/answers.js';
-import { cleanProgress, migrateIds, migrateSkills } from '../src/js/progress.js';
+import { cleanProgress } from '../src/js/progress.js';
 import { VALKUIL_ID } from '../src/js/tel.js';
 import { stepsHTML, T } from '../src/js/typeset.js';
 import KNOWN_IDS from './vraagsoort-ids.js';
@@ -472,30 +472,6 @@ test('een getekende parabool staat door drie punten in het rooster', () => {
   );
 });
 
-test('oude voortgang verhuist mee met de nieuwe indeling', () => {
-  const ids = new Set(TOPICS.flatMap((s) => s.skills.map((k) => k.id)));
-  const old = [
-    ['1.1#0', '1.1#0'],
-    ['1.3#4', '1.3#4'],
-    ['1.3#5', '1.4#2'],
-    ['1.3#6', '1.3#5'],
-    ['1.4#0', '1.5#0'],
-    ['1.4#2', '1.5#2'],
-    ['1.5#0', 'v1#0'],
-    ['1.5#2', '1.4#0'],
-    ['1.5#3', '1.4#1'],
-    ['2.4#0', '2.4#0'],
-  ];
-  for (const [from, to] of old) {
-    assert.deepEqual(migrateSkills({ [from]: [1, 0] }), { [to]: [1, 0] }, from);
-    const [id] = Object.keys(migrateIds({ [to]: [1, 0] }));
-    assert.ok(ids.has(Number(id)), `${to} bestaat niet`);
-  }
-  for (const gone of ['1.5#1', '1.5#4', '2.4#1', '2.4#2']) {
-    assert.deepEqual(migrateSkills({ [gone]: [1] }), {}, gone);
-  }
-});
-
 test('opgeslagen voortgang houdt alleen wat klopt', () => {
   const empty = { v: 6, skills: {}, stof: null, mapping: null, iconen: {} };
   // Geen voortgang of iets wat geen voortgang is.
@@ -539,10 +515,14 @@ test('opgeslagen voortgang houdt alleen wat klopt', () => {
     assert.equal(cleanProgress({ v: 5, stof }).stof, null, JSON.stringify(stof));
   // Een onbekende, nieuwere versie: wat klopt, blijft staan.
   assert.deepEqual(cleanProgress({ v: 9, skills: { 3: [1] }, extra: true }).skills, { 3: [1] });
-  // De oudste vorm, zonder versie, wordt nog steeds omgezet.
-  assert.deepEqual(cleanProgress({ skills: { '1.1#0': [1, 1] }, scope: 'all' }).skills, {
-    3: [1, 1],
-  });
+  // Voortgang van vóór versie 3 wordt niet meer omgezet maar vervalt (#26), ook als een id toevallig
+  // al een getal is. Een oude keuze voor een hoofdstuk wordt geen stofkeuze meer.
+  for (const v of [undefined, 1, 2])
+    assert.deepEqual(
+      cleanProgress({ v, skills: { '1.1#0': [1, 1], 3: [1] }, scope: 'h1' }),
+      empty,
+      String(v),
+    );
 });
 
 test('elk onderwerp heeft een adres dat bij de titel past', () => {
@@ -637,27 +617,9 @@ test('elke vraagsoort houdt haar vaste nummer', () => {
     if (gen)
       assert.ok(
         seen.has(Number(id)),
-        `Nummer ${id} (${gen}) is verdwenen. Zet het op null in tests/vraagsoort-ids.js en leg in progress.js vast waar de voortgang heen gaat.`,
+        `Nummer ${id} (${gen}) is verdwenen. Zet het op null in tests/vraagsoort-ids.js en gebruik het nummer nooit opnieuw.`,
       );
   }
-});
-
-test('voortgang op de oude id verhuist naar het vaste nummer', () => {
-  const skills = TOPICS.flatMap((s) => s.skills);
-  const byGen = (name) => skills.find((k) => k.gen.name === name).id;
-  const cases = [
-    ['v1#0', 'svValue'],
-    ['1.1#0', 's11point'],
-    ['1.2#5', 's12draw'],
-    ['2.4#0', 's24x'],
-    ['2.4#7', 's24story'],
-  ];
-  for (const [old, gen] of cases) {
-    assert.deepEqual(migrateIds({ [old]: [1, 0] }), { [byGen(gen)]: [1, 0] }, old);
-  }
-  // Nieuwe voortgang blijft staan en wordt niet nog eens omgezet.
-  assert.deepEqual(migrateIds({ 3: [1] }), { 3: [1] });
-  assert.deepEqual(migrateIds({ 3: [1], '1.1#0': [0] }), { 3: [1] });
 });
 
 test('parseNum leest kommagetallen, breuken en mintekens', () => {

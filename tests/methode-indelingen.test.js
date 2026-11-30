@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MAPPING, MAPPINGS } from '../src/js/mappings/index.js';
-import { cleanProgress, migrateScope, prog, topicPct } from '../src/js/progress.js';
+import { cleanProgress, prog, topicPct } from '../src/js/progress.js';
 import {
   ALL_IDS,
   chosenTopics,
@@ -206,13 +206,4 @@ test('Mijn stof zegt welke hoofdstukken en paragrafen uit je boek komen', () => 
   prog.mapping = null;
   assert.deepEqual(stofFromBook(), [], 'zonder boek');
   setStof([]);
-});
-
-test('een oude keuze voor een hoofdstuk wordt een stofkeuze', () => {
-  assert.equal(migrateScope('all'), null);
-  assert.equal(migrateScope('iets anders'), null);
-  // Zonder de uitdaging uit paragraaf 1.3.
-  assert.equal(migrateScope('h1').length, 34);
-  assert.equal(migrateScope('h2').length, 25);
-  assert.ok(!migrateScope('h2').includes(38), 'voorkennis hoort er niet bij');
 });

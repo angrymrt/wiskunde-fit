@@ -1200,44 +1200,31 @@ test(
   },
 );
 
-test('oude voortgang blijft bewaard na de nieuwe indeling', { timeout: 60_000 }, async () => {
+test('voortgang van vóór de vaste nummers vervalt netjes', { timeout: 60_000 }, async () => {
   const browser = await launch();
   try {
     const p = await browser.newPage({ viewport: { width: 390, height: 800 } });
     await p.goto(siteUrl);
-    await p.evaluate(() =>
-      localStorage.setItem(
-        'lijn-driehoek-v1',
-        JSON.stringify({ skills: { '1.4#0': [1, 1], '1.5#1': [1] }, tests: [], scope: 'all' }),
-      ),
-    );
-    await p.reload();
-    const first = await p.evaluate(() => wiskundefit.TOPIC['lineaire-ongelijkheden'].skills[0].id);
-    assert.deepEqual(await p.evaluate(() => wiskundefit.prog.skills), { [first]: [1, 1] });
-    assert.equal(
-      await p.evaluate(() => wiskundefit.TOPIC['lineaire-ongelijkheden'].title),
-      'Lineaire ongelijkheden',
-    );
-    assert.equal(await p.evaluate(() => wiskundefit.prog.v), 6);
-    assert.equal(await p.evaluate(() => wiskundefit.prog.stof), null);
-
-    // Voortgang op de id's uit paragraaf en volgorde krijgt het vaste nummer.
-    await p.evaluate(() =>
-      localStorage.setItem(
-        'lijn-driehoek-v1',
-        JSON.stringify({ v: 2, skills: { '2.4#7': [1, 0, 1] }, tests: [], scope: 'h2' }),
-      ),
-    );
-    await p.reload();
-    const story = await p.evaluate(
-      () => wiskundefit.TOPIC['lengtes-van-lijnstukken-berekenen'].skills[7].id,
-    );
-    assert.deepEqual(await p.evaluate(() => wiskundefit.prog.skills), { [story]: [1, 0, 1] });
-    // Een oude keuze voor een hoofdstuk wordt een stofkeuze.
-    const stof = await p.evaluate(() => wiskundefit.prog.stof);
-    assert.equal(stof.length, 25);
-    assert.ok(stof.includes(story));
-    assert.equal(await p.evaluate(() => 'scope' in wiskundefit.prog), false);
+    // De oudste vorm zonder versie, en versie 2 met id's uit paragraaf en volgorde (#26).
+    for (const saved of [
+      { skills: { '1.4#0': [1, 1], '1.5#1': [1] }, tests: [], scope: 'all' },
+      { v: 2, skills: { '2.4#7': [1, 0, 1] }, tests: [], scope: 'h2' },
+    ]) {
+      await p.evaluate((x) => localStorage.setItem('lijn-driehoek-v1', JSON.stringify(x)), saved);
+      await p.reload();
+      assert.deepEqual(await p.evaluate(() => wiskundefit.prog.skills), {});
+      assert.equal(await p.evaluate(() => wiskundefit.prog.stof), null);
+      assert.equal(await p.evaluate(() => wiskundefit.prog.v), 6);
+      // Geen onderwerp telt als al begonnen, en de site werkt gewoon.
+      await p.waitForSelector('a.par');
+      assert.deepEqual(
+        await p.$$eval('a.par .pct', (s) => s.map((x) => x.textContent).filter(Boolean)),
+        [],
+      );
+      await p.click('a.par[href$="/lineaire-ongelijkheden"]');
+      await p.waitForSelector('h1:has-text("Lineaire ongelijkheden")');
+      await p.goto(siteUrl);
+    }
     await p.evaluate(() => localStorage.clear());
   } finally {
     await browser.close();
