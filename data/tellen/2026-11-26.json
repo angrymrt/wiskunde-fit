@@ -1,0 +1,34 @@
+{
+  "poging": [
+    {"soort":143,"uitkomst":"fout","duur":7,"hint":false,"aantal":1},
+    {"soort":143,"uitkomst":"goed","duur":6,"hint":false,"aantal":1},
+    {"soort":143,"uitkomst":"goed","duur":9,"hint":false,"aantal":1},
+    {"soort":143,"uitkomst":"goed","duur":27,"hint":false,"aantal":1},
+    {"soort":143,"uitkomst":"goed","duur":32,"hint":false,"aantal":1},
+    {"soort":143,"uitkomst":"goed","duur":430,"hint":false,"aantal":1},
+    {"soort":144,"uitkomst":"goed","duur":7,"hint":false,"aantal":1},
+    {"soort":144,"uitkomst":"goed","duur":15,"hint":false,"aantal":1},
+    {"soort":144,"uitkomst":"goed","duur":24,"hint":false,"aantal":2},
+    {"soort":144,"uitkomst":"goed","duur":34,"hint":false,"aantal":1},
+    {"soort":145,"uitkomst":"fout","duur":8,"hint":false,"aantal":1},
+    {"soort":145,"uitkomst":"goed","duur":7,"hint":false,"aantal":1},
+    {"soort":145,"uitkomst":"goed","duur":12,"hint":false,"aantal":1},
+    {"soort":145,"uitkomst":"goed","duur":21,"hint":false,"aantal":1},
+    {"soort":145,"uitkomst":"goed","duur":26,"hint":false,"aantal":1},
+    {"soort":146,"uitkomst":"goed","duur":6,"hint":false,"aantal":1},
+    {"soort":146,"uitkomst":"goed","duur":9,"hint":false,"aantal":1},
+    {"soort":146,"uitkomst":"goed","duur":10,"hint":false,"aantal":1},
+    {"soort":146,"uitkomst":"goed","duur":12,"hint":false,"aantal":1},
+    {"soort":146,"uitkomst":"goed","duur":27,"hint":false,"aantal":1},
+    {"soort":147,"uitkomst":"goed","duur":10,"hint":false,"aantal":1},
+    {"soort":148,"uitkomst":"goed","duur":24,"hint":false,"aantal":1},
+    {"soort":149,"uitkomst":"fout","duur":61,"hint":false,"aantal":1},
+    {"soort":149,"uitkomst":"goed","duur":11,"hint":false,"aantal":1},
+    {"soort":150,"uitkomst":"goed","duur":61,"hint":false,"aantal":1}
+  ],
+  "valkuil": [
+    {"soort":143,"valkuil":"platte-en-gebogen-verwisseld","aantal":1},
+    {"soort":145,"valkuil":"wel-een-uitslag-van-een-kubus","aantal":1},
+    {"soort":149,"valkuil":"een-rij-geteld","aantal":1}
+  ]
+}

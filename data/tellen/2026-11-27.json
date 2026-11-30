@@ -1,0 +1,18 @@
+{
+  "poging": [
+    {"soort":151,"uitkomst":"goed","duur":33,"hint":false,"aantal":1},
+    {"soort":152,"uitkomst":"goed","duur":24,"hint":false,"aantal":1},
+    {"soort":154,"uitkomst":"goed","duur":22,"hint":false,"aantal":1},
+    {"soort":155,"uitkomst":"goed","duur":50,"hint":false,"aantal":1},
+    {"soort":156,"uitkomst":"goed","duur":27,"hint":false,"aantal":1},
+    {"soort":201,"uitkomst":"goed","duur":10,"hint":false,"aantal":1},
+    {"soort":202,"uitkomst":"goed","duur":13,"hint":false,"aantal":1},
+    {"soort":203,"uitkomst":"goed","duur":10,"hint":false,"aantal":1},
+    {"soort":204,"uitkomst":"goed","duur":23,"hint":false,"aantal":1},
+    {"soort":205,"uitkomst":"goed","duur":24,"hint":false,"aantal":1},
+    {"soort":215,"uitkomst":"goed","duur":5,"hint":false,"aantal":2},
+    {"soort":215,"uitkomst":"goed","duur":10,"hint":false,"aantal":1},
+    {"soort":215,"uitkomst":"goed","duur":11,"hint":false,"aantal":1},
+    {"soort":215,"uitkomst":"goed","duur":14,"hint":false,"aantal":1}
+  ]
+}
