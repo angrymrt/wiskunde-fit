@@ -412,7 +412,8 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     // Het domein heeft een eigen pagina met de onderwerpen en de paragrafen uit de boeken.
     await p.click('.crumbs a[href="/meetkunde"]');
     assert.equal(new URL(p.url()).pathname, '/meetkunde');
-    assert.equal(await p.textContent('h1'), 'Meetkunde');
+    // Een domein wacht op de hoofdstukken van de boeken (#206).
+    await p.waitForSelector('h1:text-is("Meetkunde")');
     assert.equal(await p.locator('main a.par').count(), 15);
     assert.ok(await p.$('main a[href="/methode-indeling/getal-en-ruimte-13-havo-3"]'));
     await p.screenshot({ path: `${shotDir}domein.png`, fullPage: true });
