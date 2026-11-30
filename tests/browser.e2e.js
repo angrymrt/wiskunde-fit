@@ -443,6 +443,8 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     assert.deepEqual(await current(), ['Mijn stof true']);
     assert.equal(await p.locator('.chapter details').count(), 4, 'ingeklapte hoofdstukken');
     await p.click('[data-act="chapter"][data-id="1"]');
+    // Het vinkje telt pas als de hoofdstukken er zijn (#206).
+    await p.waitForSelector('.stof-bar a');
     // De balk onderaan geeft ruimte bij het scrollen, ook in browsers zonder :has().
     const withBar = () =>
       p.evaluate(() => document.documentElement.classList.contains('met-stof-bar'));
@@ -3294,18 +3296,20 @@ test('een methode-indeling openen maakt die nog niet tot je boek', async () => {
     await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-3'));
     assert.equal(await mapping(), null);
     assert.equal(await p.locator('.chapter').count(), 9);
+    // Een vinkje telt pas als de hoofdstukken er zijn (#206), dus wacht daarop.
     await p.click('[data-act="para"][data-id="1.4"]');
-    assert.equal(await mapping(), 'gr13-havo3');
+    await p.waitForFunction(() => wiskundefit.prog.mapping === 'gr13-havo3');
 
     // Een link naar een ander boek verandert dat niet, totdat je daar iets aanvinkt.
     await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-vwo-2'));
     assert.equal(await mapping(), 'gr13-havo3');
     await p.goto(siteUrl);
     await p.click('a[href="/mijn-stof"].btn.main');
-    assert.ok(await p.$('a.btn[href="/methode-indeling/getal-en-ruimte-13-havo-3"]'));
+    // Mijn stof laadt apart (#206).
+    await p.waitForSelector('a.btn[href="/methode-indeling/getal-en-ruimte-13-havo-3"]');
     await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-vwo-2'));
     await p.click('[data-act="para"][data-id="6.2"]');
-    assert.equal(await mapping(), 'gr13-hv2');
+    await p.waitForFunction(() => wiskundefit.prog.mapping === 'gr13-hv2');
   } finally {
     await browser.close();
   }
