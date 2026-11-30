@@ -6,7 +6,7 @@ De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een gesl
 
 ### Verbeterd
 
-- De site laadt bij het eerste bezoek nog wat sneller. De uitleg bij elk onderwerp en de namen van de soorten vragen komen pas als je een scherm opent dat ze laat zien.
+- De site laadt bij het eerste bezoek nog wat sneller. De korte inleiding bij elk onderwerp en de namen van de soorten vragen komen pas als je een scherm opent dat ze laat zien.
 
 ## 1.30.3
 
