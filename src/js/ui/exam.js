@@ -5,6 +5,8 @@ import { checkAnswer, fillState, fmtAns, isDrawing, matchFields, parseNum } from
 import { drawnResult } from '../figures.js';
 import { shuffle, rd, d } from '../math.js';
 import { DOMAINS, TOPICS, makeQuestion } from '../topics/index.js';
+// De intro's en de namen van de vraagsoorten (#206).
+import '../topics/teksten.js';
 import { rec } from '../progress.js';
 import { pathFor, to } from '../routes.js';
 import { bookPath, chosenTopics } from '../stof.js';

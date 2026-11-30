@@ -233,9 +233,11 @@ const geladen = (t) => !t.laad;
 // Vult een onderwerp uit de catalogus aan met wat er na het laden bij komt.
 function aanvullen(t, { default: full }) {
   t.skills.forEach((k, i) => {
-    const [id, , gen] = full.skills[i] || [];
+    const [id, name, gen] = full.skills[i] || [];
     if (id !== k.id) throw new Error(`${t.slug}: de catalogus past niet bij het onderwerp.`);
     k.gen = gen;
+    // De naam staat er al als teksten.js geladen is (zie scripts/catalogus.js).
+    if (k.name == null) k.name = name;
   });
   for (const [key, value] of Object.entries(full)) if (!(key in t)) t[key] = value;
   delete t.laad;

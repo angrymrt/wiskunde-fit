@@ -22,6 +22,8 @@ import {
   topicOf,
 } from '../stof.js';
 import { DOMAINS, basis } from '../topics/index.js';
+// De intro's en de namen van de vraagsoorten (#206).
+import '../topics/teksten.js';
 import { esc, T } from '../typeset.js';
 import { resultText } from './toets-opslag.js';
 import {

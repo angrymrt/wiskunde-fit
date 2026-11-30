@@ -3795,7 +3795,11 @@ const LIMITS = {
   // als een scherm het nodig heeft. Het eerste bezoek ging van 114,7 naar 93,7 kB onverpakt en van 43,2
   // naar 36,8 kB verstuurd, en groeit niet meer met elk hoofdstuk in een indeling. De grenzen gingen van
   // 44 naar 38 en van 116 naar 96 kB.
-  start: { sent: 38, own: 96, why: 'de code bij het eerste bezoek' },
+  // De intro's en de namen van de vraagsoorten staan sinds #206 niet meer in de catalogus, maar in
+  // topics/teksten.js, dat laadt met de schermen die ze tonen. Het eerste bezoek ging van 93,7 naar
+  // 75,8 kB onverpakt en van 36,8 naar 31,3 kB verstuurd, en groeit met een onderwerp alleen nog met
+  // zijn adres, naam en nummers. De grenzen gingen van 38 naar 33 en van 96 naar 78 kB.
+  start: { sent: 33, own: 78, why: 'de code bij het eerste bezoek' },
   // De tellen voor de pagina Cijfers (src/js/cijfers-data.js). Dit bestand groeit met elke week aan
   // tellen en valt niet onder de code bij het eerste bezoek. Wordt het te groot, dan moet de build de
   // cijfers beperken of in delen splitsen. Nu is het 5,4 kB zelf en 1,0 kB verstuurd (vier dagen
