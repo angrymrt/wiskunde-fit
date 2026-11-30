@@ -232,6 +232,10 @@ function rolKlaar(st, roll) {
   else if (roll) melding.textContent = `Bij deze soort nu ${roll.naar} van 5 goed.`;
 }
 let renders = 0;
+// Een klik op een vooraf gebouwde pagina waarvan het scherm nog laadt, zoals een vinkje bij een boek
+// (#206). Dan blijft de pagina niet meer stil staan: de leerling ziet dat het laadt, of een melding met
+// opnieuw proberen.
+let wachtKlik = false;
 function render(focus) {
   const nr = ++renders;
   // Een oude melding, zoals een fout bij een ander onderwerp, hoort niet bij deze render.
@@ -254,7 +258,8 @@ function render(focus) {
     state.view.slug === prebuiltTopic;
   // Een vooraf gebouwde pagina die helemaal te lezen is, zoals Cijfers, blijft ook staan.
   const stil =
-    quiet || (prebuilt && scherm && schermVooraf() && state.view.name === prebuiltScherm);
+    !wachtKlik &&
+    (quiet || (prebuilt && scherm && schermVooraf() && state.view.name === prebuiltScherm));
   const slow = setTimeout(() => {
     if (nr !== renders || stil) return;
     state.laden = 'bezig';
@@ -472,6 +477,15 @@ function closeMelden() {
   keepTyped();
   render(path === undefined ? undefined : `[data-act="meld"][data-id="${CSS.escape(path)}"]`);
 }
+const STOF_ACTS = new Set([
+  'para',
+  'chapter',
+  'uitdaging',
+  'boekfilter',
+  'boekfilterclear',
+  'boekfilters',
+  'boekfiltersdone',
+]);
 app.addEventListener('click', (e) => {
   const grid = e.target.closest('svg[data-draw]');
   // Een rooster staat er alleen als interactief.js er is, maar een klik mag nooit een fout geven.
@@ -503,6 +517,24 @@ app.addEventListener('click', (e) => {
   if (a === 'opnieuw') {
     keepTyped();
     location.reload();
+    return;
+  }
+  // De vinkjes en filters bij een boek hebben de hoofdstukken nodig (ui/stof.js). Klik je er al op
+  // terwijl die nog laden, dan geldt de klik pas als ze er zijn.
+  if (STOF_ACTS.has(a) && wachtOpScherm()) {
+    e.preventDefault();
+    // Een tweede klik tijdens het laden telt niet, anders gaat een vinkje aan en weer uit.
+    if (wachtKlik) return;
+    wachtKlik = true;
+    render().then(() => {
+      wachtKlik = false;
+      if (wachtOpScherm()) return;
+      app
+        .querySelector(
+          `[data-act="${a}"]${id === undefined ? '' : `[data-id="${CSS.escape(id)}"]`}`,
+        )
+        ?.click();
+    });
     return;
   }
   if (a === 'rekenhulp') {

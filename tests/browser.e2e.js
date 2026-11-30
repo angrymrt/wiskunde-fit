@@ -4049,13 +4049,27 @@ test('een boek laadt apart met zijn hoofdstukken, en blijft staan terwijl dat du
       await p.waitForTimeout(600);
       assert.ok(await p.$('[data-act="chapter"]'), 'de vooraf gebouwde pagina staat er');
       assert.equal(await p.$('#app :text("Even laden")'), null, 'geen laadmelding');
-      const binnen = p.waitForResponse((r) => /\/assets\/gr13-havo3-/.test(r.url()) && r.ok());
-      release();
-      await binnen;
-      // Nu werkt aanvinken: een hoofdstuk komt in de stofkeuze.
+      // Een vinkje dat je aanklikt terwijl de hoofdstukken laden, telt zodra ze er zijn. Twee keer
+      // klikken telt één keer.
       await p.click('[data-act="chapter"][data-id="1"]');
+      await p.click('[data-act="chapter"][data-id="1"]');
+      assert.equal(await p.evaluate(() => wiskundefit.prog.stof), null, 'nog niets gekozen');
+      release();
       await p.waitForFunction(() => wiskundefit.prog.stof?.length > 0);
+      assert.ok(await p.isChecked('[data-act="chapter"][data-id="1"]'), 'het vinkje staat aan');
       await p.evaluate(() => localStorage.clear());
+      await p.close();
+    }
+    // Lukt het laden niet, dan geeft een klik op de vooraf gebouwde pagina een melding met opnieuw
+    // proberen, en blijft de pagina niet stil staan.
+    {
+      const p = await browser.newPage({ viewport: { width: 390, height: 800 } });
+      await p.route(boek, (route) => route.abort());
+      await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-3'));
+      await p.waitForFunction(() => window.wiskundefit);
+      await p.click('[data-act="chapter"][data-id="1"]');
+      await p.waitForSelector('#laadfout');
+      assert.equal(await p.evaluate(() => wiskundefit.prog.stof), null, 'niets gekozen');
       await p.close();
     }
     // Home laadt niets hiervan. Kies uit je boek laadt het pas nu, en bij een fout is er een melding

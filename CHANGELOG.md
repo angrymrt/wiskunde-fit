@@ -2,6 +2,12 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.30.2
+
+### Verbeterd
+
+- De site laadt bij het eerste bezoek weer sneller: Kies uit je boek, Mijn stof en de paragrafen van de boeken worden pas opgehaald als je ze nodig hebt. Zet je al een vinkje terwijl een boek nog laadt, dan telt dat zodra het er is.
+
 ## 1.30.1
 
 ### Goed om te weten
