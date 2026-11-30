@@ -1,4 +1,9 @@
 // Alle methode-indelingen. Een nieuwe methode-indeling voeg je hier toe.
+//
+// In Node is van elke indeling alles meteen beschikbaar. In de browser staan bij het eerste bezoek
+// de hoofdstukken er nog niet in, alleen de naam, het adres en wat de filters gebruiken. De build
+// zet dat op de plek van de imports hieronder (zie scripts/indelingen.js). De hoofdstukken komen pas
+// met laadIndelingen(), als een scherm ze nodig heeft (#206).
 import hv1 from './gr13-hv1.js';
 import hv2 from './gr13-hv2.js';
 import vwo1 from './gr13-vwo1.js';
@@ -12,7 +17,7 @@ const MAPPING = Object.fromEntries(MAPPINGS.map((m) => [m.id, m]));
 // Een paragraaf die deels gedekt is, kan zeggen wat je nog niet kunt oefenen (note).
 // Een uitdaging staat apart in uitdaging, want die kies je niet met de paragraaf mee en hij telt
 // niet mee voor de dekking.
-for (const mapping of MAPPINGS) {
+function paragrafen(mapping) {
   for (const chapter of mapping.chapters) {
     chapter.paragraphs = chapter.paragraphs.map(
       ([number, description, ids = [], coverage, note = '']) => {
@@ -28,6 +33,33 @@ for (const mapping of MAPPINGS) {
       },
     );
   }
+}
+// Of de hoofdstukken van een indeling er zijn. In Node altijd. In de browser heeft een indeling die
+// nog niet geladen is een functie laad (zie scripts/indelingen.js).
+const indelingGeladen = (m) => !m.laad;
+for (const mapping of MAPPINGS) if (indelingGeladen(mapping)) paragrafen(mapping);
+// Laadt de hoofdstukken van deze indelingen, allemaal tegelijk. Een mislukte download mag je opnieuw
+// proberen.
+const loading = new Map();
+function laadIndelingen(mappings) {
+  return Promise.all(
+    mappings
+      .filter((m) => !indelingGeladen(m))
+      .map((m) => {
+        if (!loading.has(m)) {
+          const load = m.laad().then(({ default: full }) => {
+            if (indelingGeladen(m)) return;
+            // Een kopie, want paragrafen() past de hoofdstukken aan.
+            m.chapters = full.chapters.map((c) => ({ ...c }));
+            paragrafen(m);
+            delete m.laad;
+          });
+          loading.set(m, load);
+          load.catch(() => {}).then(() => loading.delete(m));
+        }
+        return loading.get(m);
+      }),
+  );
 }
 
 // De filters op Kies uit je boek, met de naam in het adres (?niveau=havo). Een filter geeft per
@@ -84,4 +116,4 @@ const matches = (m, chosen = {}, skip = null) =>
       key === skip || !chosen[key]?.length || values(m).some((v) => chosen[key].includes(v)),
   );
 
-export { FILTERS, MAPPINGS, MAPPING, matches };
+export { FILTERS, MAPPINGS, MAPPING, indelingGeladen, laadIndelingen, matches };

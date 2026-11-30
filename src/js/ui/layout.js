@@ -80,8 +80,16 @@ const topicLink = (t) =>
 const vMissing = () =>
   `${crumbs()}<div class="sheet">${pageHead('Deze pagina bestaat niet')}<p>Misschien is de link verkeerd overgenomen of staat de pagina ergens anders.</p><div class="row"><a class="btn main" href="${to('home')}">Naar het overzicht</a></div></div>`;
 
+// De naam van een methode-indeling, zoals op Kies uit je boek.
+const mappingName = (m) => `${esc(m.method)}, ${m.edition}e editie, ${esc(m.level)} ${m.year}`;
+// Een opsomming met "en" voor het laatste: 1.1, 1.2 en 1.3.
+const list = (items) =>
+  items.length > 1 ? `${items.slice(0, -1).join(', ')} en ${items[items.length - 1]}` : items[0];
+
 export {
   MAIL,
+  mappingName,
+  list,
   REPO,
   VERSION,
   topbar,

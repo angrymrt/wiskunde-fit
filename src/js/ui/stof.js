@@ -1,5 +1,14 @@
 // De schermen om stof te kiezen: uit je boek, de paragrafen van een boek, en Mijn stof.
-import { FILTERS, MAPPING, MAPPINGS, matches } from '../mappings/index.js';
+// Dit bestand laadt pas als zo'n scherm nodig is, met de hoofdstukken van de methode-indelingen
+// die het scherm toont (scripts/later-schermen.js, #206).
+import {
+  FILTERS,
+  MAPPING,
+  MAPPINGS,
+  indelingGeladen,
+  laadIndelingen,
+  matches,
+} from '../mappings/index.js';
 import { prog, skillPct } from '../progress.js';
 import { pathFor, to } from '../routes.js';
 import {
@@ -15,11 +24,18 @@ import {
 import { DOMAINS, basis } from '../topics/index.js';
 import { esc, T } from '../typeset.js';
 import { resultText } from './toets-opslag.js';
-import { UITDAGING, crumbs, pageHead, topicLink, uitdagingLabel } from './layout.js';
+import {
+  UITDAGING,
+  crumbs,
+  list,
+  mappingName,
+  pageHead,
+  topicLink,
+  uitdagingLabel,
+} from './layout.js';
 import { state } from './state.js';
 import { vPractice } from './topic.js';
 
-const mappingName = (m) => `${esc(m.method)}, ${m.edition}e editie, ${esc(m.level)} ${m.year}`;
 // Een vinkje voor een groep vraagsoorten. Is maar een deel gekozen, dan zet main.js het vinkje
 // half aan (indeterminate), want dat kan niet in HTML.
 const checkbox = (act, id, ids) => {
@@ -28,8 +44,6 @@ const checkbox = (act, id, ids) => {
   return `<input type="checkbox" data-act="${act}" data-id="${id}" ${on ? 'checked' : ''}${mixed ? ' data-mixed' : ''}>`;
 };
 const skillNames = (skills) => skills.map((k) => T(k.name) + uitdagingLabel(k)).join(', ');
-const list = (items) =>
-  items.length > 1 ? `${items.slice(0, -1).join(', ')} en ${items[items.length - 1]}` : items[0];
 
 // Kies uit je boek: een lijst met boeken en filters, zoals in een webshop, alles in één blok. De
 // filters staan in het adres, zoals ?niveau=havo. Zonder JavaScript zie je de hele lijst. Het
@@ -209,4 +223,16 @@ function vStofPractice() {
   return `<div class="screen-grid">${crumbs()}${vPractice(stofTopic(), 'Mijn stof oefenen', to('stof'))}</div>`;
 }
 
-export { list, mappingName, vPick, vMapping, vStof, vStofPractice };
+// De methode-indelingen waarvan een scherm de hoofdstukken nodig heeft. Kies uit je boek telt per
+// boek de paragrafen, en een domein noemt de paragrafen uit elk boek. Mijn stof heeft alleen het
+// gekozen boek nodig.
+function nodigeIndelingen(v = state.view) {
+  if (v.name === 'kies' || v.name === 'domain') return MAPPINGS;
+  if (v.name === 'mapping') return [MAPPING[v.id]];
+  if (v.name === 'stof' && MAPPING[prog.mapping]) return [MAPPING[prog.mapping]];
+  return [];
+}
+const klaar = () => nodigeIndelingen().every(indelingGeladen);
+const laad = () => laadIndelingen(nodigeIndelingen());
+
+export { klaar, laad, vPick, vMapping, vStof, vStofPractice };

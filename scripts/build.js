@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { TARGETS } from './browsers.js';
 import { catalogusPlugin } from './catalogus.js';
+import { indelingenPlugin } from './indelingen.js';
 import { BIJ_ONDERWERP, LATER, SCHERM_VAN, laterSchermenPlugin } from './later-schermen.js';
 
 const root = new URL('../', import.meta.url);
@@ -95,7 +96,7 @@ const { metafile, outputFiles } = await build({
   bundle: true,
   format: 'esm',
   splitting: true,
-  plugins: [catalogusPlugin(), laterSchermenPlugin(), cijfersPlugin()],
+  plugins: [catalogusPlugin(), indelingenPlugin(), laterSchermenPlugin(), cijfersPlugin()],
   write: false,
   // esbuild zet nieuwere schrijfwijzen in de code en de CSS om voor deze browsers. Functies die er
   // niet zijn, zoals Object.hasOwn, zet het niet om. Die bewaakt tests/browsers.test.js.
@@ -192,6 +193,26 @@ for (const [path, { entryPoint }] of Object.entries(metafile.outputs)) {
     [file, ...imported(file)].filter((f) => !start.includes(f)),
   );
 }
+// De hoofdstukken van elke methode-indeling staan in een eigen bestand (scripts/indelingen.js). Op
+// Kies uit je boek en een domein zijn ze allemaal nodig, op de pagina van een boek alleen dat boek.
+const indelingCode = new Map();
+for (const [path, { entryPoint }] of Object.entries(metafile.outputs)) {
+  if (!/^src\/js\/mappings\/.+\.js$/.test(entryPoint ?? '') || entryPoint.endsWith('/index.js'))
+    continue;
+  const { default: mapping } = await import(
+    pathToFileURL(fileURLToPath(new URL(entryPoint, root)))
+  );
+  const file = path.slice(out.length);
+  indelingCode.set(
+    mapping.id,
+    [file, ...imported(file)].filter((f) => !start.includes(f)),
+  );
+}
+const indelingenVan = (view) => {
+  if (view.name === 'kies' || view.name === 'domain') return [...indelingCode.values()].flat();
+  if (view.name === 'mapping') return indelingCode.get(view.id);
+  return [];
+};
 // De cijfers voor de pagina Cijfers staan in een eigen bestand (src/js/cijfers-data.js).
 const cijfersCode = Object.entries(metafile.outputs)
   .filter(([, o]) => o.entryPoint === 'src/js/cijfers-data.js')
@@ -269,7 +290,7 @@ function pageHTML(page, body) {
   html = replace(
     html,
     /<script type="module" src="\/js\/main\.js"><\/script>/,
-    `<script type="module" src="${main}"></script>${modulepreload([...start.slice(1), ...(page.view.name === 'topic' ? topicCode.get(page.view.slug) : []), ...(page.view.name === 'cijfers' ? cijfersCode : []), ...(schermCode.get(SCHERM_VAN[page.view.name]) ?? []), ...(metOnderwerp(page.view) ? BIJ_ONDERWERP.flatMap((n) => schermCode.get(n)) : [])])}`,
+    `<script type="module" src="${main}"></script>${modulepreload([...start.slice(1), ...(page.view.name === 'topic' ? topicCode.get(page.view.slug) : []), ...(page.view.name === 'cijfers' ? cijfersCode : []), ...indelingenVan(page.view), ...(schermCode.get(SCHERM_VAN[page.view.name]) ?? []), ...(metOnderwerp(page.view) ? BIJ_ONDERWERP.flatMap((n) => schermCode.get(n)) : [])])}`,
   );
   return replace(
     html,
