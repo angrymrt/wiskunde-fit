@@ -1,9 +1,9 @@
 // Alle onderwerpen per domein, op volgorde. Een nieuw onderwerp voeg je hier toe.
 //
 // In Node is van elk onderwerp alles meteen beschikbaar. In de browser staat bij het eerste bezoek
-// van elk onderwerp alleen de catalogus: de naam, het adres, de intro en de namen van de
-// vraagsoorten. De build zet die op de plek van de imports hieronder (zie scripts/catalogus.js).
-// De generatoren en de uitleg komen pas met laadOnderwerpen().
+// van elk onderwerp alleen de catalogus: de naam, het adres en de nummers van de vraagsoorten. De
+// build zet die op de plek van de imports hieronder (zie scripts/catalogus.js). De intro en de namen
+// van de vraagsoorten komen met teksten.js, de generatoren en de uitleg pas met laadOnderwerpen().
 import coordinaten from './coordinaten-en-assenstelsels.js';
 import grafiekenLezen from './grafieken-lezen-en-tekenen.js';
 import globaleGrafieken from './globale-grafieken.js';

@@ -36,7 +36,8 @@ const nogTeLaden = () => nodig().filter((t) => !geladen(t));
 const examen = { klaar: examKlaar, laad: laadExam };
 const about = { klaar: aboutKlaar, laad: laadAbout, vooraf: true };
 // Kies uit je boek, een boek, Mijn stof en Mijn stof oefenen staan in stof.js, met de hoofdstukken van
-// de methode-indelingen. Een domein noemt de paragrafen uit elk boek en wacht dus ook daarop. Mijn stof
+// de methode-indelingen. Een domein noemt de paragrafen uit elk boek en wacht dus ook daarop. Zo heeft
+// het ook de intro's van de onderwerpen, want stof.js importeert topics/teksten.js. Mijn stof
 // hangt af van wat in de browser staat en is vooraf een schil.
 const stofScherm = { klaar: stofKlaar, laad: laadStof, vooraf: true };
 const stofSchil = { klaar: stofKlaar, laad: laadStof };

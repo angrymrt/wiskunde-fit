@@ -417,6 +417,18 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     assert.equal(await p.locator('main a.par').count(), 15);
     assert.ok(await p.$('main a[href="/methode-indeling/getal-en-ruimte-13-havo-3"]'));
     await p.screenshot({ path: `${shotDir}domein.png`, fullPage: true });
+    // Ook als je meteen op een domein binnenkomt, staan de intro's van de onderwerpen er nadat de pagina
+    // is overgenomen. Die komen uit topics/teksten.js, dat met ui/stof.js laadt (#206).
+    const koud = await browser.newPage();
+    await koud.goto(`${siteUrl}meetkunde`, { waitUntil: 'networkidle' });
+    await koud.waitForFunction(() => window.wiskundefit);
+    const notes = await koud.$$eval('main .par-note', (n) => n.map((x) => x.textContent.trim()));
+    assert.equal(notes.length, 15);
+    assert.ok(
+      notes.every((t) => t && !t.includes('undefined')),
+      notes.join(' | '),
+    );
+    await koud.close();
 
     // Een onderwerp wijst naar het vorige en volgende onderwerp in het domein.
     await p.goto(at('/gelijkvormige-driehoeken'));

@@ -68,7 +68,7 @@ test('de catalogus past bij de onderwerpen, en na het laden is alles hetzelfde',
       for (const key of Object.keys(node)) {
         assert.ok(
           [...VELDEN, ...TEKST_VELDEN, ...VELDEN_LATER, 'skills', ...LINKS].includes(key),
-          `${t.slug}: zet ${key} in VELDEN of VELDEN_LATER in scripts/catalogus.js`,
+          `${t.slug}: zet ${key} in VELDEN, TEKST_VELDEN of VELDEN_LATER in scripts/catalogus.js`,
         );
       }
     }
