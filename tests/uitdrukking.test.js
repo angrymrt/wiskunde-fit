@@ -355,7 +355,7 @@ test('een uitdrukking als HTML en in woorden (#304)', () => {
   // breuk (#325). Er staat dus geen √ uit het lettertype in de HTML.
   const wortel = (binnen) =>
     new RegExp(
-      `^<span class="wortel" style="[^"]*"><svg role="img" aria-label="wortel"[^>]*><path [^>]*/></svg>${binnen}</span>$`,
+      `^<span class="wortel" style="[^"]*"><span class="sr">wortel </span><svg aria-hidden="true"[^>]*><path [^>]*/></svg>${binnen}</span>$`,
     );
   assert.match(U('√66'), wortel('66'));
   assert.match(U('6√3').slice(1), wortel('3'));
