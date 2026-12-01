@@ -955,8 +955,9 @@ window.addEventListener('pagehide', () => {
   keepTyped();
   saveScroll();
 });
-/* Alleen voor tests/browser.e2e.js: zo kan de browsertest de juiste antwoorden en de tellen
-   opvragen. */
+/* Zo kan de browsertest (tests/browser.e2e.js) de juiste antwoorden en de tellen opvragen. Het
+   script in de kop van een oefenscherm (scripts/build.js) kijkt er ook naar: is window.wiskundefit
+   er bij load niet, dan is main.js niet gestart en komt de kop met het menu terug (#125). */
 window.wiskundefit = { state, TOPICS, TOPIC, MAPPINGS, prog, go, sent, rd };
 history.scrollRestoration = 'manual';
 loadTests();
