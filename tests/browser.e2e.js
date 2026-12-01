@@ -3302,6 +3302,11 @@ test('op een telefoon verspringt het oefenscherm niet bij het laden (#125)', asy
     assert.equal(await p.evaluate(() => document.documentElement.classList.contains('oef')), true);
     const cls = await p.evaluate(() => window.verschuiving);
     assert.ok(cls < 0.1, `de pagina verspringt: CLS ${cls.toFixed(3)}`);
+    // Laadt main.js niet, dan komt de kop met het menu terug.
+    const zonder = await ctx.newPage();
+    await zonder.route(/\/main-\w+\.js$/, (r) => r.abort());
+    await zonder.goto(at('/top-en-snijpunten-van-een-parabool/oefenen'), { waitUntil: 'load' });
+    assert.equal(await zonder.isVisible('header.top'), true, 'zonder main.js staat de kop er');
     await ctx.close();
   } finally {
     await browser.close();
