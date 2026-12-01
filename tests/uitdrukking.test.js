@@ -15,6 +15,8 @@ import {
 } from '../src/js/uitdrukking.js';
 import { UITDRUKKING } from '../src/js/math.js';
 import { VALKUIL_ID } from '../src/js/tel.js';
+import { T, wortelsIn } from '../src/js/typeset.js';
+import { TOPICS, makeQuestion } from '../src/js/topics/index.js';
 
 const veld = (a, opties = {}) => UF('', a, opties);
 // Geeft 'goed', 'fout', 'onleesbaar' of de reden waarom het niet herleid is.
@@ -393,6 +395,30 @@ test('een uitdrukking als HTML en in woorden (#304)', () => {
   assert.equal(UITDRUKKING.zeg('2 1/3x'), '2 en breuk 1 gedeeld door 3, einde breuk, x');
   assert.equal(UITDRUKKING.html('2x +'), '');
   assert.equal(UITDRUKKING.lees('2x +'), false);
+});
+
+test('ook in gewone tekst en in een melding staat het getekende wortelteken (#331)', () => {
+  // T geeft dezelfde wortel als een uitdrukking, met een getal, een kommagetal of een losse letter.
+  assert.ok(T('AB = √45 ≈ 6,71').includes(U('√45')));
+  assert.ok(T('2√3').includes(U('√3')));
+  assert.match(T('BC = √12,25'), /<\/svg>12,25<\/span>/);
+  assert.match(T('√x'), /<\/svg><span class="v">x<\/span><\/span>$/);
+  // Wat geen getal of losse letter is, blijft het teken uit het lettertype.
+  assert.ok(T('√xy').startsWith('√'));
+  // De meldingen bij een valkuil in Wortels herleiden.
+  const t = TOPICS.find((x) => x.slug === 'wortels-herleiden');
+  let meldingen = 0;
+  for (const k of t.skills)
+    for (let seed = 1; seed <= 20; seed++)
+      for (const v of makeQuestion(k, seed).traps ?? []) {
+        if (!v.m) continue;
+        meldingen++;
+        // Een melding is gewone tekst: het oefenscherm toont hem met wortelsIn, Cijfers met T.
+        assert.ok(!v.m.includes('<'), `${k.id}: ${v.m}`);
+        for (const html of [wortelsIn(v.m), T(v.m)])
+          assert.ok(!html.includes('√'), `${k.id}: ${html}`);
+      }
+  assert.ok(meldingen > 50);
 });
 
 test('wortel en sqrt worden √, en hoofdletters kleine letters (#304)', () => {

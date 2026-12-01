@@ -10,12 +10,25 @@ const NMIN = '<span class="nmin">−</span>';
 // niets, een spatie, een rekenteken of een haakje openen.
 const voorNeg = /^$|[\s([*·×:+=<>≤≥≈∨,;]/;
 const naNeg = /[\d{A-Za-zÀ-ÿ]/;
+// Een wortel: het wortelteken is een getekende lijn die vastzit aan de streep, want het teken uit een
+// lettertype verschilt per toestel en sluit niet aan (#325). Wat onder het wortelteken staat, is een
+// inline-block met de streep als rand: zo is de lijn zo hoog als wat eronder staat, ook een breuk, en
+// staat de streep in een noemer niet op de breukstreep. De opmaak staat hier en niet in styles.css,
+// want de CSS zit tegen zijn grens (#80). `binnen` is al HTML.
+const wortel = (binnen) =>
+  `<span class="wortel" style="display:inline-block;position:relative;margin-left:0.72em;line-height:1.15;padding-top:0.1em"><span class="sr">wortel </span><svg aria-hidden="true" style="position:absolute;left:-0.62em;top:-1px;bottom:0;height:calc(100% + 1px)" width="0.6em" viewBox="0 0 10 20" preserveAspectRatio="none" overflow="visible" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M0 12.5L2.5 11L5.5 20L10 0" vector-effect="non-scaling-stroke"/></svg>${binnen}</span>`;
+// Een wortel in gewone tekst: √ met direct een getal of een losse letter erachter, zoals √45, √12,25
+// of √x (#331).
+const WORTEL = /^√(?:(\d+(?:,\d+)?)|([A-Za-z]))$/;
+// De wortels in een melding bij een valkuil. Een melding is gewone tekst, die het oefenscherm zo toont
+// en Cijfers met T: zo krijgen ze allebei het getekende wortelteken (#331).
+const wortelsIn = (s) => String(s).replace(/√(\d+(?:,\d+)?)/g, (_, n) => wortel(n));
 /* T zet een regel tekst om naar wiskundezetting: losse letters cursief, {a/b} is een breuk, * is een maalpunt. */
 function T(s) {
   s = String(s);
   let o = '';
   const re =
-    /\{\{=?[a-z-]+\|[^{}|<>]+\}\}|\{[^{}]*\}|\^[0-9a-zA-Z]+|_[0-9A-Za-z]+|[FZ]-hoek[a-z]*|[A-Za-zÀ-ÿ]+|\d+(?:[.,]\d+)?|\s+|[\s\S]/g;
+    /\{\{=?[a-z-]+\|[^{}|<>]+\}\}|√(?:\d+(?:,\d+)?|[A-Za-z](?![A-Za-zÀ-ÿ]))|\{[^{}]*\}|\^[0-9a-zA-Z]+|_[0-9A-Za-z]+|[FZ]-hoek[a-z]*|[A-Za-zÀ-ÿ]+|\d+(?:[.,]\d+)?|\s+|[\s\S]/g;
   let m,
     neg = false;
   while ((m = re.exec(s))) {
@@ -29,6 +42,9 @@ function T(s) {
       // uitleg legt hem daar uit (ui/termpopup.js). De popup komt van main.js, zie ui/termen.js.
       const [id, woord] = t.slice(t[2] === '=' ? 3 : 2, -2).split('|');
       o += `<span class="term" data-term="${id}">${esc(woord)}</span>`;
+    } else if (WORTEL.test(t)) {
+      const [, getal, letter] = t.match(WORTEL);
+      o += wortel(getal ?? `<span class="v">${letter}</span>`);
     } else if (t[0] === '{' && t.length > 2) {
       const b = t.slice(1, -1);
       let k;
@@ -85,4 +101,4 @@ function schema(vakken, factoren) {
 const stepsHTML = (st) =>
   `<ul class="steps">${st.map((s) => `<li>${typeof s === 'string' ? T(s) : s.h}</li>`).join('')}</ul>`;
 
-export { esc, T, vt, dt, tabel, schema, stepsHTML };
+export { esc, T, vt, dt, tabel, schema, stepsHTML, wortel, wortelsIn };

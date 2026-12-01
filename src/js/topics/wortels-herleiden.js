@@ -55,7 +55,8 @@ function som(ts) {
 // Een rij met =, zonder twee keer hetzelfde deel achter elkaar.
 const keten = (...delen) => delen.filter((d, i) => d !== delen[i - 1]).join(' = ');
 
-// Een melding na een valkuil is gewone tekst: een min wordt een echt minteken.
+// Een melding na een valkuil is gewone tekst: een min wordt een echt minteken. Het wortelteken zet
+// het scherm om (wortelsIn in typeset.js, #331).
 const gewoon = (s) => String(s).replace(/-/g, '−');
 
 // Een regel met tekst en wiskunde: zin('Deel de getallen: ', W('12 : 4 = 3'), '.'). De tekst gaat door T,
