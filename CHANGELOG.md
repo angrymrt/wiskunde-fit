@@ -2,6 +2,12 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.30.5
+
+### Hersteld
+
+- Op een telefoon springt het oefenen niet meer omhoog als de pagina opent. Eerst stond de kop van de site er even, en verdween die zodra de vraag er was.
+
 ## 1.30.4
 
 ### Verbeterd

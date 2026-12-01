@@ -309,7 +309,11 @@ function paint(focus) {
   document.documentElement.classList.toggle('melden-open', !!app.querySelector('.melden'));
   document.documentElement.classList.toggle('met-stof-bar', !!app.querySelector('.stof-bar'));
   // Op een telefoon is het oefenscherm een volledig scherm: de kop van de site gaat weg en de Rekenhulp staat er altijd.
-  const oef = oefModus() && !!app.querySelector('.oef-kop');
+  // Dat geldt ook zolang het oefenscherm nog laadt, net als in de schil (scripts/build.js): anders
+  // verschijnt de kop even en springt alles weer omhoog (#125). Bij een fout komt de kop terug.
+  const oefentStraks =
+    state.laden === 'bezig' && (state.view.oefen || state.view.name === 'stofoefen');
+  const oef = oefModus() && (!!app.querySelector('.oef-kop') || oefentStraks);
   document.documentElement.classList.toggle('oef', oef);
   // Hoe hoog de vaste kop is, voor scroll-padding-top en de uitleg van een term (ook zonder Rekenhulp).
   document.documentElement.style.setProperty(
@@ -951,8 +955,9 @@ window.addEventListener('pagehide', () => {
   keepTyped();
   saveScroll();
 });
-/* Alleen voor tests/browser.e2e.js: zo kan de browsertest de juiste antwoorden en de tellen
-   opvragen. */
+/* Zo kan de browsertest (tests/browser.e2e.js) de juiste antwoorden en de tellen opvragen. Het
+   script in de kop van een oefenscherm (scripts/build.js) kijkt er ook naar: is window.wiskundefit
+   er bij load niet, dan is main.js niet gestart en komt de kop met het menu terug (#125). */
 window.wiskundefit = { state, TOPICS, TOPIC, MAPPINGS, prog, go, sent, rd };
 history.scrollRestoration = 'manual';
 loadTests();
