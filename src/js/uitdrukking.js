@@ -7,7 +7,7 @@
 // Een generator maakt het veld met UF en zet de vraag in metUitdrukking, zie de skill vraag-toevoegen.
 import { checkField } from './answers.js';
 import { gcd, UITDRUKKING } from './math.js';
-import { esc } from './typeset.js';
+import { esc, wortel } from './typeset.js';
 
 // ---------------------------------------------------------------------------------------------------
 // Rekenen, exact. Een getal is een breuk { n, d } met d > 0. Wordt een getal te groot om precies te
@@ -670,14 +670,9 @@ function html(n) {
       return n.tekst;
     case 'letter':
       return `<span class="v">${n.w}</span>`;
-    case 'wortel': {
-      // Het wortelteken is een getekende lijn die vastzit aan de streep, want het teken uit een
-      // lettertype verschilt per toestel en sluit niet aan (#325). Wat onder het wortelteken staat, is
-      // een inline-block met de streep als rand: zo is de lijn zo hoog als wat eronder staat, ook een
-      // breuk, en staat de streep in een noemer niet op de breukstreep. De opmaak staat hier en niet
-      // in styles.css, want de CSS zit tegen zijn grens (#80).
-      return `<span class="wortel" style="display:inline-block;position:relative;margin-left:0.72em;line-height:1.15;padding-top:0.1em"><span class="sr">wortel </span><svg aria-hidden="true" style="position:absolute;left:-0.62em;top:-1px;bottom:0;height:calc(100% + 1px)" width="0.6em" viewBox="0 0 10 20" preserveAspectRatio="none" overflow="visible" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M0 12.5L2.5 11L5.5 20L10 0" vector-effect="non-scaling-stroke"/></svg>${html(zonderHaakjes(n.a))}</span>`;
-    }
+    case 'wortel':
+      // Het getekende wortelteken uit typeset.js (#325).
+      return wortel(html(zonderHaakjes(n.a)));
     case 'macht':
       return `${html(n.a)}<sup>${n.e}</sup>`;
     case 'haakjes':

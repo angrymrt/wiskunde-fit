@@ -2,6 +2,12 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.30.6
+
+### Verbeterd
+
+- Ook in de uitleg en de stappen, zoals bij de Stelling van Pythagoras, en in de meldingen bij Wortels herleiden sluit het wortelteken nu aan op de streep erboven.
+
 ## 1.30.5
 
 ### Hersteld

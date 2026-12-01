@@ -5,7 +5,7 @@
 // uitleg en de lijst met vraagsoorten onderaan.
 import { ri, pick, coin, until, gcd } from '../math.js';
 import { H } from './shared.js';
-import { T } from '../typeset.js';
+import { T, wortel } from '../typeset.js';
 import {
   UF,
   U,
@@ -55,8 +55,13 @@ function som(ts) {
 // Een rij met =, zonder twee keer hetzelfde deel achter elkaar.
 const keten = (...delen) => delen.filter((d, i) => d !== delen[i - 1]).join(' = ');
 
-// Een melding na een valkuil is gewone tekst: een min wordt een echt minteken.
-const gewoon = (s) => String(s).replace(/-/g, '−');
+// Een melding na een valkuil is gewone tekst: een min wordt een echt minteken, en een wortel krijgt
+// hetzelfde getekende wortelteken als in de vraag (#331). Eerst de min, want de wortel zelf heeft
+// streepjes in zijn opmaak.
+const gewoon = (s) =>
+  String(s)
+    .replace(/-/g, '−')
+    .replace(/√(\d+)/g, (_, n) => wortel(n));
 
 // Een regel met tekst en wiskunde: zin('Deel de getallen: ', W('12 : 4 = 3'), '.'). De tekst gaat door T,
 // de wiskunde door U, zoals in het veld.
