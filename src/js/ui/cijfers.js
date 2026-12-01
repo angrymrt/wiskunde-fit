@@ -7,6 +7,8 @@
 import { MINIMUM, MINIMUM_VALKUIL } from '../cijfers.js';
 import { pathFor, to } from '../routes.js';
 import { DOMAINS, TOPICS } from '../topics/index.js';
+// De intro's en de namen van de vraagsoorten (#206).
+import '../topics/teksten.js';
 import { T, esc } from '../typeset.js';
 import { crumbs, pageHead, REPO, uitdagingLabel } from './layout.js';
 

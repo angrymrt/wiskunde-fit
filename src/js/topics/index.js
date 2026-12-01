@@ -1,9 +1,9 @@
 // Alle onderwerpen per domein, op volgorde. Een nieuw onderwerp voeg je hier toe.
 //
 // In Node is van elk onderwerp alles meteen beschikbaar. In de browser staat bij het eerste bezoek
-// van elk onderwerp alleen de catalogus: de naam, het adres, de intro en de namen van de
-// vraagsoorten. De build zet die op de plek van de imports hieronder (zie scripts/catalogus.js).
-// De generatoren en de uitleg komen pas met laadOnderwerpen().
+// van elk onderwerp alleen de catalogus: de naam, het adres en de nummers van de vraagsoorten. De
+// build zet die op de plek van de imports hieronder (zie scripts/catalogus.js). De intro en de namen
+// van de vraagsoorten komen met teksten.js, de generatoren en de uitleg pas met laadOnderwerpen().
 import coordinaten from './coordinaten-en-assenstelsels.js';
 import grafiekenLezen from './grafieken-lezen-en-tekenen.js';
 import globaleGrafieken from './globale-grafieken.js';
@@ -233,9 +233,11 @@ const geladen = (t) => !t.laad;
 // Vult een onderwerp uit de catalogus aan met wat er na het laden bij komt.
 function aanvullen(t, { default: full }) {
   t.skills.forEach((k, i) => {
-    const [id, , gen] = full.skills[i] || [];
+    const [id, name, gen] = full.skills[i] || [];
     if (id !== k.id) throw new Error(`${t.slug}: de catalogus past niet bij het onderwerp.`);
     k.gen = gen;
+    // De naam staat er al als teksten.js geladen is (zie scripts/catalogus.js).
+    if (k.name == null) k.name = name;
   });
   for (const [key, value] of Object.entries(full)) if (!(key in t)) t[key] = value;
   delete t.laad;

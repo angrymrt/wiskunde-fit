@@ -8,6 +8,8 @@ import { prog, skillGoed, skillPct, topicPct } from '../progress.js';
 import { pathFor, to } from '../routes.js';
 import { isChosen, topicOf } from '../stof.js';
 import { basis, makeQuestion } from '../topics/index.js';
+// De intro's en de namen van de vraagsoorten (#206).
+import '../topics/teksten.js';
 import { esc, T, stepsHTML } from '../typeset.js';
 import { UITDAGING, crumbs, pageHead, topicLink, uitdagingLabel } from './layout.js';
 import {
