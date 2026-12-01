@@ -83,6 +83,7 @@ const { screenHTML, shellHTML } = await import('../src/js/ui/screens.js');
 const { state } = await import('../src/js/ui/state.js');
 const { esc } = await import('../src/js/typeset.js');
 const { metTermenLijst } = await import('./termenlijst.js');
+const { VRAAG: OEF_VRAAG } = await import('../src/js/ui/oef-modus.js');
 
 await rm(dist, { recursive: true, force: true });
 
@@ -249,6 +250,16 @@ function replace(html, pattern, replacement) {
 const attr = (s) => esc(s).replace(/"/g, '&quot;');
 const template = await read('src/index.html');
 
+// Op een telefoon is het oefenscherm een volledig scherm (ui/oef-modus.js). main.js zet dat aan, maar
+// pas na de eerste keer tekenen: de kop van de site verdwijnt dan en de vraag springt omhoog (#125).
+// Op de schil van een oefenscherm en van Mijn stof oefenen zet dit script html.oef al voordat de pagina
+// wordt getekend. Zonder JavaScript draait het ook niet, en blijft de kop met het menu staan.
+const oefScript = `
+    <script>
+      if (window.matchMedia && matchMedia('${OEF_VRAAG}').matches)
+        document.documentElement.classList.add('oef');
+    </script>`;
+
 function pageHTML(page, body) {
   const url = page.path && `${SITE}${page.path}`;
   // Een tag uit het sjabloon, ook als Prettier die over meer regels heeft verdeeld.
@@ -285,7 +296,7 @@ function pageHTML(page, body) {
   html = replace(
     html,
     /<link rel="stylesheet" href="\/styles\.css" \/>/,
-    `${preload}\n    <link rel="stylesheet" href="${asset(/\/styles-\w+\.css$/)}" />`,
+    `${page.view.oefen || page.view.name === 'stofoefen' ? oefScript : ''}${preload}\n    <link rel="stylesheet" href="${asset(/\/styles-\w+\.css$/)}" />`,
   );
   html = replace(
     html,

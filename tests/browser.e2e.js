@@ -3268,6 +3268,46 @@ test('op een telefoon is het oefenen een volledig scherm met een vaste kop en vo
   }
 });
 
+// Lighthouse gaf de oefenpagina op een telefoon een CLS van 0,25: de schil toonde de kop van de site,
+// en zodra main.js het volledig scherm aanzette sprong alles omhoog (#125). Met een trage telefoon en
+// traag internet, zoals Lighthouse meet, toont render() eerst ook nog "Even laden…".
+test('op een telefoon verspringt het oefenscherm niet bij het laden (#125)', async () => {
+  const browser = await launch();
+  try {
+    const ctx = await browser.newContext({
+      viewport: { width: 412, height: 823 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const p = await ctx.newPage();
+    if (process.env.BROWSER !== 'webkit') {
+      const cdp = await ctx.newCDPSession(p);
+      await cdp.send('Network.emulateNetworkConditions', {
+        offline: false,
+        latency: 150,
+        downloadThroughput: 1.6e6 / 8,
+        uploadThroughput: 750e3 / 8,
+      });
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    }
+    await p.addInitScript(() => {
+      window.verschuiving = 0;
+      new PerformanceObserver((l) => {
+        for (const e of l.getEntries()) window.verschuiving += e.value;
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    await p.goto(at('/top-en-snijpunten-van-een-parabool/oefenen'));
+    await p.waitForSelector('#rekenhulp:not([hidden])');
+    await p.waitForTimeout(500);
+    assert.equal(await p.evaluate(() => document.documentElement.classList.contains('oef')), true);
+    const cls = await p.evaluate(() => window.verschuiving);
+    assert.ok(cls < 0.1, `de pagina verspringt: CLS ${cls.toFixed(3)}`);
+    await ctx.close();
+  } finally {
+    await browser.close();
+  }
+});
+
 test('zonder stofkeuze gaat mijn stof oefenen naar het kiezen van stof', async () => {
   const browser = await launch();
   try {
