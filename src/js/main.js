@@ -42,6 +42,7 @@ import {
 import { laadScherm, nogTeLaden, schermVooraf, wachtOpScherm } from './ui/laden.js';
 import { githubLink, mailLink, melding as maakMelding, meldVoetHTML } from './ui/melden.js';
 import { bijWissel, oefModus } from './ui/oef-modus.js';
+import { wortelsIn } from './typeset.js';
 import { screenHTML } from './ui/screens.js';
 import { state, app } from './ui/state.js';
 import { runClock, sent, telPoging, telToets, telValkuil } from './ui/tellen.js';
@@ -898,7 +899,10 @@ app.addEventListener('submit', async (e) => {
       st.status = 'wrong';
       const trap = findTrap(st.q, vals);
       telValkuil(st, trap);
-      st.msg = trap?.m || 'Nog niet goed. Probeer het nog eens, of bekijk de hint.';
+      // Een melding is gewone tekst. Een wortel erin krijgt het getekende wortelteken (#331).
+      st.msg = trap?.m
+        ? wortelsIn(trap.m)
+        : 'Nog niet goed. Probeer het nog eens, of bekijk de hint.';
     }
     render(c.ok ? '#nextq' : '#pfb');
     rolKlaar(st, roll);

@@ -15,7 +15,7 @@ import {
 } from '../src/js/uitdrukking.js';
 import { UITDRUKKING } from '../src/js/math.js';
 import { VALKUIL_ID } from '../src/js/tel.js';
-import { T } from '../src/js/typeset.js';
+import { T, wortelsIn } from '../src/js/typeset.js';
 import { TOPICS, makeQuestion } from '../src/js/topics/index.js';
 
 const veld = (a, opties = {}) => UF('', a, opties);
@@ -411,10 +411,12 @@ test('ook in gewone tekst en in een melding staat het getekende wortelteken (#33
   for (const k of t.skills)
     for (let seed = 1; seed <= 20; seed++)
       for (const v of makeQuestion(k, seed).traps ?? []) {
-        // Behalve "nog niet herleid": daar laat het voorbeeld zien hoe je het typt, zoals √2/6.
-        if (!v.m || v.m.startsWith('Je antwoord klopt, maar')) continue;
+        if (!v.m) continue;
         meldingen++;
-        assert.ok(!v.m.includes('√'), `${k.id}: ${v.m}`);
+        // Een melding is gewone tekst: het oefenscherm toont hem met wortelsIn, Cijfers met T.
+        assert.ok(!v.m.includes('<'), `${k.id}: ${v.m}`);
+        for (const html of [wortelsIn(v.m), T(v.m)])
+          assert.ok(!html.includes('√'), `${k.id}: ${html}`);
       }
   assert.ok(meldingen > 50);
 });

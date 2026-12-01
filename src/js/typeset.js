@@ -20,6 +20,9 @@ const wortel = (binnen) =>
 // Een wortel in gewone tekst: √ met direct een getal of een losse letter erachter, zoals √45, √12,25
 // of √x (#331).
 const WORTEL = /^√(?:(\d+(?:,\d+)?)|([A-Za-z]))$/;
+// De wortels in een melding bij een valkuil. Een melding is gewone tekst, die het oefenscherm zo toont
+// en Cijfers met T: zo krijgen ze allebei het getekende wortelteken (#331).
+const wortelsIn = (s) => String(s).replace(/√(\d+(?:,\d+)?)/g, (_, n) => wortel(n));
 /* T zet een regel tekst om naar wiskundezetting: losse letters cursief, {a/b} is een breuk, * is een maalpunt. */
 function T(s) {
   s = String(s);
@@ -98,4 +101,4 @@ function schema(vakken, factoren) {
 const stepsHTML = (st) =>
   `<ul class="steps">${st.map((s) => `<li>${typeof s === 'string' ? T(s) : s.h}</li>`).join('')}</ul>`;
 
-export { esc, T, vt, dt, tabel, schema, stepsHTML, wortel };
+export { esc, T, vt, dt, tabel, schema, stepsHTML, wortel, wortelsIn };
