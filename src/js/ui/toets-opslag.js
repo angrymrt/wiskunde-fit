@@ -55,6 +55,7 @@ function goedePlaatjes(lijst, n) {
   return lijst.filter(
     (p) =>
       p &&
+      typeof p.id === 'string' &&
       Number.isInteger(p.vraag) &&
       p.vraag >= 0 &&
       p.vraag < n &&

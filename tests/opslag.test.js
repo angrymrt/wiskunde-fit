@@ -201,7 +201,14 @@ test('een uitslag zonder plaatjes, of met kapotte plaatjes, werkt gewoon', () =>
   assert.equal(state.result.plaatjes, undefined);
   // Een oude uitslag heeft geen plaatjes; een kapotte lijst en onbekende nummers vallen weg.
   const bewaard = JSON.parse(data.get(RESULT_KEY));
-  const kapot = [null, { vraag: 7, id: 'ster' }, { vraag: 0, id: '<x>' }, { vraag: 0, id: 'ster' }];
+  const kapot = [
+    null,
+    { vraag: 7, id: 'ster' },
+    { vraag: 0, id: '<x>' },
+    { vraag: 0 },
+    { vraag: 0, id: null },
+    { vraag: 0, id: 'ster' },
+  ];
   for (const plaatjes of [undefined, 'ster', kapot]) {
     data.set(RESULT_KEY, JSON.stringify({ ...bewaard, plaatjes }));
     state.result = null;

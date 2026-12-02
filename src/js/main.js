@@ -821,7 +821,8 @@ app.addEventListener('click', async (e) => {
       return;
     }
     // De plaatjes staan in een eigen bestand. Lukt het laden niet, dan levert de proeftoets er geen op.
-    await laadIconen().catch(() => {});
+    // Hoogstens 2 seconden wachten: een traag netwerk houdt het inleveren niet tegen.
+    await Promise.race([laadIconen().catch(() => {}), new Promise((r) => setTimeout(r, 2000))]);
     if (!state.test) return;
     finishTest(iconen);
     state.result.plaatjes?.forEach((p) => recIcoon(p.id));
