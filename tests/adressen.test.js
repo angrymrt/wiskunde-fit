@@ -20,6 +20,7 @@ test('elk scherm heeft het adres uit de navigatie in README.md', () => {
     ['/mijn-stof/oefenen', { name: 'stofoefen', slug: 'mijn-stof' }],
     ['/proeftoets', { name: 'toets' }],
     ['/proeftoets/uitslag', { name: 'toetsres' }],
+    ['/proeftoets/klaar', { name: 'toetsklaar' }],
     ['/over', { name: 'over' }],
     ['/privacy', { name: 'privacy' }],
     ['/contact', { name: 'contact' }],
@@ -151,6 +152,7 @@ test('elk scherm hoort bij een deel van het menu en het kruimelpad eindigt bij h
     ...TOPICS.map((x) => ({ name: 'topic', slug: x.slug, oefen: true })),
     ...MAPPINGS.map((m) => ({ name: 'mapping', id: m.id })),
     { name: 'toetsres' },
+    { name: 'toetsklaar' },
     { name: 'stofoefen', slug: 'mijn-stof' },
   ];
   for (const view of views) {

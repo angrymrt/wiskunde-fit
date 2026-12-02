@@ -33,6 +33,7 @@ const DESCRIPTIONS = {
   stofoefen: 'Oefen de stof die je zelf hebt gekozen.',
   toets: 'Maak een proeftoets over je eigen stof, met een cijfer en uitwerkingen.',
   toetsres: 'Het resultaat van je laatste proeftoets.',
+  toetsklaar: 'Je proeftoets is ingeleverd. Bekijk je score en wat je onderweg verdiende.',
   missing: 'Deze pagina bestaat niet.',
 };
 
@@ -71,6 +72,7 @@ const PAGES = [
   page({ name: 'stofoefen', slug: 'mijn-stof' }, DESCRIPTIONS.stofoefen, true),
   page({ name: 'toets' }, DESCRIPTIONS.toets, true),
   page({ name: 'toetsres' }, DESCRIPTIONS.toetsres, true),
+  page({ name: 'toetsklaar' }, DESCRIPTIONS.toetsklaar, true),
   page({ name: 'missing', path: '/' }, DESCRIPTIONS.missing),
 ];
 
