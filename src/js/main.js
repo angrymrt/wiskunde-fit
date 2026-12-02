@@ -367,9 +367,11 @@ function klaarLaden(f) {
   import('./ui/toets-animatie.js')
     .then((m) => f(m, { app, state, render, melding, resultText }))
     .catch(() => {
-      if (!state.klaar || state.view.name !== 'toetsklaar') return;
+      // Mislukt het laden steeds, dan niet eindeloos opnieuw proberen: met eind staat de animatie uit.
+      if (!state.klaar || state.klaar.eind || state.view.name !== 'toetsklaar') return;
       state.klaar.eind = true;
       render('#nakijken');
+      melding.textContent = `Je proeftoets is ingeleverd: ${resultText(state.result)}.`;
     });
 }
 // Licht of donker. Zonder keuze volgt de site het apparaat. Kies je met de knop hetzelfde als het

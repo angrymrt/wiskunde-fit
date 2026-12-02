@@ -664,6 +664,31 @@ test('zonder beweging staat het eindbeeld er meteen', { timeout: 60_000 }, async
   }
 });
 
+test('lukt het laden van de animatie niet, dan staat het eindbeeld er meteen', async () => {
+  const browser = await launch();
+  try {
+    const p = await browser.newPage();
+    const errors = [];
+    p.on('pageerror', (e) => errors.push(e.message));
+    let pogingen = 0;
+    await p.route('**/assets/toets-animatie-*.js', (route) => {
+      pogingen++;
+      return route.abort();
+    });
+    await metReeksen(p);
+    await p.waitForSelector('#nakijken', { timeout: 5000 });
+    assert.equal(await p.locator('#klaar-vak svg').count(), 2);
+    assert.match(await p.textContent('#laadmelding'), /Je proeftoets is ingeleverd/);
+    // Niet eindeloos opnieuw proberen.
+    await sleep(1000);
+    assert.ok(pogingen <= 3, `${pogingen} pogingen om te laden`);
+    assert.deepEqual(errors, []);
+    await p.close();
+  } finally {
+    await browser.close();
+  }
+});
+
 test(
   'op een oude telefoon van 320 pixels is geen scherm te breed',
   { timeout: 120_000 },

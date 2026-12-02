@@ -24,9 +24,9 @@ function speel(app, uitslag, klaar) {
   const plan = afspeelplan(uitslag);
   const max = uitslag.max;
   const vierkant = (i) => app.querySelector('.klaar-balk')?.children[i];
-  const groot = app.querySelector('.groot');
-  const vak = app.querySelector('#klaar-vak');
-  if (!groot || !vak || !vierkant(0)) return;
+  // Een render() tijdens de animatie vervangt de elementen, dus zoek ze steeds opnieuw op.
+  const zoek = () => [app.querySelector('.groot'), app.querySelector('#klaar-vak')];
+  if (zoek().some((x) => !x) || !vierkant(0)) return;
   let nr = 0;
   const reeksKlaar = (lijst) =>
     lijst.forEach((i) => {
@@ -62,9 +62,10 @@ function speel(app, uitslag, klaar) {
     if (stap.plaatje && plaatjeSVG(stap.plaatje)) {
       const plek = nr++;
       zet(() => {
+        const [groot, vak] = zoek();
         const v = vierkant(stap.i);
         const bord = app.querySelector('.klaar-stage');
-        if (!v || !bord) return;
+        if (!groot || !vak || !v || !bord) return;
         groot.innerHTML = plaatjeSVG(stap.plaatje);
         groot.classList.remove('toon');
         const a = v.getBoundingClientRect();
@@ -82,6 +83,8 @@ function speel(app, uitslag, klaar) {
       }, t);
       t += PLAATJE;
       zet(() => {
+        const [groot, vak] = zoek();
+        if (!groot || !vak) return;
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('viewBox', '0 0 24 24');
         svg.setAttribute('stroke-linejoin', 'round');
