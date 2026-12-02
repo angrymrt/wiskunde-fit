@@ -3,6 +3,7 @@
 // beschrijving voor een schermlezer alles noemt wat er staat, zonder het antwoord voor te zeggen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { breukFig, getallenlijn } from '../src/js/getalfiguren.js';
 
 const label = (svg) => svg.match(/aria-label="([^"]*)"/)[1];
@@ -211,4 +212,33 @@ test('de beschrijving van een getallenlijn noemt punten en pijlen, of alleen de 
   );
   assert.throws(() => getallenlijn({ xr: [-5, 5], pts: [{ x: 6, label: 'Z' }] }));
   assert.throws(() => getallenlijn({ xr: [0, 1], step: 0.3 }));
+});
+
+// Een gekleurd deel en een deel zonder kleur moeten ook voor wie kleurenblind is goed te onderscheiden zijn, in licht
+// en in donker (#345). Daarom is het gekleurde deel volle kleur en de achtergrond het andere deel: het verschil in
+// helderheid moet minstens 3 op 1 zijn (WCAG voor een figuur).
+test('een gekleurd deel van een breukfiguur is in licht en donker goed te onderscheiden', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const luminance = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const lin = (c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  };
+  const contrast = (a, b) => {
+    const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+    return (x + 0.05) / (y + 0.05);
+  };
+  // De kleuren per modus: het blok :root voor licht, en de twee blokken voor donker.
+  const blokken = {
+    licht: css.match(/:root \{([^}]*)\}/)[1],
+    donker1: css.match(/:root:not\(\[data-theme='light'\]\) \{([^}]*)\}/)[1],
+    donker2: css.match(/:root\[data-theme='dark'\] \{([^}]*)\}/)[1],
+  };
+  for (const [modus, blok] of Object.entries(blokken)) {
+    const kleur = (naam) => blok.match(new RegExp(`${naam}: (#[0-9a-f]{6})`))[1];
+    assert.ok(contrast(kleur('--blue'), kleur('--sheet')) >= 3, modus);
+  }
+  // Het gekleurde deel is niet doorzichtig gemaakt, want dat haalt het contrast weer weg.
+  const regel = css.match(/\.fig \.bd\.aan \{([^}]*)\}/)[1];
+  assert.doesNotMatch(regel, /opacity/);
 });

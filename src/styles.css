@@ -816,8 +816,9 @@ sub {
   font-size: 15px;
   font-weight: 700;
 }
-/* Breukfiguren en getallenlijnen, zie getalfiguren.js. Een gekleurd deel (.aan) heeft genoeg
-   contrast met een wit deel, en de lijnen tussen twee gekleurde delen blijven te zien. */
+/* Breukfiguren en getallenlijnen, zie getalfiguren.js. Een gekleurd deel (.aan) is volle kleur en een deel zonder
+   kleur is de achtergrond, dus ze verschillen sterk in helderheid, ook voor wie kleurenblind is en ook in donker
+   (#345). De lijnen tussen twee gekleurde delen zijn de kleur van de achtergrond, zodat ze te zien blijven. */
 .fig .bd {
   fill: var(--sheet);
   stroke: var(--ink);
@@ -826,7 +827,7 @@ sub {
 }
 .fig .bd.aan {
   fill: var(--blue);
-  fill-opacity: 0.7;
+  stroke: var(--sheet);
 }
 .fig .hl {
   stroke: var(--muted);
