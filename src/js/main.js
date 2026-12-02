@@ -28,6 +28,7 @@ import {
   forgetTests,
   pauseClock,
   clockText,
+  resultText,
 } from './ui/toets-opslag.js';
 // De schermen van een onderwerp en het uitlezen van een vraag laden pas met een onderwerp (#206). Deze functies gaan
 // alleen over een vraag die op het scherm staat, en die staat er pas als topic.js er is.
@@ -118,7 +119,10 @@ const go = (v, hash = '') => {
   leave();
   saveScroll();
   const path = pathFor(v);
-  if (path === here() && !hash) history.replaceState(null, '', path);
+  // Van de animatie na inleveren naar het resultaat vervangt die stap in de geschiedenis: terug gaat dan naar de
+  // proeftoets en niet naar een animatie die er niet meer is.
+  const vanKlaar = state.view.name === 'toetsklaar' && v.name === 'toetsres';
+  if ((path === here() && !hash) || vanKlaar) history.replaceState(null, '', path);
   else history.pushState(null, '', path + hash);
   window.scrollTo(0, 0);
   return show(v, hash ? `${hash} h2, h2${hash}` : 'h1');
@@ -134,7 +138,9 @@ function arrive(focus) {
     if (lower.name !== 'missing') found = lower;
   }
   // Zonder stofkeuze valt er niets te oefenen.
-  const v = found.name === 'stofoefen' && !prog.stof ? { name: 'stof' } : found;
+  let v = found.name === 'stofoefen' && !prog.stof ? { name: 'stof' } : found;
+  // De animatie na inleveren komt alleen direct na het inleveren. Daarna, of bij opnieuw laden, is er het resultaat.
+  if (v.name === 'toetsklaar' && !state.klaar) v = { name: 'toetsres' };
   const path = pathFor(v);
   if (path !== here()) history.replaceState(history.state, '', path + location.hash);
   const shown = show(v, focus);
@@ -343,6 +349,7 @@ function paint(focus) {
     import('./ui/tekenen.js').then((m) => m.synchroniseer()).catch(() => {});
   watchPracticeBar();
   runClock();
+  if (state.klaar || state.view.name === 'toetsklaar') klaarLaden((m, c) => m.bijwerken(c));
   if (target && !focusOn(target)) focusOn('h1');
   // De klok loopt pas als de proeftoets er staat, en niet tijdens het laden van het scherm.
   if (state.view.name === 'toets' && state.test && !state.laden) {
@@ -353,6 +360,17 @@ function paint(focus) {
         if (c && state.test) c.textContent = clockText(state.test);
       }, 1000);
   }
+}
+// Het scherm direct na inleveren (#341). De animatie en wat erbij hoort staan in een eigen bestand dat pas laadt als
+// er iets te zien is (ui/toets-animatie.js). Lukt het laden niet, dan staat het eindbeeld er meteen.
+function klaarLaden(f) {
+  import('./ui/toets-animatie.js')
+    .then((m) => f(m, { app, state, render, melding, resultText }))
+    .catch(() => {
+      if (!state.klaar || state.view.name !== 'toetsklaar') return;
+      state.klaar.eind = true;
+      render('#nakijken');
+    });
 }
 // Licht of donker. Zonder keuze volgt de site het apparaat. Kies je met de knop hetzelfde als het
 // apparaat, dan vergeet de site de keuze, zodat die het apparaat weer volgt, ook als dat later
@@ -792,6 +810,10 @@ app.addEventListener('click', async (e) => {
     render(a === 'tstop1' ? '[data-act="tstop2"]' : '[data-act="tstop1"]');
     return;
   }
+  if (a === 'klaarskip') {
+    klaarLaden((m, c) => m.eindig(c));
+    return;
+  }
   if (a === 'tstop2') {
     if (!storeOrFollow()) return;
     stopTest();
@@ -827,7 +849,10 @@ app.addEventListener('click', async (e) => {
     finishTest(iconen);
     state.result.plaatjes?.forEach((p) => recIcoon(p.id));
     telToets(state.result.items);
-    return go({ name: 'toetsres' });
+    // Heeft de leerling een plaatje verdiend, dan eerst het scherm met de animatie (#341).
+    const feest = !!state.result.plaatjes?.length;
+    state.klaar = feest ? { eind: false } : null;
+    return go({ name: feest ? 'toetsklaar' : 'toetsres' });
   }
 });
 app.addEventListener('submit', async (e) => {

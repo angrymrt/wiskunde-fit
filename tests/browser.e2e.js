@@ -544,6 +544,126 @@ test('een lang woord in de uitslag maakt de antwoordtabel niet te breed', async 
   }
 });
 
+// Een uitslag met twee reeksen van 5 goede vragen, zonder dat de test 10 vragen hoeft te beantwoorden: de test maakt
+// een proeftoets van 10 vragen, levert die leeg in en zet er dan goede vragen en twee plaatjes in.
+async function metReeksen(p) {
+  await p.goto(siteUrl);
+  await p.waitForFunction(() => window.wiskundefit);
+  await p.evaluate(() => {
+    wiskundefit.prog.stof = [107];
+    wiskundefit.go({ name: 'toets' });
+  });
+  await p.click('[data-act="len"][data-id="10"]');
+  await p.click('[data-act="start"]');
+  await p.click('[data-act="tfin"]');
+  await p.click('[data-act="tfin"]');
+  await p.waitForSelector('.resq');
+  await p.evaluate(() => {
+    const r = wiskundefit.state.result;
+    r.items.forEach((x) => {
+      x.c.ok = true;
+      x.got = x.max;
+    });
+    r.score = r.items.reduce((n, x) => n + x.got, 0);
+    r.max = r.score;
+    r.plaatjes = [
+      { vraag: 4, id: 'ster' },
+      { vraag: 9, id: 'hart' },
+    ];
+    wiskundefit.state.klaar = { eind: false };
+    return wiskundefit.go({ name: 'toetsklaar' });
+  });
+}
+
+test(
+  'na het inleveren speelt het scherm de toets af met de plaatjes',
+  { timeout: 120_000 },
+  async () => {
+    const browser = await launch();
+    try {
+      const p = await browser.newPage({ viewport: { width: 390, height: 800 } });
+      const errors = [];
+      p.on('pageerror', (e) => errors.push(e.message));
+      await metReeksen(p);
+      assert.equal(new URL(p.url()).pathname, '/proeftoets/klaar');
+      // Tijdens de animatie: een plaatje vliegt, er is een knop om over te slaan en nog geen cijfer.
+      await p.waitForSelector('.groot.toon');
+      await p.screenshot({ path: `${shotDir}toets-klaar-plaatje.png`, fullPage: true });
+      assert.equal(await p.locator('[data-act="klaarskip"]').count(), 1);
+      assert.equal(await p.locator('.klaar-cijfer').count(), 0);
+      // Aan het eind staat alles er: de score, het cijfer, twee plaatjes en de knop naar het nakijken.
+      await p.waitForSelector('#nakijken', { timeout: 15_000 });
+      const max = await p.evaluate(() => wiskundefit.state.result.max);
+      assert.equal(await p.textContent('#klaar-score'), `${max}/${max}`);
+      assert.match(await p.textContent('.klaar-cijfer'), /Ongeveer een 10/);
+      assert.equal(await p.locator('#klaar-vak svg').count(), 2);
+      assert.equal(await p.locator('.klaar-balk .gn.goed').count(), 10);
+      assert.equal(await p.locator('[data-act="klaarskip"]').count(), 0);
+      assert.match(await p.textContent('#laadmelding'), /2 keer 5 goed achter elkaar/);
+      await p.screenshot({ path: `${shotDir}toets-klaar-eind.png`, fullPage: true });
+      assert.equal(
+        await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        true,
+      );
+      // Opnieuw laden geeft het resultaat, niet de animatie.
+      await p.reload();
+      await p.waitForFunction(() => window.wiskundefit);
+      assert.equal(new URL(p.url()).pathname, '/proeftoets/uitslag');
+      assert.deepEqual(errors, []);
+      await p.close();
+    } finally {
+      await browser.close();
+    }
+  },
+);
+
+test(
+  'Sla over toont meteen het eindbeeld, en de link gaat naar het nakijken',
+  { timeout: 60_000 },
+  async () => {
+    const browser = await launch();
+    try {
+      const p = await browser.newPage({ viewport: { width: 1000, height: 800 } });
+      await metReeksen(p);
+      await p.click('[data-act="klaarskip"]');
+      await p.waitForSelector('#nakijken');
+      assert.equal(await p.locator('#klaar-vak svg').count(), 2);
+      const max = await p.evaluate(() => wiskundefit.state.result.max);
+      assert.equal(await p.textContent('#klaar-score'), `${max}/${max}`);
+      // De animatie is gestopt: er komen geen extra plaatjes bij.
+      await sleep(1500);
+      assert.equal(await p.locator('#klaar-vak svg').count(), 2);
+      assert.equal(await p.evaluate(() => document.activeElement.id), 'nakijken');
+      await p.click('#nakijken');
+      await p.waitForSelector('.resq');
+      assert.equal(new URL(p.url()).pathname, '/proeftoets/uitslag');
+      // Terug naar de animatie kan niet: die is er alleen direct na het inleveren.
+      await p.goBack();
+      await p.waitForSelector('.klaar-vak, .resq');
+      assert.notEqual(new URL(p.url()).pathname, '/proeftoets/klaar');
+      await p.close();
+    } finally {
+      await browser.close();
+    }
+  },
+);
+
+test('zonder beweging staat het eindbeeld er meteen', { timeout: 60_000 }, async () => {
+  const browser = await launch();
+  try {
+    const context = await browser.newContext({ reducedMotion: 'reduce' });
+    const p = await context.newPage();
+    await metReeksen(p);
+    await p.waitForSelector('#nakijken', { timeout: 3000 });
+    assert.equal(await p.locator('#klaar-vak svg').count(), 2);
+    assert.equal(await p.locator('[data-act="klaarskip"]').count(), 0);
+    assert.equal(await p.locator('.groot.toon').count(), 0);
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+});
+
 test(
   'op een oude telefoon van 320 pixels is geen scherm te breed',
   { timeout: 120_000 },
@@ -888,6 +1008,11 @@ test(
       }
       await p.click('[data-act="tfin"]');
       await p.click('[data-act="tfin"]');
+      // Negen goede vragen achter elkaar: dat is een plaatje, dus eerst het scherm met de animatie (#341).
+      await p.waitForSelector('[data-act="klaarskip"]');
+      assert.equal(new URL(p.url()).pathname, '/proeftoets/klaar');
+      await p.click('[data-act="klaarskip"]');
+      await p.click('#nakijken');
       await p.waitForSelector('.resq');
       const [score, max] = await p.evaluate(() => [
         wiskundefit.state.result.score,
@@ -1498,6 +1623,13 @@ test(
         wiskundefit.state.result.max,
       ]);
       assert.equal(full[0], full[1], 'proeftoets met alles goed');
+      // Alles goed is een reeks van 5, dus eerst het scherm met de animatie (#341).
+      await p.waitForSelector('[data-act="klaarskip"]');
+      await checkOverflow('animatie na het inleveren');
+      await p.click('[data-act="klaarskip"]');
+      await checkOverflow('eind van de animatie na het inleveren');
+      await p.click('#nakijken');
+      await p.waitForSelector('.resq');
       await checkOverflow('resultaat proeftoets');
       // Bij elke vraag in het resultaat staat de knop om een probleem te melden.
       assert.equal(await p.$$eval('.resq [data-act="meld"]', (e) => e.length), 10);
@@ -3648,6 +3780,12 @@ test(
       }
       await p.reload();
       await p.click('[data-act="tfin"]');
+      // Alles goed: eerst het scherm met de animatie (#341), dat de leerling overslaat.
+      await p.waitForSelector('[data-act="klaarskip"]');
+      assert.equal(path(), '/proeftoets/klaar');
+      await p.click('[data-act="klaarskip"]');
+      await p.click('#nakijken');
+      await p.waitForSelector('.resq');
       assert.equal(path(), '/proeftoets/uitslag');
       const score = () =>
         p.evaluate(() => [wiskundefit.state.result.score, wiskundefit.state.result.max]);
@@ -3879,7 +4017,8 @@ const LIMITS = {
   shared: { sent: 20, own: 57, why: 'een gedeeld codebestand' },
   // De Rekenhulp (#18) voegde 0,7 kB toe aan de CSS, die voor het paneel bij elk bezoek wordt geladen. De grens ging van 8,5 naar 9,5.
   // Het volledig-schermmodus op een telefoon (#222) voegde 0,9 kB toe aan de CSS. De grens ging van 9,5 naar 10,5.
-  css: { sent: 10.5, why: 'de CSS' },
+  // Het scherm direct na inleveren (#341) voegde 0,4 kB toe aan de CSS (10,9 kB). De grens ging van 10,5 naar 11.
+  css: { sent: 11, why: 'de CSS' },
   font: { sent: 25, why: 'een lettertype' },
 };
 const kB = (n) => `${n.toFixed(1).replace('.', ',')} kB`;

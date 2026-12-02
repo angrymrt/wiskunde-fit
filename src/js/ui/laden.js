@@ -49,6 +49,7 @@ const LATER = {
   contact: about,
   toets: examen,
   toetsres: examen,
+  toetsklaar: examen,
   kies: stofScherm,
   mapping: stofScherm,
   domain: stofScherm,

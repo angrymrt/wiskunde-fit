@@ -2,6 +2,13 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.31.0
+
+### Nieuw
+
+- Haal je in een proeftoets 5 vragen achter elkaar helemaal goed, dan krijg je na het inleveren eerst een korte animatie. De toets wordt nog eens afgespeeld: bij elke goede vraag groeit het vierkantje, een fout zet je reeks terug en bij 5 goed achter elkaar springt er een plaatje uit. Ondertussen loopt je score mee, en aan het eind zie je je cijfer. Met Sla over ga je meteen door, en met Alle vragen nakijken zie je al je antwoorden.
+- Het plaatje telt ook mee bij de plaatjes die je eerder zag.
+
 ## 1.30.6
 
 ### Verbeterd

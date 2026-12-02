@@ -13,6 +13,7 @@ const SCREENS = {
   stofoefen: { path: '/mijn-stof/oefenen', title: 'Mijn stof oefenen', slug: 'mijn-stof' },
   toets: { path: '/proeftoets', title: 'Proeftoets' },
   toetsres: { path: '/proeftoets/uitslag', title: 'Resultaat proeftoets' },
+  toetsklaar: { path: '/proeftoets/klaar', title: 'Proeftoets ingeleverd' },
   over: { path: '/over', title: 'Over Wiskundefit' },
   privacy: { path: '/privacy', title: 'Privacy' },
   contact: { path: '/contact', title: 'Contact' },
@@ -120,6 +121,7 @@ const SECTIONS = {
   mapping: 'stof',
   toets: 'toets',
   toetsres: 'toets',
+  toetsklaar: 'toets',
 };
 const sectionFor = (v) => SECTIONS[v.name] || null;
 
@@ -136,7 +138,7 @@ function crumbsFor(v) {
   }
   if (v.name === 'kies' || v.name === 'stofoefen') up.push(link({ name: 'stof' }));
   if (v.name === 'mapping') up.push(link({ name: 'stof' }), link({ name: 'kies' }));
-  if (v.name === 'toetsres') up.push(link({ name: 'toets' }));
+  if (v.name === 'toetsres' || v.name === 'toetsklaar') up.push(link({ name: 'toets' }));
   return [...up, { text: nameOf(v) }];
 }
 

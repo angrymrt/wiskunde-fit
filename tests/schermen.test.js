@@ -52,6 +52,7 @@ test('elk scherm heeft precies één kop, en een vooraf gebouwde pagina is steed
       { name: 'stofoefen', slug: 'mijn-stof' },
       { name: 'toets' },
       { name: 'toetsres' },
+      { name: 'toetsklaar' },
       ...TOPICS.map((t) => ({ name: 'topic', slug: t.slug, oefen: true })),
     ]) {
       assert.equal(show(view).match(/<h1[\s>]/g)?.length, 1, JSON.stringify(view));

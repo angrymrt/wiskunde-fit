@@ -71,7 +71,7 @@ dist/
 │   ├── index.html                   Kies uit je boek, met de hele lijst met boeken
 │   └── getal-en-ruimte-13-havo-3/   Een methode-indeling, vooraf gebouwd
 ├── over/, privacy/, contact/        Vooraf gebouwd
-├── mijn-stof/, proeftoets/          Schillen met noindex, ook mijn-stof/oefenen en proeftoets/uitslag
+├── mijn-stof/, proeftoets/          Schillen met noindex, ook mijn-stof/oefenen, proeftoets/uitslag en proeftoets/klaar
 ├── assets/                          Code, CSS, lettertypes en logo, met een hash in de naam
 ├── sitemap.xml, robots.txt          Voor zoekmachines
 ├── staticwebapp.config.json         De regels voor Azure, met de doorverwijzingen
@@ -179,6 +179,7 @@ Dit is de uitkomst van [#21](https://github.com/angrymrt/wiskunde-fit/issues/21)
 /mijn-stof/oefenen                            de stofkeuze door elkaar oefenen
 /proeftoets                                   instellen en maken
 /proeftoets/uitslag                           de uitslag van de laatste proeftoets
+/proeftoets/klaar                             direct na inleveren: de animatie van je reeksen, score en cijfer
 /over                                         over de site en hoe de stof is gemaakt
 /privacy                                      de privacyverklaring
 /contact                                      contact en fouten melden

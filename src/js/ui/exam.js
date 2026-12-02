@@ -3,6 +3,7 @@
 // (scripts/later-schermen.js, #188).
 import { checkAnswer, fillState, fmtAns, isDrawing, matchFields, parseNum } from '../answers.js';
 import { drawnResult } from '../figures.js';
+import { ICONEN } from '../iconen.js';
 import { shuffle, rd, d } from '../math.js';
 import { DOMAINS, TOPICS, makeQuestion } from '../topics/index.js';
 // De intro's en de namen van de vraagsoorten (#206).
@@ -252,9 +253,74 @@ function vToetsRes() {
   <div class="sheet"><h2>Alle vragen nakijken</h2><div class="res">${t.items.map(question).join('')}</div></div>`;
 }
 
+// Het afspeelplan van het scherm direct na inleveren (#341): per vraag wat er in de balk gebeurt. `reeks` zijn
+// de vragen van de reeks die nu loopt (na deze vraag), `afgebroken` die van een reeks die deze vraag afbrak, en
+// `plaatje` het id van het plaatje als deze vraag een reeks van 5 afsloot. `punten` is de score tot en met deze
+// vraag. Geen DOM, zodat `npm test` het kan nakijken; de beweging staat in toets-animatie.js.
+function afspeelplan(t) {
+  const plaatjes = new Map((t.plaatjes || []).map((p) => [p.vraag, p.id]));
+  let reeks = [];
+  let punten = 0;
+  return t.items.map((x, i) => {
+    const goed = !!x.c.ok;
+    punten += x.got;
+    const stap = { i, goed, punten, reeks: [], afgebroken: [], plaatje: null };
+    if (goed) {
+      reeks = [...reeks, i];
+      stap.reeks = reeks;
+      if (reeks.length === 5) {
+        stap.plaatje = plaatjes.get(i) ?? null;
+        reeks = [];
+      }
+    } else {
+      stap.afgebroken = reeks;
+      reeks = [];
+    }
+    return stap;
+  });
+}
+const plaatjeSVG = (id) => ICONEN.find((p) => p.id === id)?.svg ?? '';
+const SVG_PLAATJE = (svg, klasse = '') =>
+  `<svg class="${klasse}" viewBox="0 0 24 24" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${svg}</svg>`;
+// Het scherm direct na inleveren: de toets nog eens afgespeeld met de score en de plaatjes. Zolang de animatie
+// loopt staat alles op nul; daarna (of na Sla over, of zonder beweging) staat het eindbeeld er in één keer.
+function vToetsKlaar() {
+  const t = state.result;
+  if (!t)
+    return `${crumbs()}<div class="sheet">${pageHead('Proeftoets ingeleverd')}<p>Je ziet dit scherm direct na het inleveren van een proeftoets. Maak dus eerst een proeftoets.</p><div class="row"><a class="btn main" href="${to('toets')}">${state.test ? 'Ga verder met je proeftoets' : 'Maak een proeftoets'}</a></div></div>`;
+  const eind = !state.klaar || state.klaar.eind;
+  const plaatjes = (t.plaatjes || []).filter((p) => plaatjeSVG(p.id));
+  const vierkantjes = t.items
+    .map((x, k) => `<span class="gn${eind ? (x.c.ok ? ' goed' : ' fout') : ''}">${k + 1}</span>`)
+    .join('');
+  const zin = plaatjes.length ? `${plaatjes.length} keer 5 goed achter elkaar!` : '';
+  const cijfer = eind
+    ? `<p class="klaar-cijfer"><b>Ongeveer een ${d(rd(gradeOf(t), 1))}</b></p><p class="small muted">In ${fmtT(t.time)} minuten. Cijfer = 1 + 9 × punten / maximum. Je docent kan anders normeren.</p>`
+    : '';
+  return `${crumbs()}<div class="sheet klaar">${pageHead('Proeftoets ingeleverd')}
+  <div class="res-score"><div class="score" id="klaar-score">${eind ? t.score : 0}/${t.max}</div><div class="klaar-uitslag">${cijfer}</div></div>
+  <p class="klaar-vraag small muted" id="klaar-vraag" aria-hidden="true">${eind ? '' : '&nbsp;'}</p>
+  <div class="klaar-stage"><div class="klaar-balk" aria-hidden="true">${vierkantjes}</div>${SVG_PLAATJE('', 'groot')}</div>
+  <div class="klaar-vak" id="klaar-vak" aria-hidden="true">${eind ? plaatjes.map((p) => SVG_PLAATJE(plaatjeSVG(p.id))).join('') : ''}</div>
+  <p class="klaar-zin"><b>${eind ? zin : ''}</b></p>
+  <div class="row">${eind ? `<a class="btn main" id="nakijken" href="${to('toetsres')}">Alle vragen nakijken</a>` : '<button class="btn quiet" type="button" data-act="klaarskip">Sla over</button>'}</div></div>`;
+}
+
 // In de browser laadt dit scherm pas als het nodig is (scripts/later-schermen.js). In Node is het er
 // altijd, en wacht er dus niets.
 const klaar = () => true;
 const laad = () => Promise.resolve();
 
-export { buildTest, vToetsSetup, vToetsRun, vToetsRes, toQuestion, finishTest, klaar, laad };
+export {
+  buildTest,
+  vToetsSetup,
+  vToetsRun,
+  vToetsRes,
+  vToetsKlaar,
+  afspeelplan,
+  plaatjeSVG,
+  toQuestion,
+  finishTest,
+  klaar,
+  laad,
+};

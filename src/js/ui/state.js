@@ -35,6 +35,8 @@ const state = {
   // De onderwerpen van het scherm laden nog ('bezig'), of dat lukte niet ('fout'). Zie ui/laden.js.
   laden: null,
   result: null,
+  // Het scherm direct na inleveren (#341): { eind } is waar als de animatie klaar of overgeslagen is. null als er geen is.
+  klaar: null,
   len: 20,
   timer: null,
   confirmReset: false,
