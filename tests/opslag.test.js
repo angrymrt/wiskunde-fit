@@ -20,7 +20,7 @@ Object.defineProperty(globalThis, 'localStorage', {
 globalThis.window = globalThis;
 
 const { STORE, load, opslag, prog, rec } = await import('../src/js/progress.js');
-const { buildTest, finishTest } = await import('../src/js/ui/exam.js');
+const { buildTest, finishTest, vToetsRes } = await import('../src/js/ui/exam.js');
 const { TEST_KEY, RESULT_KEY, loadTests, saveTest, stopTest, storeTest } =
   await import('../src/js/ui/toets-opslag.js');
 const { state } = await import('../src/js/ui/state.js');
@@ -191,6 +191,31 @@ test('de plaatjes van een proeftoets blijven bij de uitslag bewaard (#340)', () 
   state.result = null;
   loadTests();
   assert.deepEqual(state.result.plaatjes, [{ vraag: 1, id: 'ster' }]);
+});
+
+test('het resultaat toont de plaatjes bovenaan en bij de vraag die de reeks afsloot (#342)', () => {
+  reset();
+  state.test = newTest(1);
+  saveTest();
+  finishTest({
+    reeksEinden: () => [1],
+    kiesIcoon: () => ({ id: 'hart' }),
+  });
+  const html = vToetsRes();
+  assert.match(html, /1 keer 5 goed achter elkaar!/);
+  // Eén keer bovenaan in het blauwe vak, en één keer bij Vraag 2.
+  assert.equal(html.match(/aria-label="Plaatje: hart"/g).length, 2);
+  const bijVraag = html.split('<h3 class="plain-h">Vraag 2</h3>')[1].split('<div class="resq">')[0];
+  assert.match(bijVraag, /Plaatje: hart/);
+  assert.doesNotMatch(
+    html.split('<h3 class="plain-h">Vraag 2</h3>')[0].split('<h3 class="plain-h">Vraag 1</h3>')[1],
+    /Plaatje/,
+  );
+  // Dezelfde toestand geeft dezelfde HTML.
+  assert.equal(vToetsRes(), html);
+  // Een uitslag zonder plaatjes toont er geen.
+  state.result.plaatjes = [];
+  assert.doesNotMatch(vToetsRes(), /Plaatje|achter elkaar/);
 });
 
 test('een uitslag zonder plaatjes, of met kapotte plaatjes, werkt gewoon', () => {
