@@ -174,3 +174,48 @@ test('een beschadigde proeftoets of uitslag wordt niet gelezen', () => {
   loadTests();
   assert.equal(state.result, null);
 });
+
+test('de plaatjes van een proeftoets blijven bij de uitslag bewaard (#340)', () => {
+  reset();
+  state.test = newTest(1);
+  saveTest();
+  // Een nagebootste iconen.js: de tweede vraag sluit een reeks af, en het plaatje is een ster.
+  const iconen = {
+    reeksEinden: (oks) => (oks.length === 2 ? [1] : []),
+    kiesIcoon: () => ({ id: 'ster' }),
+  };
+  finishTest(iconen);
+  assert.deepEqual(state.result.plaatjes, [{ vraag: 1, id: 'ster' }]);
+  assert.deepEqual(JSON.parse(data.get(RESULT_KEY)).plaatjes, [{ vraag: 1, id: 'ster' }]);
+  // Teruglezen na opnieuw laden geeft dezelfde plaatjes.
+  state.result = null;
+  loadTests();
+  assert.deepEqual(state.result.plaatjes, [{ vraag: 1, id: 'ster' }]);
+});
+
+test('een uitslag zonder plaatjes, of met kapotte plaatjes, werkt gewoon', () => {
+  reset();
+  state.test = newTest(1);
+  saveTest();
+  finishTest();
+  assert.equal(state.result.plaatjes, undefined);
+  // Een oude uitslag heeft geen plaatjes; een kapotte lijst en onbekende nummers vallen weg.
+  const bewaard = JSON.parse(data.get(RESULT_KEY));
+  const kapot = [
+    null,
+    { vraag: 7, id: 'ster' },
+    { vraag: 0, id: '<x>' },
+    { vraag: 0 },
+    { vraag: 0, id: null },
+    { vraag: 0, id: 'ster' },
+  ];
+  for (const plaatjes of [undefined, 'ster', kapot]) {
+    data.set(RESULT_KEY, JSON.stringify({ ...bewaard, plaatjes }));
+    state.result = null;
+    loadTests();
+    assert.deepEqual(
+      state.result.plaatjes,
+      Array.isArray(plaatjes) ? [{ vraag: 0, id: 'ster' }] : [],
+    );
+  }
+});
