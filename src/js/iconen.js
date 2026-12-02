@@ -168,4 +168,20 @@ function kiesIcoon(r1, r2) {
   }
   return ICONEN[0];
 }
-export { ICONEN, GROEPEN, kansVan, kiesIcoon, totaal };
+// Waar in een rij van goede en niet-goede antwoorden een reeks van 5 goede afsluit: de nummers (vanaf 0)
+// van de vijfde goede van elke reeks. Na 5 begint de reeks opnieuw, dus 12 goed achter elkaar geeft er
+// twee. Dit is dezelfde regel als bij het oefenen (reeksPoging in main.js), en bij de proeftoets telt
+// alleen een volledig goede vraag (zie #340).
+function reeksEinden(goed, lengte = 5) {
+  const einden = [];
+  let n = 0;
+  goed.forEach((ok, i) => {
+    n = ok ? n + 1 : 0;
+    if (n === lengte) {
+      einden.push(i);
+      n = 0;
+    }
+  });
+  return einden;
+}
+export { ICONEN, GROEPEN, kansVan, kiesIcoon, totaal, reeksEinden };

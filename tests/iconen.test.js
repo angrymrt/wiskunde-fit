@@ -2,7 +2,7 @@
 // geldige SVG-stukken, en de kansen kloppen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GROEPEN, ICONEN, kansVan, kiesIcoon, totaal } from '../src/js/iconen.js';
+import { GROEPEN, ICONEN, kansVan, kiesIcoon, reeksEinden, totaal } from '../src/js/iconen.js';
 
 test('elk plaatje heeft een uniek id, een naam en een tekening', () => {
   assert.ok(ICONEN.length >= 10);
@@ -60,4 +60,18 @@ test('de verdeling volgt de kansen', () => {
       `${i.id}: ${gemeten.toFixed(2)} tegen ${kansVan(i).toFixed(2)}`,
     );
   }
+});
+
+test('een reeks van 5 goede antwoorden sluit af bij de vijfde, en daarna begint de reeks opnieuw', () => {
+  const rij = (tekst) => [...tekst].map((c) => c === '1');
+  assert.deepEqual(reeksEinden(rij('')), []);
+  assert.deepEqual(reeksEinden(rij('1111')), []);
+  assert.deepEqual(reeksEinden(rij('11111')), [4]);
+  // Een fout antwoord breekt de reeks.
+  assert.deepEqual(reeksEinden(rij('1111011111')), [9]);
+  assert.deepEqual(reeksEinden(rij('11110111101111')), []);
+  // 12 goed achter elkaar: twee reeksen en 2 over. Met een volgende fout telt dat restant niet.
+  assert.deepEqual(reeksEinden(rij('111111111111')), [4, 9]);
+  assert.deepEqual(reeksEinden(rij('1111111111110111')), [4, 9]);
+  assert.deepEqual(reeksEinden(rij('1111111111111111111111111')), [4, 9, 14, 19, 24]);
 });

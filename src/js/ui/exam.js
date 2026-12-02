@@ -96,7 +96,9 @@ function toQuestion(i) {
   state.test.i = Math.max(0, Math.min(state.test.items.length - 1, i));
   state.test.warn = false;
 }
-function finishTest() {
+// `iconen` is het bestand met de plaatjes (iconen.js), dat in de browser pas laadt als het nodig is. Is het er
+// niet, bijvoorbeeld zonder internet, dan krijgt de leerling geen plaatjes en gaat het inleveren gewoon door.
+function finishTest(iconen) {
   let score = 0,
     max = 0;
   const t = state.test;
@@ -116,6 +118,12 @@ function finishTest() {
   t.score = score;
   t.max = max;
   t.time = Math.floor(elapsed(t) / 1000);
+  // Per reeks van 5 volledig goede vragen achter elkaar één plaatje, bij de vraag die de reeks afsloot.
+  // Ze worden nu gekozen en bewaard, zodat het resultaat later steeds dezelfde plaatjes laat zien.
+  if (iconen)
+    t.plaatjes = iconen
+      .reeksEinden(t.items.map((x) => x.c.ok))
+      .map((vraag) => ({ vraag, id: iconen.kiesIcoon(Math.random(), Math.random()).id }));
   // Alleen de laatste uitslag blijft bewaard, dus de vorige verdwijnt nu pas. Eerst stoppen: lukt
   // het bewaren van de uitslag niet, dan blijft de melding daarover staan.
   stopTest();

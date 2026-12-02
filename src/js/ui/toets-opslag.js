@@ -50,6 +50,17 @@ function sound(x, result) {
     : Array.isArray(q.fields) && q.fields.length > 0;
   return answer && (!result || (Array.isArray(x.c?.each) && fine(x.got) && fine(x.max)));
 }
+function goedePlaatjes(lijst, n) {
+  if (!Array.isArray(lijst)) return [];
+  return lijst.filter(
+    (p) =>
+      p &&
+      Number.isInteger(p.vraag) &&
+      p.vraag >= 0 &&
+      p.vraag < n &&
+      /^[a-z][a-z0-9-]*$/.test(p.id),
+  );
+}
 // Geeft null als er niets is, als een vraagsoort niet meer bestaat, of als de vragen of de
 // huidige vraag niet kloppen. Dan begint de leerling liever opnieuw dan dat de site vastloopt.
 function read(key) {
@@ -60,6 +71,8 @@ function read(key) {
     const result = key === RESULT_KEY;
     if (!fine(t.spent) || (result && !(fine(t.score) && fine(t.max) && fine(t.time)))) return null;
     if (!t.items.every((x) => sound(x, result))) return null;
+    // De plaatjes bij een uitslag (#340): een lijst van {vraag, id}. Klopt die niet, dan is er gewoon geen plaatje.
+    if (result) t.plaatjes = goedePlaatjes(t.plaatjes, t.items.length);
     t.items = t.items.map(({ id, ...x }) => {
       const topic = topicOf(id);
       return { ...x, topic, skill: topic.skills.find((k) => k.id === id) };

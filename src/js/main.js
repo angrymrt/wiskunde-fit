@@ -324,7 +324,8 @@ function paint(focus) {
   document.title = titleFor(state.view);
   // Half aangevinkt kan alleen vanuit JavaScript. Een schermlezer zegt dan "half aangevinkt".
   app.querySelectorAll('input[data-mixed]').forEach((el) => (el.indeterminate = true));
-  if (state.view.oefen || state.view.name === 'stofoefen') laadIconen().catch(() => {});
+  if (state.view.oefen || state.view.name === 'stofoefen' || state.view.name === 'toets')
+    laadIconen().catch(() => {});
   // De schuifjes en het tekenen (interactief.js) laden met een onderwerp. Zonder staan ze ook niet op het scherm.
   if (interactiefKlaar()) mountWidgets();
   rekenhulp?.synchroniseer();
@@ -491,7 +492,7 @@ const STOF_ACTS = new Set([
   'boekfilters',
   'boekfiltersdone',
 ]);
-app.addEventListener('click', (e) => {
+app.addEventListener('click', async (e) => {
   const grid = e.target.closest('svg[data-draw]');
   // Een rooster staat er alleen als interactief.js er is, maar een klik mag nooit een fout geven.
   if (grid) return interactiefKlaar() ? tapGrid(grid, e) : undefined;
@@ -819,7 +820,11 @@ app.addEventListener('click', (e) => {
       render();
       return;
     }
-    finishTest();
+    // De plaatjes staan in een eigen bestand. Lukt het laden niet, dan levert de proeftoets er geen op.
+    await laadIconen().catch(() => {});
+    if (!state.test) return;
+    finishTest(iconen);
+    state.result.plaatjes?.forEach((p) => recIcoon(p.id));
     telToets(state.result.items);
     return go({ name: 'toetsres' });
   }
