@@ -59,27 +59,40 @@ const NAMES = {
 // gekleurde delen. Ze worden zelf afgesneden op het deel (een convexe veelhoek, als lijst punten) en gebruiken dus
 // geen pattern of clipPath: die verwijzen met een id naar een ander stuk van de pagina en worden niet getekend als
 // de figuur in een ingeklapt stuk staat, zoals een uitwerking.
-function arcering(veelhoek, gap = 7) {
+// De streepjes houden `rand` pixels afstand tot de rand van het deel, zodat ze de lijn om het deel niet onderbreken.
+function arcering(veelhoek, gap = 7, rand = 1.2) {
   const xs = veelhoek.map((q) => q[0]),
-    ys = veelhoek.map((q) => q[1]);
+    ys = veelhoek.map((q) => q[1]),
+    n = veelhoek.length;
+  // Welke kant op "binnen" ligt, uit de richting waarin de punten staan (de formule van Gauss).
+  const richting = Math.sign(
+    veelhoek.reduce((som, [ax, ay], i) => {
+      const [bx, by] = veelhoek[(i + 1) % n];
+      return som + ax * by - bx * ay;
+    }, 0),
+  );
   let d = '';
-  // Streepjes langs de lijn x − y = c.
+  // Streepjes langs de lijn x − y = c, als punten (c + t, t). Elke zijde van het deel geeft een grens voor t.
   for (
     let c = Math.ceil((Math.min(...xs) - Math.max(...ys)) / gap) * gap;
     c <= Math.max(...xs) - Math.min(...ys);
     c += gap
   ) {
-    const ts = [];
-    veelhoek.forEach(([ax, ay], i) => {
-      const [bx, by] = veelhoek[(i + 1) % veelhoek.length],
-        da = bx - ax - (by - ay);
-      if (Math.abs(da) < 1e-9) return;
-      const s = (c - (ax - ay)) / da;
-      if (s >= 0 && s <= 1) ts.push(ay + s * (by - ay));
-    });
-    const t0 = Math.min(...ts),
-      t1 = Math.max(...ts);
-    if (ts.length >= 2 && t1 - t0 >= 1) d += `M${f1(c + t0)} ${f1(t0)}L${f1(c + t1)} ${f1(t1)}`;
+    let t0 = -Infinity,
+      t1 = Infinity;
+    for (let i = 0; i < n && t0 < t1; i++) {
+      const [ax, ay] = veelhoek[i],
+        [bx, by] = veelhoek[(i + 1) % n],
+        [ex, ey] = [bx - ax, by - ay],
+        // Binnen de zijde als richting × (punt − A) minstens rand × lengte is: m × t + k ≥ 0.
+        m = richting * (ex - ey),
+        k = richting * (-ex * ay - ey * (c - ax)) - rand * Math.hypot(ex, ey);
+      if (Math.abs(m) < 1e-9) {
+        if (k < 0) t1 = -Infinity;
+      } else if (m > 0) t0 = Math.max(t0, -k / m);
+      else t1 = Math.min(t1, -k / m);
+    }
+    if (t1 - t0 >= 1) d += `M${f1(c + t0)} ${f1(t0)}L${f1(c + t1)} ${f1(t1)}`;
   }
   return d ? `<path class="hat" d="${d}"/>` : '';
 }

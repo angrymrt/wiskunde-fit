@@ -818,7 +818,8 @@ sub {
 }
 /* Breukfiguren en getallenlijnen, zie getalfiguren.js. Een gekleurd deel (.aan) is volle kleur en een deel zonder
    kleur is de achtergrond, dus ze verschillen sterk in helderheid, ook voor wie kleurenblind is en ook in donker
-   (#345). De lijnen tussen twee gekleurde delen zijn de kleur van de achtergrond, zodat ze te zien blijven. */
+   (#345). Alle randen hebben dezelfde kleur, ook rond een gekleurd deel, en een gekleurd deel heeft er schuine
+   streepjes bij. */
 .fig .bd {
   fill: var(--sheet);
   stroke: var(--ink);
@@ -827,7 +828,6 @@ sub {
 }
 .fig .bd.aan {
   fill: var(--blue);
-  stroke: var(--sheet);
 }
 /* De arcering van een gekleurd deel: schuine streepjes in de kleur van de achtergrond (#345). */
 .fig .hat {
