@@ -54,6 +54,35 @@ const NAMES = {
 // aantal rijen en het aantal hokjes per rij, maar niet het totaal: dat reken je zelf uit. De breuk
 // zelf staat er nooit in. Is de figuur geen vraag maar een voorbeeld, gebruik dan count: true voor
 // een kortere beschrijving.
+// De arcering van een gekleurd deel (#345): schuine streepjes in de kleur van de achtergrond, zodat een gekleurd deel
+// ook zonder kleur te zien is. De streepjes staan op vaste plekken in de figuur, dus ze lopen door over naast elkaar
+// gekleurde delen. Ze worden zelf afgesneden op het deel (een convexe veelhoek, als lijst punten) en gebruiken dus
+// geen pattern of clipPath: die verwijzen met een id naar een ander stuk van de pagina en worden niet getekend als
+// de figuur in een ingeklapt stuk staat, zoals een uitwerking.
+function arcering(veelhoek, gap = 7) {
+  const xs = veelhoek.map((q) => q[0]),
+    ys = veelhoek.map((q) => q[1]);
+  let d = '';
+  // Streepjes langs de lijn x − y = c.
+  for (
+    let c = Math.ceil((Math.min(...xs) - Math.max(...ys)) / gap) * gap;
+    c <= Math.max(...xs) - Math.min(...ys);
+    c += gap
+  ) {
+    const ts = [];
+    veelhoek.forEach(([ax, ay], i) => {
+      const [bx, by] = veelhoek[(i + 1) % veelhoek.length],
+        da = bx - ax - (by - ay);
+      if (Math.abs(da) < 1e-9) return;
+      const s = (c - (ax - ay)) / da;
+      if (s >= 0 && s <= 1) ts.push(ay + s * (by - ay));
+    });
+    const t0 = Math.min(...ts),
+      t1 = Math.max(...ts);
+    if (ts.length >= 2 && t1 - t0 >= 1) d += `M${f1(c + t0)} ${f1(t0)}L${f1(c + t1)} ${f1(t1)}`;
+  }
+  return d ? `<path class="hat" d="${d}"/>` : '';
+}
 function breukFig({
   kind = 'cirkel',
   n,
@@ -89,6 +118,15 @@ function breukFig({
         n === 1
           ? `<circle class="${part(k)}" cx="${c}" cy="${c}" r="${r}"/>`
           : `<path class="${part(k)}" d="M${c} ${c}L${P(a0)}A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${P(a1)}Z"/>`;
+      if (lit.has(k)) {
+        // Het deel als veelhoek: het middelpunt en punten langs de boog, om de zes graden.
+        const stappen = Math.ceil((a1 - a0) / (Math.PI / 30)),
+          rand = Array.from({ length: stappen + 1 }, (_, i) => {
+            const a = a0 + ((a1 - a0) * i) / stappen;
+            return [c + r * Math.sin(a), c - r * Math.cos(a)];
+          });
+        o += arcering(n === 1 ? rand.slice(0, -1) : [[c, c], ...rand]);
+      }
     }
     o += `<circle class="s" cx="${c}" cy="${c}" r="${r}"/>`;
   } else {
@@ -113,6 +151,16 @@ function breukFig({
       const i = k % nx,
         j = Math.floor(k / nx);
       o += `<rect class="${part(k)}" x="${f1(p + (i * bw) / nx)}" y="${f1(p + (j * bh) / ny)}" width="${f1(bw / nx)}" height="${f1(bh / ny)}"/>`;
+      if (lit.has(k)) {
+        const [x0, y0] = [p + (i * bw) / nx, p + (j * bh) / ny],
+          [x1, y1] = [x0 + bw / nx, y0 + bh / ny];
+        o += arcering([
+          [x0, y0],
+          [x1, y0],
+          [x1, y1],
+          [x0, y1],
+        ]);
+      }
     }
     o += `<rect class="s" x="${p}" y="${p}" width="${f1(bw)}" height="${f1(bh)}"/>`;
   }

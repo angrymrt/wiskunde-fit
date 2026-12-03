@@ -242,3 +242,61 @@ test('een gekleurd deel van een breukfiguur is in licht en donker goed te onders
   const regel = css.match(/\.fig \.bd\.aan \{([^}]*)\}/)[1];
   assert.doesNotMatch(regel, /opacity/);
 });
+
+// Een gekleurd deel heeft ook een patroon van schuine streepjes, zodat het niet alleen aan de kleur te zien is (#345).
+// De streepjes zijn zelf afgesneden op het deel en gebruiken geen pattern of clipPath, want die werken niet in een
+// figuur in een ingeklapt stuk, zoals een uitwerking.
+test('elk gekleurd deel van een breukfiguur heeft arcering, binnen het deel en zonder pattern', () => {
+  const vormen = [
+    { kind: 'cirkel', n: 1, on: [0] },
+    { kind: 'cirkel', n: 2, on: [1] },
+    { kind: 'cirkel', n: 5, on: [0, 2, 3] },
+    { kind: 'vierkant', n: 4, on: [1] },
+    { kind: 'rechthoek', n: 6, on: [0, 1, 5], flat: true },
+    { kind: 'strook', n: 9, on: [2, 3, 4] },
+    { kind: 'rooster', rows: 3, cols: 5, on: [0, 1, 7, 14] },
+  ];
+  for (const o of vormen) {
+    const svg = breukFig(o),
+      hat = [...svg.matchAll(/<path class="hat" d="([^"]*)"\/>/g)];
+    // Eén arcering per gekleurd deel, en geen bij een deel zonder kleur.
+    assert.equal(hat.length, o.on.length, JSON.stringify(o));
+    assert.doesNotMatch(svg, /<pattern|clipPath|url\(/, JSON.stringify(o));
+    // Elk streepje ligt binnen de figuur en loopt schuin (stijgt evenveel als het loopt).
+    const [, W, H] = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+    for (const [, d] of hat) {
+      for (const [, x1, y1, x2, y2] of d.matchAll(/M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)/g)) {
+        for (const [x, y] of [
+          [x1, y1],
+          [x2, y2],
+        ]) {
+          assert.ok(+x >= 0 && +x <= +W && +y >= 0 && +y <= +H, `${o.kind}: ${x} ${y}`);
+        }
+        assert.ok(Math.abs(x2 - x1 - (y2 - y1)) < 0.25, `${o.kind}: niet schuin`);
+      }
+    }
+  }
+  // Zonder gekleurd deel is er geen arcering, en twee keer dezelfde figuur is dezelfde tekst.
+  assert.doesNotMatch(breukFig({ kind: 'cirkel', n: 4, on: [] }), /hat/);
+  assert.equal(breukFig(vormen[2]), breukFig(vormen[2]));
+});
+
+test('de arcering van een deel blijft binnen dat deel (rechthoek en taart)', () => {
+  // Een vierkant van 150 in 4 kolommen: deel 2 ligt van x = 3 + 37,5 tot 3 + 75.
+  const [, d] = breukFig({ kind: 'vierkant', n: 4, on: [1] }).match(/class="hat" d="([^"]*)"/);
+  for (const [, x1, , x2] of d.matchAll(/M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)/g))
+    assert.ok(+x1 >= 40.4 && +x1 <= 78.1 && +x2 >= 40.4 && +x2 <= 78.1, `${x1} ${x2}`);
+  // Een kwart taart, rechtsboven: elk streepje ligt rechts van het midden en boven het midden.
+  const r = 75,
+    c = r + 3;
+  const [, e] = breukFig({ kind: 'cirkel', n: 4, on: [0] }).match(/class="hat" d="([^"]*)"/);
+  for (const [, x1, y1, x2, y2] of e.matchAll(/M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)/g)) {
+    for (const [x, y] of [
+      [x1, y1],
+      [x2, y2],
+    ]) {
+      assert.ok(+x >= c - 0.2 && +y <= c + 0.2, `${x} ${y}`);
+      assert.ok(Math.hypot(x - c, y - c) <= r + 0.2, `buiten de cirkel: ${x} ${y}`);
+    }
+  }
+});

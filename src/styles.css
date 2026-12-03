@@ -829,6 +829,12 @@ sub {
   fill: var(--blue);
   stroke: var(--sheet);
 }
+/* De arcering van een gekleurd deel: schuine streepjes in de kleur van de achtergrond (#345). */
+.fig .hat {
+  fill: none;
+  stroke: var(--sheet);
+  stroke-width: 1.5;
+}
 .fig .hl {
   stroke: var(--muted);
   stroke-width: 1;
