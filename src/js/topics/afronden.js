@@ -180,7 +180,7 @@ function s266afronden() {
       opts = raw.map((s) => T(s)),
       staan = n === 1 ? 'staat' : 'staan';
     return {
-      q: T(`Rond ${g(x)} af op ${OP[n]}. Welk antwoord is goed?`),
+      q: T(`Rond ${g(x)} af op ${OP[n]}. Hoe schrijf je het antwoord op?`),
       mc: MC(opts, 0),
       hint: `${HINT} Bij afronden op ${OP[n]} ${staan} er ${CIJFERS[n]} achter de komma.`,
       steps: A.steps,
@@ -420,12 +420,12 @@ function grensKeuze() {
         m: `${raw[1]} ligt precies halverwege. Dat rond je naar boven af, op ${showR(R + U)}.`,
       },
       {
-        id: 'afgekapt',
+        id: 'keuze-rondt-naar-boven',
         f: (v) => v[0] === opts[3],
         m: `${raw[3]} rond je af op ${showR(R + U)}, en niet op ${showR(R)}.`,
       },
       {
-        id: 'rondt-niet-af-op-waarde',
+        id: 'keuze-rondt-naar-beneden',
         f: (v) => v[0] === opts[2],
         m: `${raw[2]} rond je af op ${showR(R - U)}, en niet op ${showR(R)}.`,
       },

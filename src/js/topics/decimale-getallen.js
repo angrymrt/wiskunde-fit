@@ -295,12 +295,12 @@ function geheleGetallen() {
     rij = Array.from({ length: aantal }, (_, i) => eerste + i);
   return {
     q: T(`Hoeveel gehele getallen liggen er tussen ${d(a)} en ${d(b)}?`),
-    fields: [F('Dat zijn', aantal, 'gehele getallen')],
+    fields: [F('Aantal gehele getallen:', aantal)],
     hint: 'Zoek het eerste gehele getal dat groter is dan het kleinste getal, en het laatste dat kleiner is dan het grootste getal. Schrijf ze op en tel.',
     steps: [
       `Het eerste gehele getal na ${d(a)} is ${eerste}. Het laatste gehele getal vóór ${d(b)} is ${laatste}.`,
       aantal <= 10 ? rij.join(', ') : `${rij.slice(0, 3).join(', ')}, ..., ${laatste}`,
-      `Dat zijn ${laatste} - ${eerste} + 1 = ${aantal} gehele getallen.`,
+      `Het aantal is ${laatste} - ${eerste} + 1 = ${aantal}.`,
     ],
     traps: [
       trap(
