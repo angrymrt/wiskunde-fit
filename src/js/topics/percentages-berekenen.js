@@ -19,7 +19,6 @@ const pc = (x) => (isNice(x, 1) ? d(x) : rd(x, 1).toFixed(1).replace('.', ','));
 const eq = (x) => `${isNice(x, 1) ? '=' : '≈'} ${pc(x)}`;
 const ong = (x) => (isNice(x, 1) ? '' : 'ongeveer ');
 const sum = (xs) => xs.reduce((a, b) => a + b, 0);
-const cap = (s) => s[0].toUpperCase() + s.slice(1);
 // De zin bij een vraag over geld die je moet afronden.
 const centen = (fs) => (fs.some((f) => f.round != null) ? ' Rond af op centen.' : '');
 const ROUND_PCT = ' Rond de percentages af op 1 decimaal.';
