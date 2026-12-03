@@ -261,4 +261,13 @@ export default {
   257: 's257factor',
   258: 's258delen',
   259: 's259noemer',
+  260: 's260waarde',
+  261: 's261volgorde',
+  262: 's262tussen',
+  263: 's263komma',
+  264: 's264piramide',
+  265: 's265lijn',
+  266: 's266afronden',
+  267: 's267groot',
+  268: 's268grenzen',
 };

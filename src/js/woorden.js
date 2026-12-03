@@ -53,6 +53,12 @@ export const WOORDEN = {
     uitleg: 'Een heel getal met een breuk erachter. Het betekent het hele getal plus de breuk.',
     onderwerp: 'breuken',
   },
+  'decimaal-getal': {
+    naam: 'decimaal getal',
+    uitleg:
+      'Een getal met een komma, zoals 4,05. De cijfers achter de komma heten de decimalen: de tienden, de honderdsten, de duizendsten, enzovoort.',
+    onderwerp: 'decimale-getallen',
+  },
   getallenpiramide: {
     naam: 'getallenpiramide',
     uitleg:

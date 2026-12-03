@@ -4024,7 +4024,9 @@ const LIMITS = {
   // topics/teksten.js, dat laadt met de schermen die ze tonen. Het eerste bezoek ging van 93,7 naar
   // 75,8 kB onverpakt en van 36,8 naar 31,3 kB verstuurd, en groeit met een onderwerp alleen nog met
   // zijn adres, naam en nummers. De grenzen gingen van 38 naar 33 en van 96 naar 78 kB.
-  start: { sent: 33, own: 78, why: 'de code bij het eerste bezoek' },
+  // Hoofdstuk 4 van havo/vwo 1 (#269) voegt zes onderwerpen en ongeveer 29 vraagsoorten toe aan de
+  // catalogus: adres, naam en nummers. Na de eerste laag was het 78,2 kB onverpakt, dus de grens ging van 78 naar 80 kB.
+  start: { sent: 33, own: 80, why: 'de code bij het eerste bezoek' },
   // De tellen voor de pagina Cijfers (src/js/cijfers-data.js). Dit bestand groeit met elke week aan
   // tellen en valt niet onder de code bij het eerste bezoek. Wordt het te groot, dan moet de build de
   // cijfers beperken of in delen splitsen. Nu is het 5,4 kB zelf en 1,0 kB verstuurd (vier dagen
