@@ -637,6 +637,11 @@ test(
       await p.click('#nakijken');
       await p.waitForSelector('.resq');
       assert.equal(new URL(p.url()).pathname, '/proeftoets/uitslag');
+      // Het resultaat toont de plaatjes bovenaan en bij de vragen waar de reeksen sloten (#342).
+      assert.equal(await p.locator('.res-plaatjes [role="img"]').count(), 2);
+      assert.equal(await p.locator('.resq [role="img"]').count(), 2);
+      assert.equal(await p.locator('.resq:nth-child(5) [role="img"]').count(), 1);
+      await p.screenshot({ path: `${shotDir}uitslag-plaatjes.png` });
       // Terug naar de animatie kan niet: die is er alleen direct na het inleveren.
       await p.goBack();
       await p.waitForSelector('.klaar-vak, .resq');

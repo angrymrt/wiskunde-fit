@@ -241,13 +241,19 @@ function vToetsRes() {
   })).filter((g) => g.rows.length);
   const domain = ({ dm, rows }) =>
     `<section class="res-domain color-${dm.color}"><h3 class="res-domain-head">${dm.name}</h3><ul class="res-topics">${rows.map(topic).join('')}</ul></section>`;
+  // De plaatjes die bij het inleveren zijn verdiend (#342) staan vast bij de uitslag, dus ze zijn hier elke keer dezelfde.
+  const plaatjes = (t.plaatjes || []).filter((p) => plaatjeSVG(p.id));
+  const bij = new Map(plaatjes.map((p) => [p.vraag, p.id]));
+  const plaatje = (id, px) =>
+    `<span role="img" aria-label="Plaatje: ${plaatjeNaam(id)}"><svg viewBox="0 0 24 24" width="${px}" height="${px}" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${plaatjeSVG(id)}</svg></span>`;
   const question = (x, i) => {
     const share = shareHTML(x.skill, x.q),
       meld = meldHTML(x.skill, x.q);
-    return `<div class="resq"><div class="q-head"><div class="row" style="justify-content:space-between"><h3 class="plain-h">Vraag ${i + 1}</h3><span class="row"><span class="tag ${x.c.ok ? 'good' : 'bad'}">${x.c.ok ? 'Goed' : x.got ? `${x.got} van ${x.max} goed` : 'Fout'}</span>${share.button}${meld.button}</span></div>${share.note}</div><div>${x.q.q}</div>${resultFig(x)}${answersHTML(x)}<details><summary>Uitwerking</summary>${stepsHTML(x.q.steps)}</details>${meld.panel}</div>`;
+    return `<div class="resq"><div class="q-head"><div class="row" style="justify-content:space-between"><h3 class="plain-h">Vraag ${i + 1}</h3><span class="row">${bij.has(i) ? plaatje(bij.get(i), 28) : ''}<span class="tag ${x.c.ok ? 'good' : 'bad'}">${x.c.ok ? 'Goed' : x.got ? `${x.got} van ${x.max} goed` : 'Fout'}</span>${share.button}${meld.button}</span></div>${share.note}</div><div>${x.q.q}</div>${resultFig(x)}${answersHTML(x)}<details><summary>Uitwerking</summary>${stepsHTML(x.q.steps)}</details>${meld.panel}</div>`;
   };
   return `${crumbs()}<div class="sheet res-head">${pageHead('Je resultaat')}
   <div class="res-score"><div class="score">${t.score}/${t.max}</div><div><p><b>Ongeveer een ${d(rd(gradeOf(t), 1))}</b></p><p class="small muted">In ${fmtT(t.time)} minuten. Cijfer = 1 + 9 × punten / maximum. Je docent kan anders normeren.</p></div></div>
+  ${plaatjes.length ? `<div class="res-plaatjes"><p><b>${plaatjes.length} keer 5 goed achter elkaar!</b></p><div class="klaar-vak">${plaatjes.map((p) => plaatje(p.id, 40)).join('')}</div></div>` : ''}
   <div class="res-per"><h2 class="h3">Per onderwerp</h2><div class="res-domains${groups.length === 1 ? ' one' : ''}">${groups.map(domain).join('')}</div><p class="small muted">Tik op een onderwerp om het te oefenen.</p></div>
   <div class="row"><a class="btn main" href="${to('toets')}">Nieuwe proeftoets</a><a class="btn" href="${to('stof')}">Naar mijn stof</a></div></div>
   <div class="sheet"><h2>Alle vragen nakijken</h2><div class="res">${t.items.map(question).join('')}</div></div>`;
@@ -280,6 +286,7 @@ function afspeelplan(t) {
   });
 }
 const plaatjeSVG = (id) => ICONEN.find((p) => p.id === id)?.svg ?? '';
+const plaatjeNaam = (id) => ICONEN.find((p) => p.id === id)?.naam ?? '';
 const SVG_PLAATJE = (svg, klasse = '') =>
   `<svg class="${klasse}" viewBox="0 0 24 24" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${svg}</svg>`;
 // Het scherm direct na inleveren: de toets nog eens afgespeeld met de score en de plaatjes. Zolang de animatie

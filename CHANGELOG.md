@@ -2,6 +2,12 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.31.2
+
+### Verbeterd
+
+- Op de pagina Je resultaat blijven de plaatjes van je proeftoets staan: bovenaan, en bij de vraag waarmee je 5 goed achter elkaar had. Ook als je het resultaat later weer opent.
+
 ## 1.31.0
 
 ### Nieuw
