@@ -191,13 +191,15 @@ function assertSound(q) {
     assertNoTrap(q, r);
   }
   // Bij een tekenvraag verschuift alleen de y van het eerste punt (bij een parabool de top), want twee punten even ver opschuiven kan weer
-  // een punt op dezelfde lijn geven.
+  // een punt op dezelfde lijn geven. Bij een schatting (#269) ligt het foute getal net buiten de marge.
   const wrong = q.fields.map((f, i) =>
     f.sel
       ? f.a
       : f.berekening || f.uitdrukking
         ? `${f.a} + 1`
-        : typed(isDrawing(q) ? (i === 1 ? f.a + 7 : f.a) : f.a + 7 * 10 ** -(f.round ?? 0)),
+        : f.marge != null
+          ? typed(f.a + 1.01 * f.marge + 1e-6)
+          : typed(isDrawing(q) ? (i === 1 ? f.a + 7 : f.a) : f.a + 7 * 10 ** -(f.round ?? 0)),
   );
   // Zijn alle velden keuzelijsten, dan kiest het foute antwoord in de eerste een andere keuze.
   if (q.fields.every((f) => f.sel)) wrong[0] = q.fields[0].sel.find((o) => o !== q.fields[0].a);

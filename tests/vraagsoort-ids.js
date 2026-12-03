@@ -270,4 +270,13 @@ export default {
   266: 's266afronden',
   267: 's267groot',
   268: 's268grenzen',
+  269: 's269haakjes',
+  270: 's270deelstreep',
+  271: 's271afronden',
+  272: 's272schatten',
+  273: 's273kanNiet',
+  274: 's274afronden',
+  275: 's275eenheden',
+  276: 's276groot',
+  277: 's277stappen',
 };

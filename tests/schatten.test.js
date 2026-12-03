@@ -1,0 +1,70 @@
+// Een veld voor een schatting (#269): goed is elk getal dat hoogstens de marge van de precieze uitkomst afligt.
+// Zie SF in topics/shared.js, en checkField en schatGrenzen in answers.js.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { SF } from '../src/js/topics/shared.js';
+import { TOPICS, makeQuestion } from '../src/js/topics/index.js';
+import { checkAnswer, checkField, findTrap, schatGrenzen } from '../src/js/answers.js';
+
+test('een schatting binnen de marge is goed, en erbuiten fout', () => {
+  // 48,7 × 21,3 = 1037,31, met een marge van 10%.
+  const f = SF('Schatting:', 1037.31, 103.731);
+  assert.deepEqual(f, { pre: 'Schatting:', a: 1037.31, post: '', marge: 103.731 });
+  for (const [typ, goed] of [
+    ['1000', true],
+    ['1037,31', true],
+    ['950', true],
+    ['1 100', true],
+    ['1141', true],
+    ['933,58', true],
+    ['933,5', false],
+    ['1141,1', false],
+    ['800', false],
+    ['10000', false],
+    ['100', false],
+    ['', false],
+    ['ongeveer 1000', false],
+  ])
+    assert.equal(checkField(f, typ), goed, typ);
+});
+
+test('de grenzen in de uitwerking liggen binnen de marge', () => {
+  assert.deepEqual(schatGrenzen(1037.31, 103.731), [940, 1140]);
+  assert.deepEqual(schatGrenzen(76.54, 7.654), [68.9, 84.1]);
+  for (const [a, m] of [
+    [1037.31, 103.731],
+    [76.54, 7.654],
+    [2.1, 0.21],
+    [45678, 4567.8],
+  ]) {
+    const [lo, hi] = schatGrenzen(a, m);
+    assert.ok(checkField(SF('', a, m), String(lo).replace('.', ',')), `${lo} bij ${a}`);
+    assert.ok(checkField(SF('', a, m), String(hi).replace('.', ',')), `${hi} bij ${a}`);
+    assert.ok(lo > a - m - 1e-9 && hi < a + m + 1e-9 && lo < a && a < hi);
+  }
+});
+
+test('bij Een uitkomst schatten is de schatting met ronde getallen goed', () => {
+  const skill = TOPICS.find((t) => t.slug === 'rekenmachine-en-schatten').skills.find(
+    (k) => k.id === 272,
+  );
+  for (let i = 0; i < 300; i++) {
+    const q = makeQuestion(skill, (i * 2654435761) >>> 0),
+      [f] = q.fields,
+      // De schatting uit de uitwerking: de regel "Je schatting is ...".
+      regel = q.steps.find((s) => s.startsWith('Je schatting is ')),
+      schatting = regel.slice('Je schatting is '.length).replace(/[^\d,]/g, '');
+    assert.ok(checkAnswer(q, [schatting]).ok, `${schatting} afgekeurd: ${q.q}`);
+    assert.equal(findTrap(q, [schatting]), null);
+    // 10 keer te groot of te klein is fout, met een eigen valkuil.
+    for (const k of [10, 0.1]) {
+      const fout = String(f.a * k).replace('.', ',');
+      assert.ok(!checkAnswer(q, [fout]).ok, `${fout} goedgekeurd: ${q.q}`);
+      assert.equal(findTrap(q, [fout])?.id, 'komma-verschoven', q.q);
+    }
+    // Net buiten de marge is fout.
+    const buiten = String(f.a + f.marge * 1.05).replace('.', ',');
+    assert.ok(!checkAnswer(q, [buiten]).ok, `${buiten} goedgekeurd: ${q.q}`);
+    assert.ok(findTrap(q, [buiten]), q.q);
+  }
+});

@@ -50,6 +50,8 @@ import keerDelen from './vermenigvuldigen-en-delen-met-negatieve-getallen.js';
 import negatieveBreuken from './negatieve-breuken.js';
 import decimaleGetallen from './decimale-getallen.js';
 import afronden from './afronden.js';
+import rekenmachineEnSchatten from './rekenmachine-en-schatten.js';
+import rekenenInSituaties from './rekenen-in-situaties.js';
 import procenten from './procentuele-verandering.js';
 import terugrekenen from './rekenen-met-procenten.js';
 import tabellen from './tabellen-en-diagrammen.js';
@@ -76,6 +78,8 @@ const DOMAINS = [
       negatieveBreuken,
       decimaleGetallen,
       afronden,
+      rekenmachineEnSchatten,
+      rekenenInSituaties,
       procenten,
       terugrekenen,
     ],
@@ -201,6 +205,8 @@ const PREREQUISITES = new Map([
   [negatieveBreuken, [keerDelen, rekenenMetBreuken]],
   [decimaleGetallen, [rekenvolgorde]],
   [afronden, [decimaleGetallen]],
+  [rekenmachineEnSchatten, [afronden]],
+  [rekenenInSituaties, [afronden]],
   [terugrekenen, [procenten]],
   [tabellen, [procenten, terugrekenen]],
   [misleidend, [procenten, tabellen]],

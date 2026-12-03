@@ -78,12 +78,24 @@ function checkField(f, raw) {
   const v = parseNum(raw);
   if (Number.isNaN(v)) return false;
   if (f.vorm && vormFout(f.vorm, raw)) return false;
+  // Bij een schatting (#269) is elk getal goed dat hoogstens de marge van de precieze uitkomst afligt.
+  if (f.marge != null) return Math.abs(v - f.a) <= f.marge + 1e-9;
   // Bij afronden is alleen het goed afgeronde getal goed: bij 3,75 en 1 decimaal is 3,8 goed en
   // 3,7 fout. Meer decimalen is fout, ook als ze kloppen. Minder mag als het precies hetzelfde
   // getal is: 8 bij 7,96 en 1 decimaal, want dat is 8,0.
   if (f.round != null) return near(v, rd(f.a, f.round), 1e-9);
   if (/[.,]/.test(raw) && !isNice(f.a, 4)) return Math.abs(v - f.a) < 0.0051;
   return near(v, f.a);
+}
+// De grenzen van een schatting (#269), voor de uitwerking en de uitslag: de precieze uitkomst a min en
+// plus de marge, naar binnen afgerond op één cijfer meer dan de marge heeft. Zo is elk getal ertussen
+// echt goed. Bij a = 1037,31 en een marge van 103,731 is dat 940 tot en met 1140.
+function schatGrenzen(a, marge) {
+  const stap = 10 ** (Math.floor(Math.log10(marge) + 1e-9) - 1);
+  return [
+    rd(Math.ceil((a - marge) / stap - 1e-9) * stap, 9),
+    rd(Math.floor((a + marge) / stap + 1e-9) * stap, 9),
+  ];
 }
 // Op hoeveel decimalen een getal staat, of Infinity bij een breuk als 2/3. Een geheel getal met
 // nullen aan het eind telt negatief, net als bij afronden: 37 000 staat op −3, duizendtallen.
@@ -312,6 +324,7 @@ export {
   findTrap,
   roundTraps,
   vormTraps,
+  schatGrenzen,
   netjes,
   vormFout,
   VORMEN,
