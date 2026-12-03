@@ -2,6 +2,12 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.31.3
+
+### Verbeterd
+
+- In figuren met een gekleurd deel, zoals bij Welk deel is gekleurd?, is het gekleurde deel nu goed te zien, ook in de donkere modus en voor wie kleurenblind is. Het is een vlak in volle kleur met schuine streepjes, dus je ziet het ook zonder kleur, en de lijnen tussen gekleurde delen blijven zichtbaar.
+
 ## 1.31.2
 
 ### Verbeterd

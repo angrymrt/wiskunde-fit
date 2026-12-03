@@ -3,6 +3,7 @@
 // beschrijving voor een schermlezer alles noemt wat er staat, zonder het antwoord voor te zeggen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { breukFig, getallenlijn } from '../src/js/getalfiguren.js';
 
 const label = (svg) => svg.match(/aria-label="([^"]*)"/)[1];
@@ -211,4 +212,98 @@ test('de beschrijving van een getallenlijn noemt punten en pijlen, of alleen de 
   );
   assert.throws(() => getallenlijn({ xr: [-5, 5], pts: [{ x: 6, label: 'Z' }] }));
   assert.throws(() => getallenlijn({ xr: [0, 1], step: 0.3 }));
+});
+
+// Een gekleurd deel en een deel zonder kleur moeten ook voor wie kleurenblind is goed te onderscheiden zijn, in licht
+// en in donker (#345). Daarom is het gekleurde deel volle kleur en de achtergrond het andere deel: het verschil in
+// helderheid moet minstens 3 op 1 zijn (WCAG voor een figuur).
+test('een gekleurd deel van een breukfiguur is in licht en donker goed te onderscheiden', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const luminance = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const lin = (c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  };
+  const contrast = (a, b) => {
+    const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+    return (x + 0.05) / (y + 0.05);
+  };
+  // De kleuren per modus: het blok :root voor licht, en de twee blokken voor donker.
+  const blokken = {
+    licht: css.match(/:root \{([^}]*)\}/)[1],
+    donker1: css.match(/:root:not\(\[data-theme='light'\]\) \{([^}]*)\}/)[1],
+    donker2: css.match(/:root\[data-theme='dark'\] \{([^}]*)\}/)[1],
+  };
+  for (const [modus, blok] of Object.entries(blokken)) {
+    const kleur = (naam) => blok.match(new RegExp(`${naam}: (#[0-9a-f]{6})`))[1];
+    assert.ok(contrast(kleur('--blue'), kleur('--sheet')) >= 3, modus);
+  }
+  // Het gekleurde deel is niet doorzichtig gemaakt, want dat haalt het contrast weer weg.
+  const regel = css.match(/\.fig \.bd\.aan \{([^}]*)\}/)[1];
+  assert.doesNotMatch(regel, /opacity/);
+});
+
+// Een gekleurd deel heeft ook een patroon van schuine streepjes, zodat het niet alleen aan de kleur te zien is (#345).
+// De streepjes zijn zelf afgesneden op het deel en gebruiken geen pattern of clipPath, want die werken niet in een
+// figuur in een ingeklapt stuk, zoals een uitwerking.
+test('elk gekleurd deel van een breukfiguur heeft arcering, binnen het deel en zonder pattern', () => {
+  const vormen = [
+    { kind: 'cirkel', n: 1, on: [0] },
+    { kind: 'cirkel', n: 2, on: [1] },
+    { kind: 'cirkel', n: 5, on: [0, 2, 3] },
+    { kind: 'vierkant', n: 4, on: [1] },
+    { kind: 'rechthoek', n: 6, on: [0, 1, 5], flat: true },
+    { kind: 'strook', n: 9, on: [2, 3, 4] },
+    { kind: 'rooster', rows: 3, cols: 5, on: [0, 1, 7, 14] },
+  ];
+  for (const o of vormen) {
+    const svg = breukFig(o),
+      hat = [...svg.matchAll(/<path class="hat" d="([^"]*)"\/>/g)];
+    // Eén arcering per gekleurd deel, en geen bij een deel zonder kleur.
+    assert.equal(hat.length, o.on.length, JSON.stringify(o));
+    assert.doesNotMatch(svg, /<pattern|clipPath|url\(/, JSON.stringify(o));
+    // Elk streepje ligt binnen de figuur en loopt schuin (stijgt evenveel als het loopt).
+    const [, W, H] = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+    for (const [, d] of hat) {
+      for (const [, x1, y1, x2, y2] of d.matchAll(/M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)/g)) {
+        for (const [x, y] of [
+          [x1, y1],
+          [x2, y2],
+        ]) {
+          assert.ok(+x >= 0 && +x <= +W && +y >= 0 && +y <= +H, `${o.kind}: ${x} ${y}`);
+        }
+        assert.ok(Math.abs(x2 - x1 - (y2 - y1)) < 0.25, `${o.kind}: niet schuin`);
+      }
+    }
+  }
+  // Zonder gekleurd deel is er geen arcering, en twee keer dezelfde figuur is dezelfde tekst.
+  assert.doesNotMatch(breukFig({ kind: 'cirkel', n: 4, on: [] }), /hat/);
+  assert.equal(breukFig(vormen[2]), breukFig(vormen[2]));
+});
+
+test('de arcering van een deel blijft binnen dat deel (rechthoek en taart)', () => {
+  // Een vierkant van 150 in 4 kolommen: deel 2 ligt van x = 3 + 37,5 tot 3 + 75.
+  const [, d] = breukFig({ kind: 'vierkant', n: 4, on: [1] }).match(/class="hat" d="([^"]*)"/);
+  for (const [, x1, , x2] of d.matchAll(/M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)/g))
+    assert.ok(+x1 >= 41.6 && +x1 <= 76.9 && +x2 >= 41.6 && +x2 <= 76.9, `${x1} ${x2}`);
+  // Een smalle strook: deel 4 van 12 ligt van x = 59 tot 77,7 en van y = 3 tot 43. De streepjes houden minstens
+  // 1 pixel afstand tot de rand, zodat ze de lijn om het deel niet onderbreken.
+  const [, s] = breukFig({ kind: 'strook', n: 12, on: [3] }).match(/class="hat" d="([^"]*)"/);
+  const punten = [...s.matchAll(/[ML]([\d.]+) ([\d.]+)/g)];
+  assert.ok(punten.length >= 4, 'een smal deel heeft toch streepjes');
+  for (const [, x, y] of punten)
+    assert.ok(+x >= 59.9 && +x <= 76.8 && +y >= 3.9 && +y <= 42.1, `${x} ${y}`);
+  // Een kwart taart, rechtsboven: elk streepje ligt rechts van het midden en boven het midden.
+  const r = 75,
+    c = r + 3;
+  const [, e] = breukFig({ kind: 'cirkel', n: 4, on: [0] }).match(/class="hat" d="([^"]*)"/);
+  for (const [, x1, y1, x2, y2] of e.matchAll(/M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)/g)) {
+    for (const [x, y] of [
+      [x1, y1],
+      [x2, y2],
+    ]) {
+      assert.ok(+x >= c - 0.2 && +y <= c + 0.2, `${x} ${y}`);
+      assert.ok(Math.hypot(x - c, y - c) <= r + 0.2, `buiten de cirkel: ${x} ${y}`);
+    }
+  }
 });

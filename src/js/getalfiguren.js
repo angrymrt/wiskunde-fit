@@ -33,6 +33,48 @@ const NAMES = {
   cirkel: 'een cirkel',
 };
 
+// De arcering van een gekleurd deel (#345): schuine streepjes in de kleur van de achtergrond, zodat een gekleurd deel
+// ook zonder kleur te zien is. De streepjes staan op vaste plekken in de figuur, dus ze lopen door over naast elkaar
+// gekleurde delen. Ze worden zelf afgesneden op het deel (een convexe veelhoek, als lijst punten) en gebruiken dus
+// geen pattern of clipPath: die verwijzen met een id naar een ander stuk van de pagina en worden niet getekend als
+// de figuur in een ingeklapt stuk staat, zoals een uitwerking.
+// De streepjes houden `rand` pixels afstand tot de rand van het deel, zodat ze de lijn om het deel niet onderbreken.
+function arcering(veelhoek, gap = 7, rand = 1.2) {
+  const xs = veelhoek.map((q) => q[0]),
+    ys = veelhoek.map((q) => q[1]),
+    n = veelhoek.length;
+  // Welke kant op "binnen" ligt, uit de richting waarin de punten staan (de formule van Gauss).
+  const richting = Math.sign(
+    veelhoek.reduce((som, [ax, ay], i) => {
+      const [bx, by] = veelhoek[(i + 1) % n];
+      return som + ax * by - bx * ay;
+    }, 0),
+  );
+  let d = '';
+  // Streepjes langs de lijn x − y = c, als punten (c + t, t). Elke zijde van het deel geeft een grens voor t.
+  for (
+    let c = Math.ceil((Math.min(...xs) - Math.max(...ys)) / gap) * gap;
+    c <= Math.max(...xs) - Math.min(...ys);
+    c += gap
+  ) {
+    let t0 = -Infinity,
+      t1 = Infinity;
+    for (let i = 0; i < n && t0 < t1; i++) {
+      const [ax, ay] = veelhoek[i],
+        [bx, by] = veelhoek[(i + 1) % n],
+        [ex, ey] = [bx - ax, by - ay],
+        // Binnen de zijde als richting × (punt − A) minstens rand × lengte is: m × t + k ≥ 0.
+        m = richting * (ex - ey),
+        k = richting * (-ex * ay - ey * (c - ax)) - rand * Math.hypot(ex, ey);
+      if (Math.abs(m) < 1e-9) {
+        if (k < 0) t1 = -Infinity;
+      } else if (m > 0) t0 = Math.max(t0, -k / m);
+      else t1 = Math.min(t1, -k / m);
+    }
+    if (t1 - t0 >= 1) d += `M${f1(c + t0)} ${f1(t0)}L${f1(c + t1)} ${f1(t1)}`;
+  }
+  return d ? `<path class="hat" d="${d}"/>` : '';
+}
 // Een breukfiguur: een vorm in gelijke delen, waarvan de delen in on gekleurd zijn. Opties:
 //  - kind: 'vierkant' of 'rechthoek' in n stroken (naast elkaar, of met flat onder elkaar),
 //    'strook' (een lange smalle balk in n stukken), 'cirkel' in n gelijke taartpunten, of
@@ -89,6 +131,15 @@ function breukFig({
         n === 1
           ? `<circle class="${part(k)}" cx="${c}" cy="${c}" r="${r}"/>`
           : `<path class="${part(k)}" d="M${c} ${c}L${P(a0)}A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${P(a1)}Z"/>`;
+      if (lit.has(k)) {
+        // Het deel als veelhoek: het middelpunt en punten langs de boog, om de zes graden.
+        const stappen = Math.ceil((a1 - a0) / (Math.PI / 30)),
+          rand = Array.from({ length: stappen + 1 }, (_, i) => {
+            const a = a0 + ((a1 - a0) * i) / stappen;
+            return [c + r * Math.sin(a), c - r * Math.cos(a)];
+          });
+        o += arcering(n === 1 ? rand.slice(0, -1) : [[c, c], ...rand]);
+      }
     }
     o += `<circle class="s" cx="${c}" cy="${c}" r="${r}"/>`;
   } else {
@@ -113,6 +164,16 @@ function breukFig({
       const i = k % nx,
         j = Math.floor(k / nx);
       o += `<rect class="${part(k)}" x="${f1(p + (i * bw) / nx)}" y="${f1(p + (j * bh) / ny)}" width="${f1(bw / nx)}" height="${f1(bh / ny)}"/>`;
+      if (lit.has(k)) {
+        const [x0, y0] = [p + (i * bw) / nx, p + (j * bh) / ny],
+          [x1, y1] = [x0 + bw / nx, y0 + bh / ny];
+        o += arcering([
+          [x0, y0],
+          [x1, y0],
+          [x1, y1],
+          [x0, y1],
+        ]);
+      }
     }
     o += `<rect class="s" x="${p}" y="${p}" width="${f1(bw)}" height="${f1(bh)}"/>`;
   }
