@@ -58,6 +58,8 @@
   --teal-soft: #d9f1f2;
   --berry: #a3245f;
   --berry-soft: #fae3ee;
+  --indigo: #4a4fb5;
+  --indigo-soft: #e3e4f7;
   --pink: #cf1f68;
   --green: #4e8a12;
   --mark: #ffe75e;
@@ -96,6 +98,8 @@
     --teal-soft: #103a3d;
     --berry: #f59ac3;
     --berry-soft: #43172c;
+    --indigo: #a9acf0;
+    --indigo-soft: #20224a;
     --pink: #ff7fb0;
     --green: #a6d96a;
     --mark: #5c4f10;
@@ -130,6 +134,8 @@
   --teal-soft: #103a3d;
   --berry: #f59ac3;
   --berry-soft: #43172c;
+  --indigo: #a9acf0;
+  --indigo-soft: #20224a;
   --pink: #ff7fb0;
   --green: #a6d96a;
   --mark: #5c4f10;
@@ -942,6 +948,10 @@ sub {
 .color-teal {
   --accent: var(--teal);
   --accent-soft: var(--teal-soft);
+}
+.color-indigo {
+  --accent: var(--indigo);
+  --accent-soft: var(--indigo-soft);
 }
 .color-berry {
   --accent: var(--berry);

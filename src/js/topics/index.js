@@ -65,9 +65,9 @@ const DOMAINS = [
     slug: 'getallen-en-rekenen',
     name: 'Getallen en rekenen',
     intro:
-      'Bij getallen en rekenen reken je met getallen uit het dagelijks leven, zoals prijzen en aantallen. Je begint met de rekenvolgorde: wat reken je eerst uit? En je leert werken met breuken en met negatieve getallen: optellen, aftrekken, vermenigvuldigen en delen, ook met negatieve breuken. Daarna reken je met procenten: hoeveel procent iets is, met hoeveel procent het is veranderd, en wat er na een of meer veranderingen van over is. Ook reken je terug naar het oude getal of het totaal, en reken je met miljoenen en miljarden.',
+      'Bij getallen en rekenen reken je met getallen uit het dagelijks leven, zoals prijzen en aantallen. Je begint met de rekenvolgorde: wat reken je eerst uit? En je leert werken met breuken en met negatieve getallen: optellen, aftrekken, vermenigvuldigen en delen, ook met negatieve breuken. Daarna werk je met decimale getallen: de waarde van een cijfer, vergelijken, de komma verschuiven en afronden. Je rekent met de Rekenhulp, schat een uitkomst en rekent met miljoenen en miljarden in situaties uit het dagelijks leven.',
     description:
-      'Rekenen oefenen: rekenvolgorde, breuken, negatieve getallen, procentuele verandering, procent op procent en terugrekenen. Gratis met uitleg.',
+      'Rekenen oefenen: rekenvolgorde, breuken, negatieve getallen, decimale getallen, afronden en schatten. Gratis met uitleg, hints en uitwerkingen.',
     color: 'teal',
     topics: [
       rekenvolgorde,
@@ -80,9 +80,17 @@ const DOMAINS = [
       afronden,
       rekenhulpEnSchatten,
       rekenenInSituaties,
-      procenten,
-      terugrekenen,
     ],
+  },
+  {
+    slug: 'verhoudingen-en-procenten',
+    name: 'Verhoudingen en procenten',
+    intro:
+      'Bij verhoudingen en procenten vergelijk je hoeveelheden met elkaar. Je rekent met procenten: hoeveel procent iets is, met hoeveel procent het is veranderd en wat er na een of meer veranderingen van over is. Ook reken je terug naar het oude getal of het totaal.',
+    description:
+      'Procenten en verhoudingen oefenen: procentuele verandering, procent op procent en terugrekenen. Gratis met uitleg, hints en uitwerkingen.',
+    color: 'indigo',
+    topics: [procenten, terugrekenen],
   },
   {
     slug: 'rekenen-met-letters',
