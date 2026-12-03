@@ -219,6 +219,12 @@ export const WOORDEN = {
       'Een verband waarbij y altijd hetzelfde aantal keer zo groot is als x. Verdubbelt x, dan verdubbelt y ook. De grafiek is een rechte lijn door de oorsprong.',
     onderwerp: 'lineaire-formule-opstellen',
   },
+  'omgekeerd-evenredig': {
+    naam: 'omgekeerd evenredig',
+    uitleg:
+      'Twee hoeveelheden waarbij twee keer zoveel van het ene de helft van het andere geeft. Het product van de twee is steeds hetzelfde, zoals bij het aantal schilders en de tijd die het werk duurt.',
+    onderwerp: 'evenredig-en-omgekeerd-evenredig',
+  },
   evenwijdig: {
     naam: 'evenwijdig',
     uitleg: 'Lijnen die even steil lopen en elkaar daarom nooit snijden. Je schrijft k // l.',

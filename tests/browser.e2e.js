@@ -3984,8 +3984,9 @@ const LIMITS = {
   // Alleen Zo maken we de vragen: alle 184 vraagsoorten en drie roosters staan erin (10,1 kB, dus de grens ging van 10 naar 10,5).
   // Rekenen met breuken (#244) voegde er zes toe (nu 200 vraagsoorten): 10,6 kB, dus de grens ging van 10,5 naar 11.
   // De puzzels (#262) voegden er vijf toe (nu 220 vraagsoorten): 11,1 kB, dus de grens ging van 11 naar 11,5.
+  // Hoofdstuk 4 van havo/vwo 1 (#269) bracht het op 288 vraagsoorten: 12,9 kB, dus de grens ging van 12,5 naar 13.
   lijst: {
-    sent: 12.5,
+    sent: 13,
     why: 'de pagina met alle vraagsoorten; groeit met elke vraagsoort (H5 havo 3, #101)',
   },
   shell: { sent: 2.5, why: 'een schil of de 404-pagina' },
@@ -4035,7 +4036,8 @@ const LIMITS = {
   // grens is 8 en 30.
   tellen: { sent: 8, own: 30, why: 'het bestand met de tellen voor Cijfers' },
   // Een scherm in een eigen bestand (scripts/later-schermen.js), dat pas laadt als het nodig is.
-  scherm: { sent: 7, own: 20, why: 'een scherm in een eigen bestand' },
+  // Het scherm Zo maken we de vragen groeit met elke vraagsoort. Hoofdstuk 4 van havo/vwo 1 (#269) bracht het op 20,9 kB: de grens ging van 20 naar 22 kB.
+  scherm: { sent: 7, own: 22, why: 'een scherm in een eigen bestand' },
   topic: { sent: 14, own: 40, why: 'de code van een onderwerp' },
   // De figuren voor ruimtefiguren (src/js/ruimtefiguren.js en ruimte.js, #232) worden door vier onderwerpen gedeeld en
   // staan daarom in een eigen gedeeld bestand: 16,2 kB verstuurd en 46,3 kB zelf. Dat bestand laadt alleen bij die
@@ -4051,7 +4053,8 @@ const LIMITS = {
   // De Rekenhulp (#18) voegde 0,7 kB toe aan de CSS, die voor het paneel bij elk bezoek wordt geladen. De grens ging van 8,5 naar 9,5.
   // Het volledig-schermmodus op een telefoon (#222) voegde 0,9 kB toe aan de CSS. De grens ging van 9,5 naar 10,5.
   // Het scherm direct na inleveren (#341) voegde 0,4 kB toe aan de CSS (10,9 kB). De grens ging van 10,5 naar 11.
-  css: { sent: 11, why: 'de CSS' },
+  // De tabel met pijlen van Evenredig en omgekeerd evenredig en de kleur van het domein Verhoudingen en procenten (#269) brachten de CSS boven 11 kB. De grens ging van 11 naar 11,5.
+  css: { sent: 11.5, why: 'de CSS' },
   font: { sent: 25, why: 'een lettertype' },
 };
 const kB = (n) => `${n.toFixed(1).replace('.', ',')} kB`;

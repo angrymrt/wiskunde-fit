@@ -599,6 +599,37 @@ sub {
 .vt tr:first-child td {
   border-bottom: 1.5px solid var(--blue);
 }
+/* Een verhoudingstabel met pijlen, zoals in havo/vwo 1: tussen twee kolommen boven en onder een
+   pijl met × of :. Elke kolom is twee halve kolommen breed, zodat een pijl van het midden van de
+   ene kolom naar het midden van de volgende loopt. */
+.vtp {
+  border-collapse: collapse;
+  margin: 4px 0;
+  font-variant-numeric: tabular-nums;
+}
+.vtp th,
+.vtp td {
+  padding: 3px 10px;
+  text-align: center;
+}
+.vtp th {
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+  border-right: 1.5px solid var(--blue);
+}
+.vtp .k + .k {
+  border-left: 1.5px solid var(--blue);
+}
+.vtp tr:not(.p) + tr:not(.p) > * {
+  border-top: 1.5px solid var(--blue);
+}
+.vtp .p td {
+  padding: 0 2px;
+}
+.vtp .pijl {
+  margin: 0 0 0.35em;
+}
 .dt {
   margin: 2px 0;
   font-variant-numeric: tabular-nums;

@@ -1164,6 +1164,56 @@
     "277": {
       "aantal": 15133,
       "exact": true
+    },
+    "278": {
+      "aantal": 708875,
+      "ondergrens": true,
+      "exact": false
+    },
+    "279": {
+      "aantal": 37220,
+      "exact": true
+    },
+    "280": {
+      "aantal": 701021,
+      "ondergrens": true,
+      "exact": false
+    },
+    "281": {
+      "aantal": 160889611,
+      "ondergrens": true,
+      "exact": false
+    },
+    "282": {
+      "aantal": 220586560,
+      "ondergrens": true,
+      "exact": false
+    },
+    "283": {
+      "aantal": 14088,
+      "exact": true
+    },
+    "284": {
+      "aantal": 206216,
+      "exact": true
+    },
+    "285": {
+      "aantal": 10464,
+      "exact": true
+    },
+    "286": {
+      "aantal": 2766,
+      "ondergrens": true,
+      "exact": false
+    },
+    "287": {
+      "aantal": 14279,
+      "ondergrens": true,
+      "exact": false
+    },
+    "288": {
+      "aantal": 252,
+      "exact": true
     }
   }
 }

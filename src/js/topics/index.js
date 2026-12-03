@@ -54,6 +54,8 @@ import rekenhulpEnSchatten from './rekenhulp-en-schatten.js';
 import rekenenInSituaties from './rekenen-in-situaties.js';
 import procenten from './procentuele-verandering.js';
 import terugrekenen from './rekenen-met-procenten.js';
+import percentagesBerekenen from './percentages-berekenen.js';
+import evenredig from './evenredig-en-omgekeerd-evenredig.js';
 import tabellen from './tabellen-en-diagrammen.js';
 import misleidend from './misleidende-statistiek.js';
 import interpoleren from './interpoleren-en-extrapoleren.js';
@@ -86,11 +88,11 @@ const DOMAINS = [
     slug: 'verhoudingen-en-procenten',
     name: 'Verhoudingen en procenten',
     intro:
-      'Bij verhoudingen en procenten vergelijk je hoeveelheden met elkaar. Je rekent met procenten: hoeveel procent iets is, met hoeveel procent het is veranderd en wat er na een of meer veranderingen van over is. Ook reken je terug naar het oude getal of het totaal.',
+      'Bij verhoudingen en procenten vergelijk je hoeveelheden met elkaar. Je rekent met procenten: hoeveel procent iets is, met hoeveel procent het is veranderd en wat er na een of meer veranderingen van over is. Ook reken je terug naar het oude getal of het totaal, bereken je hoeveel procent iets is en werk je met verhoudingen: evenredig en omgekeerd evenredig.',
     description:
-      'Procenten en verhoudingen oefenen: procentuele verandering, procent op procent en terugrekenen. Gratis met uitleg, hints en uitwerkingen.',
+      'Procenten en verhoudingen oefenen: procentuele verandering, percentages berekenen, evenredig en omgekeerd evenredig. Gratis met uitleg, hints en uitwerkingen.',
     color: 'indigo',
-    topics: [procenten, terugrekenen],
+    topics: [procenten, terugrekenen, percentagesBerekenen, evenredig],
   },
   {
     slug: 'rekenen-met-letters',
@@ -216,6 +218,8 @@ const PREREQUISITES = new Map([
   [rekenhulpEnSchatten, [afronden]],
   [rekenenInSituaties, [afronden]],
   [terugrekenen, [procenten]],
+  [percentagesBerekenen, [procenten, afronden]],
+  [evenredig, [rekenenInSituaties]],
   [tabellen, [procenten, terugrekenen]],
   [misleidend, [procenten, tabellen]],
   [interpoleren, [tabellen, opstellen]],
