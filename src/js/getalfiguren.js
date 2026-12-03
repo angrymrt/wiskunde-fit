@@ -33,27 +33,6 @@ const NAMES = {
   cirkel: 'een cirkel',
 };
 
-// Een breukfiguur: een vorm in gelijke delen, waarvan de delen in on gekleurd zijn. Opties:
-//  - kind: 'vierkant' of 'rechthoek' in n stroken (naast elkaar, of met flat onder elkaar),
-//    'strook' (een lange smalle balk in n stukken), 'cirkel' in n gelijke taartpunten, of
-//    'rooster' met rows rijen en cols kolommen van gelijke hokjes.
-//  - on: de gekleurde delen, als lijst van nummers vanaf 0, of als getal k voor de eerste k delen.
-//    Bij een rooster telt een deel per rij: rij r, kolom c is nummer r * cols + c. Een cirkel telt
-//    met de klok mee vanaf boven. De gekleurde delen hoeven niet naast elkaar te liggen.
-//  - w: de breedte in pixels (bij een cirkel de middellijn, bij een rooster de breedte van een hokje).
-//  - count: true noemt in de beschrijving alleen hoeveel delen gekleurd zijn, zie hieronder.
-//  - desc: een eigen beschrijving voor een schermlezer.
-//
-// De beschrijving voor een schermlezer. De figuur laat zien in hoeveel gelijke delen de vorm is
-// verdeeld en welke delen gekleurd zijn. Dat moet een blinde leerling ook weten, anders kan die
-// de vraag niet maken. Maar bij "welk deel is gekleurd?" is "8 stukken, waarvan 3 gekleurd" al
-// bijna het antwoord: het tellen is dan voorgekauwd (vergelijk #168). Daarom noemt de beschrijving
-// standaard welke delen gekleurd zijn, met hun plek ("met de klok mee vanaf boven zijn de stukken
-// 1, 2 en 5 gekleurd"), en niet hoeveel. Zo krijgt de leerling dezelfde gegevens als wie de figuur
-// ziet, en telt hij zelf, net als een ziende leerling. Bij een rooster noemt de beschrijving het
-// aantal rijen en het aantal hokjes per rij, maar niet het totaal: dat reken je zelf uit. De breuk
-// zelf staat er nooit in. Is de figuur geen vraag maar een voorbeeld, gebruik dan count: true voor
-// een kortere beschrijving.
 // De arcering van een gekleurd deel (#345): schuine streepjes in de kleur van de achtergrond, zodat een gekleurd deel
 // ook zonder kleur te zien is. De streepjes staan op vaste plekken in de figuur, dus ze lopen door over naast elkaar
 // gekleurde delen. Ze worden zelf afgesneden op het deel (een convexe veelhoek, als lijst punten) en gebruiken dus
@@ -96,6 +75,27 @@ function arcering(veelhoek, gap = 7, rand = 1.2) {
   }
   return d ? `<path class="hat" d="${d}"/>` : '';
 }
+// Een breukfiguur: een vorm in gelijke delen, waarvan de delen in on gekleurd zijn. Opties:
+//  - kind: 'vierkant' of 'rechthoek' in n stroken (naast elkaar, of met flat onder elkaar),
+//    'strook' (een lange smalle balk in n stukken), 'cirkel' in n gelijke taartpunten, of
+//    'rooster' met rows rijen en cols kolommen van gelijke hokjes.
+//  - on: de gekleurde delen, als lijst van nummers vanaf 0, of als getal k voor de eerste k delen.
+//    Bij een rooster telt een deel per rij: rij r, kolom c is nummer r * cols + c. Een cirkel telt
+//    met de klok mee vanaf boven. De gekleurde delen hoeven niet naast elkaar te liggen.
+//  - w: de breedte in pixels (bij een cirkel de middellijn, bij een rooster de breedte van een hokje).
+//  - count: true noemt in de beschrijving alleen hoeveel delen gekleurd zijn, zie hieronder.
+//  - desc: een eigen beschrijving voor een schermlezer.
+//
+// De beschrijving voor een schermlezer. De figuur laat zien in hoeveel gelijke delen de vorm is
+// verdeeld en welke delen gekleurd zijn. Dat moet een blinde leerling ook weten, anders kan die
+// de vraag niet maken. Maar bij "welk deel is gekleurd?" is "8 stukken, waarvan 3 gekleurd" al
+// bijna het antwoord: het tellen is dan voorgekauwd (vergelijk #168). Daarom noemt de beschrijving
+// standaard welke delen gekleurd zijn, met hun plek ("met de klok mee vanaf boven zijn de stukken
+// 1, 2 en 5 gekleurd"), en niet hoeveel. Zo krijgt de leerling dezelfde gegevens als wie de figuur
+// ziet, en telt hij zelf, net als een ziende leerling. Bij een rooster noemt de beschrijving het
+// aantal rijen en het aantal hokjes per rij, maar niet het totaal: dat reken je zelf uit. De breuk
+// zelf staat er nooit in. Is de figuur geen vraag maar een voorbeeld, gebruik dan count: true voor
+// een kortere beschrijving.
 function breukFig({
   kind = 'cirkel',
   n,

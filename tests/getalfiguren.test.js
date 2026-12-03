@@ -285,7 +285,14 @@ test('de arcering van een deel blijft binnen dat deel (rechthoek en taart)', () 
   // Een vierkant van 150 in 4 kolommen: deel 2 ligt van x = 3 + 37,5 tot 3 + 75.
   const [, d] = breukFig({ kind: 'vierkant', n: 4, on: [1] }).match(/class="hat" d="([^"]*)"/);
   for (const [, x1, , x2] of d.matchAll(/M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)/g))
-    assert.ok(+x1 >= 40.4 && +x1 <= 78.1 && +x2 >= 40.4 && +x2 <= 78.1, `${x1} ${x2}`);
+    assert.ok(+x1 >= 41.6 && +x1 <= 76.9 && +x2 >= 41.6 && +x2 <= 76.9, `${x1} ${x2}`);
+  // Een smalle strook: deel 4 van 12 ligt van x = 59 tot 77,7 en van y = 3 tot 43. De streepjes houden minstens
+  // 1 pixel afstand tot de rand, zodat ze de lijn om het deel niet onderbreken.
+  const [, s] = breukFig({ kind: 'strook', n: 12, on: [3] }).match(/class="hat" d="([^"]*)"/);
+  const punten = [...s.matchAll(/[ML]([\d.]+) ([\d.]+)/g)];
+  assert.ok(punten.length >= 4, 'een smal deel heeft toch streepjes');
+  for (const [, x, y] of punten)
+    assert.ok(+x >= 59.9 && +x <= 76.8 && +y >= 3.9 && +y <= 42.1, `${x} ${y}`);
   // Een kwart taart, rechtsboven: elk streepje ligt rechts van het midden en boven het midden.
   const r = 75,
     c = r + 3;
