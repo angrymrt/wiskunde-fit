@@ -1,5 +1,5 @@
 // Getal & Ruimte, 13e editie, havo/vwo 1. De koppelingen komen uit de titels en de generatoren.
-// Hoofdstuk 1 en 2 zijn gemaakt met de foto's van het boek erbij, hoofdstuk 3 met een samenvatting van de werkwijze (#283).
+// Hoofdstuk 1 en 2 zijn gemaakt met de foto's van het boek erbij, hoofdstuk 3 en 4 met een samenvatting van de werkwijze (#283, #269).
 // Een paragraaf die niet helemaal is gedekt of nog niet met het boek is vergeleken, staat op deels.
 export default {
   id: 'gr13-hv1',
@@ -8,7 +8,7 @@ export default {
   edition: 13,
   level: 'havo/vwo',
   year: 1,
-  note: 'Hoofdstuk 1, 2 en 3 zijn gemaakt met dit boek erbij. De andere vragen zijn gemaakt voor havo 3 en nog niet (helemaal) met dit boek vergeleken.',
+  note: 'Hoofdstuk 1 tot en met 4 zijn gemaakt met dit boek erbij. De andere vragen zijn gemaakt voor havo 3 en nog niet (helemaal) met dit boek vergeleken.',
   // De leerboeken komen uit de webshop van Noordhoff, de FLEX-boeken uit de bestandsnamen bij Noordhoff.
   books: [
     {
@@ -151,11 +151,35 @@ export default {
       part: 'deel 1',
       description: 'Getallen en procenten in het dagelijks leven',
       paragraphs: [
-        ['4.1', 'Getallen met een komma'],
-        ['4.2', 'Werken met de rekenmachine'],
-        ['4.3', 'Rekenen bij situaties uit het dagelijks leven'],
-        ['4.4', 'Kennismaken met procenten', [105], 'deels'],
-        ['4.5', 'Grootheden die samen veranderen'],
+        ['4.1', 'Getallen met een komma', [260, 261, 262, 263, 264, 265, 266, 267, 268]],
+        [
+          '4.2',
+          'Werken met de rekenmachine',
+          [269, 270, 271, 272, 273],
+          'deels',
+          'Een rij toetsen intikken op een rekenmachine en een fout verbeteren met de pijltjestoetsen kun je hier niet oefenen. Daarvoor is de Rekenhulp van de site.',
+        ],
+        [
+          '4.3',
+          'Rekenen bij situaties uit het dagelijks leven',
+          [274, 275, 276, 277],
+          'deels',
+          'Open vragen, zoals waarom een uitkomst niet klopt, en opgaven met een lang krantenartikel kun je hier niet oefenen. Je oefent dezelfde rekenstappen met korte verhalen.',
+        ],
+        [
+          '4.4',
+          'Kennismaken met procenten',
+          [105, 278, 279, 280, 281, 282],
+          'deels',
+          'Opgaven met een lang krantenartikel kun je hier niet oefenen. Je oefent dezelfde rekenstappen met korte verhalen.',
+        ],
+        [
+          '4.5',
+          'Grootheden die samen veranderen',
+          [283, 284, 285, 286, 287, 288],
+          'deels',
+          'Een grafiek bij een tabel tekenen kun je hier niet oefenen, en een verhaal waarin twee grootheden tegelijk veranderen komt niet voor.',
+        ],
       ],
     },
     {
