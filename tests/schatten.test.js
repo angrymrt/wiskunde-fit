@@ -45,7 +45,7 @@ test('de grenzen in de uitwerking liggen binnen de marge', () => {
 });
 
 test('bij Een uitkomst schatten is de schatting met ronde getallen goed', () => {
-  const skill = TOPICS.find((t) => t.slug === 'rekenmachine-en-schatten').skills.find(
+  const skill = TOPICS.find((t) => t.slug === 'rekenhulp-en-schatten').skills.find(
     (k) => k.id === 272,
   );
   for (let i = 0; i < 300; i++) {

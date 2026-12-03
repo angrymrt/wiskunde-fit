@@ -14,6 +14,7 @@ import { drawnResult } from '../figures.js';
 import { ICONEN } from '../iconen.js';
 import { shuffle, rd, d, ap } from '../math.js';
 import { DOMAINS, TOPICS, makeQuestion } from '../topics/index.js';
+import { group } from '../topics/shared.js';
 // De intro's en de namen van de vraagsoorten (#206).
 import '../topics/teksten.js';
 import { rec } from '../progress.js';
@@ -167,7 +168,9 @@ const stappenOpEenRij = (v) =>
 // Bij een schatting (#269) is elk getal in de marge goed: de uitslag noemt de grenzen en de uitkomst zelf.
 function schatting(f) {
   const [lo, hi] = schatGrenzen(f.a, f.marge);
-  return T(`${d(lo)} tot en met ${d(hi)}${f.post ? ' ' + f.post : ''} (uitkomst ${ap(f.a, 2)})`);
+  return T(
+    `${group(d(lo))} tot en met ${group(d(hi))}${f.post ? ' ' + f.post : ''} (uitkomst ${ap(f.a, 2)})`,
+  );
 }
 const rightField = (f) =>
   f.marge != null

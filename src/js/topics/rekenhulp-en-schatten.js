@@ -1,7 +1,7 @@
-// Onderwerp: Rekenmachine en schatten. Vraaggeneratoren staan bovenaan, de uitleg en de lijst met vraagsoorten onderaan.
+// Onderwerp: Rekenhulp en schatten. Vraaggeneratoren staan bovenaan, de uitleg en de lijst met vraagsoorten onderaan.
 // Een berekening met kommagetallen, negatieve getallen, haakjes en een deelstreep uitrekenen met de Rekenhulp, een
 // uitkomst afronden, en schatten. Zoals in de methode: × en :, getallen met een komma, ≈ bij een afgeronde uitkomst,
-// en een negatief getal zonder haakjes, ook na een rekenteken. We bouwen geen rij toetsen van een rekenmachine na: de
+// en een negatief getal zonder haakjes, ook na een rekenteken. We bouwen geen rij toetsen van de Rekenhulp na: de
 // vragen wijzen naar de Rekenhulp (#269).
 import { ri, pick, coin, near, rd, isNice, d, until } from '../math.js';
 import { F, RF, SF, MC, group, needRound, miss, trap, tekst } from './shared.js';
@@ -15,12 +15,12 @@ const g = (x) => group(d(x));
 const mt = (s) => String(s).replace(/-/g, '−');
 // Een afgerond getal met precies n decimalen, ook als de laatste een 0 is: 2,10.
 const vast = (x, n) => rd(x, n).toFixed(n).replace('.', ',');
-// Een lange uitkomst zoals de Rekenhulp hem geeft, ingekort tot vier decimalen met drie puntjes: 24,7568…
+// Een lange uitkomst zoals de Rekenhulp hem geeft, ingekort tot vier decimalen met drie puntjes: 24,7568...
 // Een uitkomst met hoogstens vier decimalen staat er helemaal.
 function lang(x) {
   if (isNice(x, 4)) return d(x);
   const s = x.toFixed(8);
-  return `${s.slice(0, s.indexOf('.') + 5).replace('.', ',')}…`;
+  return `${s.slice(0, s.indexOf('.') + 5).replace('.', ',')}...`;
 }
 // De k-de decimaal van x, uit dezelfde tekst als lang, zodat de uitwerking klopt met wat er staat.
 const decimaal = (x, k) => {
@@ -463,7 +463,7 @@ function s272schatten() {
 
 // --- 273 Welke uitkomst kan niet kloppen? ---
 
-// Een berekening met een uitkomst zoals op de rekenmachine. Bij klein is één getal kleiner dan 1: bij keer
+// Een berekening met een uitkomst zoals op de Rekenhulp. Bij klein is één getal kleiner dan 1: bij keer
 // wordt de uitkomst dan kleiner, en bij delen groter. Bij delen kies je eerst de uitkomst, zodat de deling
 // precies opgaat.
 function berekening(soort, klein) {
@@ -534,7 +534,7 @@ function s273kanNiet() {
     ],
     ...rest.map((c, i) => [
       opts[i + 1],
-      `Bij ${g(c.a)} ${c.op === '*' ? '×' : ':'} ${g(c.b)} schat je ${schatting(c)}. De uitkomst ${g(c.uit)} ligt daar dichtbij, dus die kan kloppen.`,
+      `Bij ${g(c.a)} ${c.op === '*' ? '×' : ':'} ${g(c.b)} schat je ${schatting(c)}. De uitkomst ${g(c.uit)} is ongeveer zo groot als je schatting, dus die kan kloppen.`,
     ]),
   ]);
   const melding = new Map(
@@ -545,7 +545,7 @@ function s273kanNiet() {
   );
   return {
     q: T(
-      'Vier leerlingen maken een berekening met de rekenmachine. Welke uitkomst kan niet kloppen? Controleer het met een schatting.',
+      'Vier leerlingen maken een berekening met de Rekenhulp. Welke uitkomst kan niet kloppen? Controleer het met een schatting.',
     ),
     mc,
     hint: 'Maak bij elke berekening een schatting: rond elk getal af op één cijfer en reken in je hoofd. Ligt een uitkomst ver van je schatting, dan kan die niet kloppen.',
@@ -585,12 +585,12 @@ function s273kanNiet() {
 }
 
 export default {
-  slug: 'rekenmachine-en-schatten',
-  title: 'Rekenmachine en schatten',
+  slug: 'rekenhulp-en-schatten',
+  title: 'Rekenhulp en schatten',
   intro:
     'Een lange berekening met kommagetallen reken je uit met de Rekenhulp. Hier leer je haakjes, de twee soorten min en een deelstreep goed intikken, en een uitkomst afronden. Ook leer je schatten, zodat je ziet of een uitkomst kan kloppen.',
   description:
-    'Rekenmachine en schatten oefenen: haakjes, negatieve getallen, een deelstreep, afronden op twee decimalen en schatten. Gratis met uitleg en hints.',
+    'Rekenhulp en schatten oefenen: haakjes, negatieve getallen, een deelstreep, afronden op twee decimalen en schatten. Gratis met uitleg en hints.',
   videos: {},
   skills: [
     [269, 'Berekeningen met haakjes en negatieve getallen', s269haakjes],
@@ -605,7 +605,7 @@ export default {
       p: [
         'Een lange berekening met kommagetallen reken je uit met de Rekenhulp, onderaan het oefenscherm. Tik de berekening in zoals hij er staat. De Rekenhulp houdt zich aan de rekenvolgorde: eerst wat tussen haakjes staat, dan keer en delen, en dan plus en min.',
         'Er zijn twee soorten min. De aftrekmin staat tussen twee getallen: 7 - 3. De negatieve min hoort bij een negatief getal, zoals -3. In 7 - -3 staan ze allebei. Tik ze dan ook allebei in.',
-        'Een rekenmachine laat een punt zien in plaats van een komma. Schrijf je antwoord met een komma.',
+        'Op sommige apparaten staat een punt in plaats van een komma. Schrijf je antwoord met een komma.',
       ],
       ex: {
         q: T('Bereken -2,4 × (3,15 - -1,6).'),
@@ -634,20 +634,20 @@ export default {
         ],
       },
       watch:
-        'Tik je 9,45 : 2,6 + 1,9 in, dan deelt de Rekenhulp alleen door 2,6. Je krijgt dan 5,53… en dat is fout.',
+        'Tik je 9,45 : 2,6 + 1,9 in, dan deelt de Rekenhulp alleen door 2,6. Je krijgt dan 5,53... en dat is fout.',
     },
     {
       t: 'Afronden na een berekening',
       p: [
         'Komt er een lange uitkomst uit, dan rond je af zoals de vraag zegt. Tik de hele berekening in één keer in en rond pas aan het eind af.',
-        'Bij een afgeronde uitkomst schrijf je ≈. De drie puntjes in 24,7568… betekenen dat er nog meer decimalen volgen.',
+        'Bij een afgeronde uitkomst schrijf je ≈. De drie puntjes in 24,7568... betekenen dat er nog meer decimalen volgen.',
       ],
       ex: {
         q: T('Bereken 17,3 : 2,9 × 4,15. Rond af op twee decimalen.'),
         steps: [
-          '17,3 : 2,9 × 4,15 = 24,7568…',
+          '17,3 : 2,9 × 4,15 = 24,7568...',
           'Je kijkt naar de derde decimaal: dat is een 6. Je rondt dus naar boven af.',
-          '24,7568… ≈ 24,76',
+          '24,7568... ≈ 24,76',
         ],
       },
       watch:
@@ -658,7 +658,7 @@ export default {
       p: [
         'Met een schatting weet je ongeveer hoe groot een uitkomst is. Rond elk getal af op een rond getal met één cijfer, zoals 4,87 ≈ 5 of 612 ≈ 600, en reken dan in je hoofd.',
         'Bij een vraag die om een schatting vraagt, is elk getal goed dat hoogstens 10% van de uitkomst afwijkt.',
-        'Met een schatting controleer je ook een uitkomst van de rekenmachine. Ligt die ver van je schatting, dan is er iets fout gegaan, zoals een komma op de verkeerde plek.',
+        'Met een schatting controleer je ook een uitkomst van de Rekenhulp. Ligt die ver van je schatting, dan is er iets fout gegaan, zoals een komma op de verkeerde plek.',
       ],
       ex: {
         q: T('Schat de uitkomst van 38,6 × 5,12.'),
@@ -669,7 +669,7 @@ export default {
         ],
       },
       ex2: {
-        q: T('Iemand rekent 0,52 × 71 uit met de rekenmachine en krijgt 369,2. Kan dat kloppen?'),
+        q: T('Iemand rekent 0,52 × 71 uit met de Rekenhulp en krijgt 369,2. Kan dat kloppen?'),
         steps: [
           'Schat: 0,5 × 70 = 35.',
           '369,2 is ongeveer 10 keer zo groot. De uitkomst kan dus niet kloppen: de komma staat op de verkeerde plek.',
