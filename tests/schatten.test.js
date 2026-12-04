@@ -68,3 +68,29 @@ test('bij Een uitkomst schatten is de schatting met ronde getallen goed', () => 
     assert.ok(findTrap(q, [buiten]), q.q);
   }
 });
+
+// Zoals in het boek schatten we met getallen vanaf 1: geen 0,985 : 0,096 dat je als 1 : 0,1 moet schatten.
+test('de som bij schatten en bij "welke kan niet kloppen" heeft geen getal onder 1', () => {
+  const skill = (id) => TOPICS.flatMap((t) => t.skills).find((s) => s.id === id);
+  const getallen = (tekst) =>
+    [
+      ...String(tekst)
+        .replace(/<[^>]*>/g, '')
+        .matchAll(/\d[\d\s]*(?:,\d+)?/g),
+    ].map((m) => Number(m[0].replace(/\s/g, '').replace(',', '.')));
+  for (let seed = 1; seed <= 300; seed++) {
+    const q = makeQuestion(skill(272), seed);
+    // De som staat in de vraag en in de eerste regels van de uitwerking.
+    const som = [q.q, q.steps[0], q.steps[1]].flatMap(getallen);
+    assert.ok(
+      som.every((x) => x >= 1),
+      `272, seed ${seed}: ${q.q}`,
+    );
+    const r = makeQuestion(skill(273), seed);
+    const sommen = r.mc.opts.map((o) => String(o).split('=')[0]);
+    assert.ok(
+      sommen.flatMap(getallen).every((x) => x >= 1),
+      `273, seed ${seed}: ${sommen}`,
+    );
+  }
+});

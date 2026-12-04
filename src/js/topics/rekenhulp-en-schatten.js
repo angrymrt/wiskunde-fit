@@ -317,7 +317,7 @@ function s271afronden() {
 
 // De orde van grootte van een getal: 48,7 geeft 1, want 10 ≤ 48,7 < 100, en 0,392 geeft −1.
 const orde = (x) => Math.floor(Math.log10(Math.abs(x)) + 1e-9);
-// Afronden op één cijfer, de rest wordt nul: 48,7 ≈ 50, 612 ≈ 600 en 0,392 ≈ 0,4.
+// Afronden op één cijfer, de rest wordt nul: 48,7 ≈ 50, 612 ≈ 600 en 4,87 ≈ 5.
 const eenCijfer = (x) => rd(x, -orde(x));
 // Alleen het eerste cijfer houden, zonder af te ronden: van 48,7 maak je dan 40.
 const afkappen = (x) => rd(Math.floor(x / 10 ** orde(x) + 1e-9) * 10 ** orde(x), 9);
@@ -380,7 +380,7 @@ function s272schatten() {
     () => {
       if (deel) {
         // De ronde getallen delen makkelijk: B, de schatting E en A = B × E hebben elk één cijfer.
-        const B = verhaal ? ri(3, 9) : rond(-1, 1),
+        const B = verhaal ? ri(3, 9) : rond(0, 1),
           E = rond(verhaal ? 1 : 0, 2),
           A = rd(B * E, 9);
         if (!near(eenCijfer(A), A, 1e-9)) return null;
@@ -389,13 +389,14 @@ function s272schatten() {
         return { a, b, A, B, E, X: a / b };
       }
       const A = verhaal ? rd(ri(2, 9) * 10, 9) : rond(0, 2),
-        B = verhaal ? rond(verhaal.b, verhaal.b) : rond(-1, 1),
+        B = verhaal ? rond(verhaal.b, verhaal.b) : rond(0, 1),
         a = rondom(A, verhaal ? 2 : 3),
         b = rondom(B, verhaal ? 3 : pick([2, 3]));
       return { a, b, A, B, E: rd(A * B, 9), X: a * b };
     },
     (s) => {
-      if (!s || s.E < 1) return false;
+      // Zoals in het boek rekenen de getallen niet met een getal kleiner dan 1, en delen en vermenigvuldigen niet met 1.
+      if (!s || s.E < 1 || s.a < 1 || s.b < 1 || s.A < 1 || s.B < 2) return false;
       const marge = MARGE * s.X,
         [lo, hi] = schatGrenzen(s.X, marge);
       // De browsertest typt 999 als fout antwoord, dus dat ligt nooit binnen de marge.
@@ -417,7 +418,7 @@ function s272schatten() {
   return {
     q: T(`${vraag} Rond daarvoor elk getal af en reken in je hoofd.`),
     fields: [SF('Schatting:', X, marge, post)],
-    hint: 'Rond elk getal af op een rond getal met één cijfer, zoals 4,87 ≈ 5, 612 ≈ 600 of 0,392 ≈ 0,4. Reken daarmee uit in je hoofd, zonder Rekenhulp.',
+    hint: 'Rond elk getal af op een rond getal met één cijfer, zoals 4,87 ≈ 5, 48,7 ≈ 50 of 612 ≈ 600. Reken daarmee uit in je hoofd, zonder Rekenhulp.',
     steps: [
       near(b, B, 1e-9)
         ? `Rond af op één cijfer: ${g(a)} ≈ ${g(A)}.`
@@ -463,19 +464,17 @@ function s272schatten() {
 
 // --- 273 Welke uitkomst kan niet kloppen? ---
 
-// Een berekening met een uitkomst zoals op de Rekenhulp. Bij klein is één getal kleiner dan 1: bij keer
-// wordt de uitkomst dan kleiner, en bij delen groter. Bij delen kies je eerst de uitkomst, zodat de deling
-// precies opgaat.
-function berekening(soort, klein) {
+// Een berekening met een uitkomst zoals op de Rekenhulp, met getallen vanaf 1. Bij delen kies je eerst de
+// uitkomst, zodat de deling precies opgaat.
+function berekening(soort) {
   if (soort === 'keer') {
-    const A = klein ? rond(-1, -1) : rond(0, 2),
-      B = klein ? rond(1, 2) : rond(-1, 1),
+    const A = rond(0, 2),
+      B = rond(0, 1),
       a = rondom(A, pick([2, 3])),
-      b = rondom(B, 2),
-      [p, q] = klein && coin() ? [b, a] : [a, b];
-    return { op: '*', a: p, b: q, uit: rd(a * b, 9), E: rd(A * B, 9) };
+      b = rondom(B, 2);
+    return { op: '*', a, b, uit: rd(a * b, 9), E: rd(A * B, 9) };
   }
-  const B = klein ? rond(-1, -1) : rond(0, 1),
+  const B = rond(0, 1),
     b = rondom(B, 2),
     q = rondom(rond(0, 2), 2),
     a = rd(b * q, 9);
@@ -488,20 +487,14 @@ const schatting = (c) =>
 function s273kanNiet() {
   const { fout, k, rest } = until(
     () => ({
-      fout: berekening(pick(['keer', 'deel']), false),
+      fout: berekening(pick(['keer', 'deel'])),
       k: pick([-2, -1, 1, 2]),
-      rest: [
-        berekening(pick(['keer', 'deel']), true),
-        berekening('keer', false),
-        berekening('deel', false),
-      ],
+      rest: [berekening(pick(['keer', 'deel'])), berekening('keer'), berekening('deel')],
     }),
     ({ fout, k, rest }) => {
       const toon = rd(fout.uit * 10 ** k, 9),
         alle = [fout, ...rest],
-        r = toon / fout.E,
-        // Alleen bij de eerste van rest is een getal kleiner dan 1: daar gaat de valkuil kleiner-dan-1 over.
-        [klein, ...gewoon] = rest;
+        r = toon / fout.E;
       return (
         alle.every(
           (c) =>
@@ -511,8 +504,7 @@ function s273kanNiet() {
             c.uit / c.E >= 0.7 &&
             c.uit / c.E <= 1.4,
         ) &&
-        [fout, ...gewoon].every((c) => c.a >= 1 && c.b >= 1) &&
-        (klein.op === '*' ? Math.min(klein.a, klein.b) < 1 : klein.b < 1) &&
+        alle.every((c) => c.a >= 1 && c.b >= 2) &&
         isNice(toon, 6) &&
         toon >= 0.001 &&
         toon < 100000 &&
@@ -522,7 +514,6 @@ function s273kanNiet() {
     },
   );
   const toon = rd(fout.uit * 10 ** k, 9),
-    [klein] = rest,
     raw = [som(fout, toon), ...rest.map((c) => som(c, c.uit))],
     opts = raw.map((s) => T(s)),
     mc = MC(opts, 0);
@@ -554,14 +545,6 @@ function s273kanNiet() {
       'De komma staat bij die uitkomst op de verkeerde plek.',
     ],
     traps: [
-      {
-        id: 'kleiner-dan-1',
-        f: (v) => v[0] === opts[1],
-        m:
-          klein.op === '*'
-            ? `Deze uitkomst kan wel kloppen. Keer een getal kleiner dan 1 maakt een getal kleiner. Schat: ${mt(schatting(klein))}.`
-            : `Deze uitkomst kan wel kloppen. Delen door een getal kleiner dan 1 maakt een getal groter. Schat: ${mt(schatting(klein))}.`,
-      },
       {
         // De melding noemt de schatting bij de gekozen uitkomst (zie findTrap in answers.js).
         id: 'kan-wel-kloppen',
