@@ -658,11 +658,11 @@ export default {
         ],
       },
       ex2: {
-        q: T('Iemand rekent 0,52 × 71 uit met de Rekenhulp en krijgt 369,2. Kan dat kloppen?'),
+        q: T('Iemand rekent 5,2 × 71 uit met de Rekenhulp en krijgt 36,92. Kan dat kloppen?'),
         steps: [
-          'Schat: 0,5 × 70 = 35.',
-          '369,2 is ongeveer 10 keer zo groot. De uitkomst kan dus niet kloppen: de komma staat op de verkeerde plek.',
-          '0,52 × 71 = 36,92',
+          'Schat: 5 × 70 = 350.',
+          '36,92 is ongeveer 10 keer zo klein. De uitkomst kan dus niet kloppen: de komma staat op de verkeerde plek.',
+          '5,2 × 71 = 369,2',
         ],
       },
       watch:
