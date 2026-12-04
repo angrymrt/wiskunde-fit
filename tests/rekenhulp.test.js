@@ -90,3 +90,19 @@ test('dezelfde seed geeft dezelfde HTML voor de knop', () => {
       assert.deepEqual(a, rekenhulpHTML(k, makeQuestion(k, 'seed1')), k.name);
     }
 });
+
+// Hoofdstuk 4 van havo/vwo 1 (#269): in 4.1 is er nog geen rekenmachine, en schatten doe je zonder.
+test('decimale getallen, afronden en schatten krijgen geen Rekenhulp', () => {
+  const zonder = new Set([260, 261, 262, 263, 264, 265, 266, 267, 268, 272, 273]);
+  const met = new Set([
+    269, 270, 271, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288,
+  ]);
+  for (const id of [...zonder, ...met]) {
+    const skill = TOPICS.flatMap((t) => t.skills).find((s) => s.id === id);
+    assert.ok(skill, `vraagsoort ${id} bestaat`);
+    for (let i = 0; i < 3; i++) {
+      const q = makeQuestion(skill, `rek${i}`);
+      assert.equal(rekNiveau(skill, q), zonder.has(id) ? false : 'uitgebreid', `vraagsoort ${id}`);
+    }
+  }
+});

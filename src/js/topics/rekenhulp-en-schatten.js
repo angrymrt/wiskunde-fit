@@ -584,6 +584,12 @@ function s273kanNiet() {
   };
 }
 
+// Schatten doe je zonder rekenmachine: de schatting controleert juist wat de rekenmachine geeft (#269).
+const zonderRekenhulp = (gen) =>
+  Object.defineProperty((...args) => ({ ...gen(...args), rek: false }), 'name', {
+    value: gen.name,
+  });
+
 export default {
   slug: 'rekenhulp-en-schatten',
   title: 'Rekenhulp en schatten',
@@ -596,8 +602,8 @@ export default {
     [269, 'Berekeningen met haakjes en negatieve getallen', s269haakjes],
     [270, 'Een berekening met een deelstreep', s270deelstreep],
     [271, 'Afronden na een berekening', s271afronden],
-    [272, 'Een uitkomst schatten', s272schatten],
-    [273, 'Welke uitkomst kan niet kloppen?', s273kanNiet],
+    [272, 'Een uitkomst schatten', zonderRekenhulp(s272schatten)],
+    [273, 'Welke uitkomst kan niet kloppen?', zonderRekenhulp(s273kanNiet)],
   ],
   learn: [
     {

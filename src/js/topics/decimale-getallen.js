@@ -669,6 +669,8 @@ export default {
   description:
     'Decimale getallen oefenen: tienden, honderdsten en duizendsten, vergelijken, de komma verschuiven en de getallenlijn. Gratis met uitleg en hints.',
   videos: {},
+  // In 4.1 is er nog geen rekenmachine: pas vanaf 4.2 mag die (#269).
+  rek: false,
   skills: [
     [260, 'De waarde van een cijfer', s260waarde],
     [261, 'Decimale getallen in volgorde', s261volgorde],

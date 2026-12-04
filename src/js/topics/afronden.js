@@ -452,6 +452,8 @@ export default {
   description:
     'Afronden oefenen: op decimalen en gehelen, grote getallen op duizendtallen of miljoenen, en de kleinste en grootste waarde. Gratis met uitleg en hints.',
   videos: {},
+  // In 4.1 is er nog geen rekenmachine: pas vanaf 4.2 mag die (#269).
+  rek: false,
   skills: [
     [266, 'Afronden op decimalen en gehelen', s266afronden],
     [267, 'Grote getallen afronden', s267groot],
