@@ -94,3 +94,35 @@ test('de som bij schatten en bij "welke kan niet kloppen" heeft geen getal onder
     );
   }
 });
+
+// Percentages uit een tabel (281): staat het totaal in de tabel, dan is dat een aparte regel onderaan die opvalt.
+test('het totaal in een tabel staat apart onderaan en met een uitleg erbij', async () => {
+  const { tabel } = await import('../src/js/typeset.js');
+  const html = tabel(
+    'Titel',
+    ['soort', 'aantal'],
+    [
+      ['a', '1'],
+      ['b', '2'],
+    ],
+    'Tabel: Titel',
+    ['totaal', '3'],
+  );
+  assert.equal((html.match(/class="totaal"/g) ?? []).length, 1);
+  assert.ok(html.indexOf('class="totaal"') > html.indexOf('>b<'), 'totaal staat onder de rijen');
+  assert.ok(
+    !tabel('Titel', ['soort', 'aantal'], [['a', '1']], 'Tabel: Titel').includes('class="totaal"'),
+  );
+  const skill = TOPICS.flatMap((t) => t.skills).find((s) => s.id === 281);
+  let met = 0,
+    zonder = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const q = makeQuestion(skill, seed);
+    const heeft = q.q.includes('class="totaal"');
+    assert.equal(heeft, q.q.includes('De onderste regel is het totaal'), q.q);
+    assert.equal(heeft, !q.steps[0].startsWith('totaal:'), q.q);
+    if (heeft) met++;
+    else zonder++;
+  }
+  assert.ok(met > 0 && zonder > 0);
+});

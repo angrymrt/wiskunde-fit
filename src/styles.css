@@ -644,6 +644,12 @@ sub {
 .dt th {
   background: var(--blue-soft);
 }
+/* De totaalrij: de som van de rijen erboven, dus dik en met een streep. */
+.dt .totaal th,
+.dt .totaal td {
+  font-weight: 700;
+  border-top: 3px double currentColor;
+}
 /* Links, zodat je de titel ook ziet als de tabel op een telefoon opzij schuift. */
 .dt caption {
   text-align: left;

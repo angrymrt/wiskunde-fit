@@ -614,11 +614,19 @@ function s281tabel() {
     ps = vals.map((v) => (v / t) * 100),
     fields = ps.map((p, i) => ({ ...RF(`${cats[i]}:`, p, 1, '%'), br: i > 0 })),
     round = fields.some((f) => f.round != null) ? ROUND_PCT : '',
-    body = [...cats.map((k, i) => [k, g(vals[i])]), ...(metTotaal ? [['totaal', g(t)]] : [])];
+    body = cats.map((k, i) => [k, g(vals[i])]);
   return {
     q:
-      T(`De tabel gaat over ${c.about}.`) +
-      tabel(c.title, [c.col, 'aantal'], body, `Tabel: ${c.title}`) +
+      T(
+        `De tabel gaat over ${c.about}.${metTotaal ? ' De onderste regel is het totaal: alle aantallen erboven opgeteld.' : ''}`,
+      ) +
+      tabel(
+        c.title,
+        [c.col, 'aantal'],
+        body,
+        `Tabel: ${c.title}`,
+        metTotaal ? ['totaal', g(t)] : null,
+      ) +
       T(`${c.ask}${round}`),
     fields,
     hint: T(
