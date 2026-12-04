@@ -52,6 +52,9 @@ const H = (html) => ({ h: html });
 const F = (pre, a, post = '') => ({ pre, a: qv(a), post });
 const RF = (pre, x, n = 1, post = '') =>
   isNice(x, n) ? { pre, a: x, post } : { pre, a: x, post, round: n };
+// Een veld voor een schatting (#269): goed is elk getal dat hoogstens marge van de precieze uitkomst x
+// afligt. Zie checkField en schatGrenzen in answers.js.
+const SF = (pre, x, marge, post = '') => ({ pre, a: x, post, marge });
 // De velden voor de oplossingen van een vergelijking, zoals x = −2 ∨ x = 9. Ze horen bij één groep
 // (grp), dus de leerling mag ze in elke volgorde invullen. Met n rondt elk veld af op n decimalen,
 // net als bij RF. xn is de letter van de onbekende.
@@ -581,6 +584,7 @@ export {
   H,
   F,
   RF,
+  SF,
   needRound,
   orFields,
   flipTrap,

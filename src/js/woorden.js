@@ -53,6 +53,12 @@ export const WOORDEN = {
     uitleg: 'Een heel getal met een breuk erachter. Het betekent het hele getal plus de breuk.',
     onderwerp: 'breuken',
   },
+  'decimaal-getal': {
+    naam: 'decimaal getal',
+    uitleg:
+      'Een getal met een komma, zoals 4,05. De cijfers achter de komma heten de decimalen: de tienden, de honderdsten, de duizendsten, enzovoort.',
+    onderwerp: 'decimale-getallen',
+  },
   getallenpiramide: {
     naam: 'getallenpiramide',
     uitleg:
@@ -212,6 +218,12 @@ export const WOORDEN = {
     uitleg:
       'Een verband waarbij y altijd hetzelfde aantal keer zo groot is als x. Verdubbelt x, dan verdubbelt y ook. De grafiek is een rechte lijn door de oorsprong.',
     onderwerp: 'lineaire-formule-opstellen',
+  },
+  'omgekeerd-evenredig': {
+    naam: 'omgekeerd evenredig',
+    uitleg:
+      'Twee hoeveelheden waarbij twee keer zoveel van het ene de helft van het andere geeft. Het product van de twee is steeds hetzelfde, zoals bij het aantal schilders en de tijd die het werk duurt.',
+    onderwerp: 'evenredig-en-omgekeerd-evenredig',
   },
   evenwijdig: {
     naam: 'evenwijdig',

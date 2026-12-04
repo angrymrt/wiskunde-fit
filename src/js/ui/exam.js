@@ -1,11 +1,20 @@
 // De proeftoets: samenstellen, afnemen en nakijken. Bewaren en de klok staan in toets-opslag.js, want
 // die zijn bij het eerste bezoek al nodig. De browser laadt dit bestand pas als het scherm nodig is
 // (scripts/later-schermen.js, #188).
-import { checkAnswer, fillState, fmtAns, isDrawing, matchFields, parseNum } from '../answers.js';
+import {
+  checkAnswer,
+  fillState,
+  fmtAns,
+  isDrawing,
+  matchFields,
+  parseNum,
+  schatGrenzen,
+} from '../answers.js';
 import { drawnResult } from '../figures.js';
 import { ICONEN } from '../iconen.js';
-import { shuffle, rd, d } from '../math.js';
+import { shuffle, rd, d, ap } from '../math.js';
 import { DOMAINS, TOPICS, makeQuestion } from '../topics/index.js';
+import { group } from '../topics/shared.js';
 // De intro's en de namen van de vraagsoorten (#206).
 import '../topics/teksten.js';
 import { rec } from '../progress.js';
@@ -156,8 +165,17 @@ const stappenOpEenRij = (v) =>
     .map((r) => r.trim())
     .filter(Boolean)
     .join(' = ');
+// Bij een schatting (#269) is elk getal in de marge goed: de uitslag noemt de grenzen en de uitkomst zelf.
+function schatting(f) {
+  const [lo, hi] = schatGrenzen(f.a, f.marge);
+  return T(
+    `${group(d(lo))} tot en met ${group(d(hi))}${f.post ? ' ' + f.post : ''} (uitkomst ${ap(f.a, 2)})`,
+  );
+}
 const rightField = (f) =>
-  `${f.sel ? esc(f.a) : f.uitdrukking ? (f.toon ?? esc(f.a)) : f.berekening ? T(f.a) : (f.round != null ? '≈ ' : '') + T(f.round != null ? d(rd(f.a, f.round)) : fmtAns(f.a, f.vorm))}${f.post ? ' ' + T(f.post) : ''}`;
+  f.marge != null
+    ? schatting(f)
+    : `${f.sel ? esc(f.a) : f.uitdrukking ? (f.toon ?? esc(f.a)) : f.berekening ? T(f.a) : (f.round != null ? '≈ ' : '') + T(f.round != null ? d(rd(f.a, f.round)) : fmtAns(f.a, f.vorm))}${f.post ? ' ' + T(f.post) : ''}`;
 function answerRows({ q, vals, c }) {
   if (q.mc)
     return [[null, filled(vals[0]) ? q.mc.opts[vals[0]] : typed(''), c.each[0], q.mc.opts[q.mc.a]]];

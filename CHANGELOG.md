@@ -2,6 +2,20 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.32.0
+
+### Nieuw
+
+- Hoofdstuk 4 van havo/vwo 1, Getallen en procenten in het dagelijks leven, staat erin, met 29 nieuwe vraagsoorten in zes nieuwe onderwerpen.
+- Decimale getallen: de waarde van een cijfer, getallen in volgorde zetten, een getal tussen twee getallen, de komma verschuiven, een getallenpiramide en de getallenlijn.
+- Afronden: op decimalen en gehelen, grote getallen op tientallen tot en met miljarden, en de kleinste en grootste waarde bij een afgeronde waarde.
+- Rekenhulp en schatten: rekenen met haakjes en negatieve getallen, met een deelstreep, afronden na een berekening, en een uitkomst schatten. Bij een schatting tik je zelf een getal in: alles binnen 10% van de uitkomst is goed.
+- Rekenen in situaties: naar boven of naar beneden afronden, eenheden gelijk maken, rekenen met miljoen en miljard en een verhaal in stappen.
+- Percentages berekenen: hoeveel procent, een deel van een deel, het percentage dat niet geldt en percentages uit een tabel of diagram.
+- Evenredig en omgekeerd evenredig: verhoudingen vereenvoudigen, een verhoudingstabel met pijlen invullen, evenredig of omgekeerd evenredig herkennen, omgekeerd evenredig uitrekenen en de grafiek bij een evenredig verband.
+- Een nieuw domein, Verhoudingen en procenten, met de onderwerpen over procenten en verhoudingen bij elkaar. Procentuele verandering en Rekenen met procenten staan nu daar. Hun adressen en je voortgang blijven gelijk.
+- Kies je stof bij Getal & Ruimte havo/vwo 1, dan staat hoofdstuk 4 erbij.
+
 ## 1.31.3
 
 ### Verbeterd

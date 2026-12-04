@@ -48,8 +48,14 @@ import rekenenMetBreuken from './rekenen-met-breuken.js';
 import negatief from './negatieve-getallen.js';
 import keerDelen from './vermenigvuldigen-en-delen-met-negatieve-getallen.js';
 import negatieveBreuken from './negatieve-breuken.js';
+import decimaleGetallen from './decimale-getallen.js';
+import afronden from './afronden.js';
+import rekenhulpEnSchatten from './rekenhulp-en-schatten.js';
+import rekenenInSituaties from './rekenen-in-situaties.js';
 import procenten from './procentuele-verandering.js';
 import terugrekenen from './rekenen-met-procenten.js';
+import percentagesBerekenen from './percentages-berekenen.js';
+import evenredig from './evenredig-en-omgekeerd-evenredig.js';
 import tabellen from './tabellen-en-diagrammen.js';
 import misleidend from './misleidende-statistiek.js';
 import interpoleren from './interpoleren-en-extrapoleren.js';
@@ -61,9 +67,9 @@ const DOMAINS = [
     slug: 'getallen-en-rekenen',
     name: 'Getallen en rekenen',
     intro:
-      'Bij getallen en rekenen reken je met getallen uit het dagelijks leven, zoals prijzen en aantallen. Je begint met de rekenvolgorde: wat reken je eerst uit? En je leert werken met breuken en met negatieve getallen: optellen, aftrekken, vermenigvuldigen en delen, ook met negatieve breuken. Daarna reken je met procenten: hoeveel procent iets is, met hoeveel procent het is veranderd, en wat er na een of meer veranderingen van over is. Ook reken je terug naar het oude getal of het totaal, en reken je met miljoenen en miljarden.',
+      'Bij getallen en rekenen reken je met getallen uit het dagelijks leven, zoals prijzen en aantallen. Je begint met de rekenvolgorde: wat reken je eerst uit? En je leert werken met breuken en met negatieve getallen: optellen, aftrekken, vermenigvuldigen en delen, ook met negatieve breuken. Daarna werk je met decimale getallen: de waarde van een cijfer, vergelijken, de komma verschuiven en afronden. Je rekent met de Rekenhulp, schat een uitkomst en rekent met miljoenen en miljarden in situaties uit het dagelijks leven.',
     description:
-      'Rekenen oefenen: rekenvolgorde, breuken, negatieve getallen, procentuele verandering, procent op procent en terugrekenen. Gratis met uitleg.',
+      'Rekenen oefenen: rekenvolgorde, breuken, negatieve getallen, decimale getallen, afronden en schatten. Gratis met uitleg, hints en uitwerkingen.',
     color: 'teal',
     topics: [
       rekenvolgorde,
@@ -72,9 +78,21 @@ const DOMAINS = [
       negatief,
       keerDelen,
       negatieveBreuken,
-      procenten,
-      terugrekenen,
+      decimaleGetallen,
+      afronden,
+      rekenhulpEnSchatten,
+      rekenenInSituaties,
     ],
+  },
+  {
+    slug: 'verhoudingen-en-procenten',
+    name: 'Verhoudingen en procenten',
+    intro:
+      'Bij verhoudingen en procenten vergelijk je hoeveelheden met elkaar. Je rekent met procenten: hoeveel procent iets is, met hoeveel procent het is veranderd en wat er na een of meer veranderingen van over is. Ook reken je terug naar het oude getal of het totaal, bereken je hoeveel procent iets is en werk je met verhoudingen: evenredig en omgekeerd evenredig.',
+    description:
+      'Procenten en verhoudingen oefenen: procentuele verandering, percentages berekenen, evenredig en omgekeerd evenredig. Gratis met uitleg, hints en uitwerkingen.',
+    color: 'indigo',
+    topics: [procenten, terugrekenen, percentagesBerekenen, evenredig],
   },
   {
     slug: 'rekenen-met-letters',
@@ -195,7 +213,13 @@ const PREREQUISITES = new Map([
   [negatief, [rekenvolgorde]],
   [keerDelen, [negatief]],
   [negatieveBreuken, [keerDelen, rekenenMetBreuken]],
+  [decimaleGetallen, [rekenvolgorde]],
+  [afronden, [decimaleGetallen]],
+  [rekenhulpEnSchatten, [afronden]],
+  [rekenenInSituaties, [afronden]],
   [terugrekenen, [procenten]],
+  [percentagesBerekenen, [procenten, afronden]],
+  [evenredig, [rekenenInSituaties]],
   [tabellen, [procenten, terugrekenen]],
   [misleidend, [procenten, tabellen]],
   [interpoleren, [tabellen, opstellen]],
