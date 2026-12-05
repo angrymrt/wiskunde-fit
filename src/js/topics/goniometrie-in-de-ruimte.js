@@ -1,0 +1,1102 @@
+// Onderwerp: Goniometrie in de ruimte (#365). Vraaggeneratoren staan bovenaan, de uitleg en de lijst met
+// vraagsoorten onderaan. Zoals in de methode: zoek het vlak waarin de twee benen van de hoek liggen,
+// schets dat vlak apart (een diagonaalvlak van een balk is een rechthoek), bereken eerst een lengte met
+// Pythagoras en laat de wortel staan (BE = √20), en schrijf dan de verhouding met die wortel erin:
+// tan(∠BEC) = BC/BE = 3/√20 geeft ∠BEC = tan⁻¹(3/√20) ≈ 33,9°. Pas dan reken je met de Rekenhulp. Een
+// hoek in de ruimte heeft drie letters: de middelste letter is het hoekpunt. Een hoek rond je af op één
+// decimaal, en alleen het goed afgeronde antwoord is goed (#102). Een balk heet ABCD.EFGH en een piramide
+// T.ABCD, zoals in de methode.
+import { goniFig, goniTri, gelijkbenigFig } from '../gonifiguren.js';
+import { solidFacts, solidLabel } from '../ruimtefiguren.js';
+import { ri, pick, coin, shuffle, until, near, rd, d } from '../math.js';
+import { parseNum } from '../answers.js';
+import { H, needRound, trap } from './shared.js';
+import { T } from '../typeset.js';
+import { and } from '../figures.js';
+
+const rad = (g) => (g * Math.PI) / 180;
+const deg = (x) => (x * 180) / Math.PI;
+// sin, cos en tan in graden, zoals de Rekenhulp, en hun inverse.
+const GON = {
+  sin: (g) => Math.sin(rad(g)),
+  cos: (g) => Math.cos(rad(g)),
+  tan: (g) => Math.tan(rad(g)),
+};
+const INV = {
+  sin: (x) => deg(Math.asin(x)),
+  cos: (x) => deg(Math.acos(x)),
+  tan: (x) => deg(Math.atan(x)),
+};
+const RADINV = { sin: Math.asin, cos: Math.acos, tan: Math.atan };
+
+// Een veld dat altijd afrondt, ook als het antwoord precies uitkomt: zo zegt elke vraag hoe je afrondt.
+const AF = (pre, a, n, post = '') => ({ pre, a, post, round: n });
+// Een afgerond getal met precies n decimalen, zoals in het boek: 4,0 en 33,9.
+const af = (x, n) => rd(x, n).toFixed(n).replace('.', ',');
+// Een hoekveld, op één decimaal.
+const hoekVeld = (naam, g) => ({
+  ...AF(`∠${naam} =`, g, 1, '°'),
+  label: `hoek ${naam} in graden`,
+});
+
+// Een valkuil voor veld i: w is wat je met een bekende fout krijgt. Een leerling rondt w zelf af, dus
+// elk getal dat afgerond hetzelfde is als w afgerond, telt mee. Valt dat samen met het goede antwoord,
+// of is w bijna 0, dan geldt de valkuil niet.
+function als(i, w, f) {
+  const n = f.round;
+  if (!Number.isFinite(w) || Math.abs(w) < 0.05 || near(rd(w, n), rd(f.a, n), 1e-9)) return null;
+  return (v) => Number.isFinite(v[i]) && near(rd(v[i], n), rd(w, n), 1e-9);
+}
+// Dezelfde fout in twee velden is één valkuil met één id. De melding hoort bij het veld waar de fout in
+// zit: melding zoekt de valkuil die afgaat bij wat de leerling typte.
+function samen(ts) {
+  const per = new Map();
+  for (const t of ts.filter(Boolean)) per.set(t.id, [...(per.get(t.id) || []), t]);
+  return [...per.values()].map((g) =>
+    g.length === 1
+      ? g[0]
+      : {
+          id: g[0].id,
+          f: (v, s) => g.some((t) => t.f(v, s)),
+          m: g[0].m,
+          melding: (vals) =>
+            (
+              g.find((t) =>
+                t.f(
+                  vals.map((x) => parseNum(x ?? '')),
+                  vals,
+                ),
+              ) || g[0]
+            ).m,
+        },
+  );
+}
+
+const RAD =
+  'Je rekenmachine staat in radialen. Zet hem op graden (DEG). De Rekenhulp rekent altijd in graden.';
+const VROEG =
+  'Je hebt te vroeg afgerond. Laat de wortel staan en zet de hele berekening in één keer in de Rekenhulp, of reken verder met ANS. Rond pas het eindantwoord af.';
+const inverse = (f) => `Je hebt ${f} gebruikt. Zoek je een hoek, gebruik dan ${f}⁻¹.`;
+
+// ---------- Rekenen in de ruimte ----------
+
+const sub3 = (p, q) => p.map((c, i) => c - q[i]);
+const dot3 = (p, q) => p.reduce((s, c, i) => s + c * q[i], 0);
+const cross3 = (p, q) => [
+  p[1] * q[2] - p[2] * q[1],
+  p[2] * q[0] - p[0] * q[2],
+  p[0] * q[1] - p[1] * q[0],
+];
+const len3 = (p) => Math.hypot(...p);
+// De hoek bij X tussen XP en XQ, met het inproduct: zo rekent een controle anders dan de vraag.
+const hoek3 = (X, P, Q) => {
+  const u = sub3(P, X),
+    w = sub3(Q, X);
+  return deg(Math.acos(dot3(u, w) / (len3(u) * len3(w))));
+};
+// Ligt punt p in het vlak door a, b en c?
+const inVlak = (p, [a, b, c]) => {
+  const n = cross3(sub3(b, a), sub3(c, a));
+  return Math.abs(dot3(n, sub3(p, a))) < 1e-9 * len3(n) * (1 + len3(sub3(p, a)));
+};
+// Ligt punt p op het lijnstuk ab?
+const opLijnstuk = (p, a, b) => near(len3(sub3(p, a)) + len3(sub3(p, b)), len3(sub3(a, b)), 1e-9);
+
+// De letters in de volgorde van ord, zoals △ABE, en een lijnstuk zoals BE.
+const opVolgorde = (ks, ord) => [...ks].sort((a, b) => ord.indexOf(a) - ord.indexOf(b)).join('');
+// Een vlak met vier hoekpunten rondom, zoals BCHE: begin bij de letter die het eerst komt, en loop naar
+// de buur die het eerst komt.
+function rondom(ws, ord) {
+  const o = (k) => ord.indexOf(k),
+    n = ws.length,
+    i = ws.reduce((m, k, j) => (o(k) < o(ws[m]) ? j : m), 0),
+    stap = o(ws[(i + 1) % n]) < o(ws[(i + n - 1) % n]) ? 1 : -1;
+  return ws.map((_, t) => ws[(i + stap * t + n * 4) % n]).join('');
+}
+
+// ---------- De figuur: een balk of piramide met een hoek erin ----------
+
+// De punten van een ruimtefiguur in de ruimte (P3) en in de tekening (pts), met de schuine projectie
+// van solid() in ruimtefiguren.js: één eenheid naar achteren is een half hokje naar rechts en omhoog.
+function model(vorm, extra = {}) {
+  const f = solidFacts(vorm),
+    P3 = { ...f.pts };
+  for (const [k, e] of Object.entries(extra)) P3[k] = e.p;
+  const pts = Object.fromEntries(
+    Object.entries(P3).map(([k, [x, y, z]]) => [k, [x + y / 2, z + y / 2]]),
+  );
+  return { f, P3, pts };
+}
+
+// Een balk of piramide in schuine projectie, zoals solid(), met lijnstukken en een hoekboogje erin. Opties:
+//  - vorm: de opties voor solidFacts, zoals { kind: 'balk', l: 4, b: 3, h: 2, letters: 'ABCDEFGH' }.
+//  - extra: punten die geen hoekpunt zijn: { M: { p: [x, y, z], zin: 'M is het midden van AC.' } }.
+//  - lijnen: lijnstukken die geen ribbe zijn, zoals ['BE', 'CE']. Een lijnstuk is gestippeld als het
+//    niet op een zijvlak ligt dat naar je toe gekeerd is: dan loopt het door de figuur, en zie je het niet.
+//  - maten: { AB: '4 cm' }, een maat bij een ribbe of lijnstuk.
+//  - boog: { at, p, q }, een hoekboogje bij at tussen de lijnstukken naar p en q, zonder label.
+// De beschrijving noemt de figuur zoals solid(), de punten uit extra, de lijnstukken, de maten en waar
+// het boogje staat, maar niet de naam van de hoek of het vlak waar hij in ligt.
+function ruimteFig({ vorm, extra = {}, lijnen = [], maten = {}, boog }) {
+  const { f, P3, pts } = model(vorm, extra),
+    zicht = f.faces
+      .filter((fc) => !f.hiddenFaces.includes(fc))
+      .map((fc) => [...fc].map((k) => P3[k])),
+    ziet = (s) => zicht.some((v) => [...s].every((k) => inVlak(P3[k], v))),
+    getrokken = lijnen.filter(ziet),
+    gestippeld = lijnen.filter((s) => !ziet(s)),
+    zijden = Object.entries(maten).map(([s, t]) => ({ a: s[0], b: s[1], t })),
+    zinnen = [solidLabel({ ...vorm, counts: false })];
+  for (const e of Object.values(extra)) zinnen.push(e.zin);
+  if (getrokken.length) zinnen.push(`Ook getekend: ${and(getrokken)}.`);
+  if (gestippeld.length) zinnen.push(`Ook gestippeld: ${and(gestippeld)}.`);
+  if (zijden.length)
+    zinnen.push(
+      `${zijden.length > 1 ? 'Lengtes' : 'Lengte'}: ${and(zijden.map((z) => `${z.a}${z.b} = ${z.t}`))}.`,
+    );
+  if (boog)
+    zinnen.push(
+      `Bij ${boog.at} staat een boogje, tussen ${boog.at}${boog.p} en ${boog.at}${boog.q}.`,
+    );
+  return goniFig({
+    pts,
+    lijnen: [...f.edges.filter((e) => !f.hidden.includes(e)), ...getrokken],
+    stippel: [...f.hidden, ...gestippeld],
+    bogen: boog ? [{ ...boog, t: '' }] : [],
+    zijden,
+    desc: zinnen.join(' '),
+    w: 300,
+    maxH: 250,
+  });
+}
+
+// Is de figuur goed te lezen? Geen twee punten vlak bij elkaar, geen lijn die vlak langs een punt loopt
+// dat er niet op ligt, en de benen van het boogje staan in de tekening ver genoeg uit elkaar.
+const afstand2 = (p, a, b) => {
+  const dx = b[0] - a[0],
+    dy = b[1] - a[1],
+    t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+};
+function leesbaar(vorm, extra, lijnen, boog) {
+  const { f, P3, pts } = model(vorm, extra),
+    K = Object.keys(pts),
+    xs = K.map((k) => pts[k][0]),
+    ys = K.map((k) => pts[k][1]),
+    maat = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  for (const [i, a] of K.entries())
+    for (const b of K.slice(i + 1))
+      if (Math.hypot(pts[a][0] - pts[b][0], pts[a][1] - pts[b][1]) < 0.1 * maat) return false;
+  for (const s of [...f.edges, ...lijnen])
+    for (const k of K)
+      if (
+        !s.includes(k) &&
+        afstand2(pts[k], pts[s[0]], pts[s[1]]) < 0.05 * maat &&
+        !opLijnstuk(P3[k], P3[s[0]], P3[s[1]])
+      )
+        return false;
+  if (boog) {
+    const [a, p, q] = [boog.at, boog.p, boog.q].map((k) => pts[k]),
+      u = [p[0] - a[0], p[1] - a[1]],
+      w = [q[0] - a[0], q[1] - a[1]],
+      cos = (u[0] * w[0] + u[1] * w[1]) / (Math.hypot(...u) * Math.hypot(...w));
+    if (deg(Math.acos(Math.max(-1, Math.min(1, cos)))) < 20) return false;
+  }
+  return true;
+}
+
+// ---------- Een balk ----------
+
+// Letters bij de hoekpunten: eerst het grondvlak, dan het bovenvlak, tegen de klok in, zoals solid().
+const BALKEN = ['ABCDEFGH', 'PQRSTUVW', 'DEFGHIJK', 'KLMNPQRS'];
+const balkNaam = (L) => `${L.slice(0, 4)}.${L.slice(4)}`;
+// Een hoekpunt als drie bits: naar rechts (lengte), naar achteren (breedte) en omhoog (hoogte), in de
+// volgorde van de letters.
+const BIT = [
+  [0, 0, 0],
+  [1, 0, 0],
+  [1, 1, 0],
+  [0, 1, 0],
+  [0, 0, 1],
+  [1, 0, 1],
+  [1, 1, 1],
+  [0, 1, 1],
+];
+const idx = (b) => BIT.findIndex((x) => x.every((c, a) => c === b[a]));
+const flip = (b, ...as) => b.map((c, a) => (as.includes(a) ? 1 - c : c));
+// De ribben met een maat in de figuur: AB (lengte), BC (breedte) en AE (hoogte).
+const GEMETEN = [
+  [0, 1],
+  [1, 2],
+  [0, 4],
+];
+const gemeten = (p, q) =>
+  GEMETEN.some(([a, b]) => (idx(p) === a && idx(q) === b) || (idx(p) === b && idx(q) === a));
+
+// De rechthoekige driehoeken in een balk waar een hoek in kan zitten, met de rechte hoek bij R.
+//  - DIAG: in een diagonaalvlak. RP is een ribbe in richting i, en RQ is de diagonaal van het zijvlak
+//    loodrecht op RP. PQ is dan een ruimtediagonaal. Alleen als dat zijvlak naar je toe gekeerd is, zodat
+//    de figuur niet te veel stippellijnen heeft. S ligt op de weg van R naar Q langs twee ribben, liefst
+//    ribben met een maat in de figuur: RQ² = RS² + SQ².
+//  - VLAK: in een zijvlak dat naar je toe gekeerd is. RP en RQ zijn twee ribben, PQ een diagonaal.
+const VERBORGEN = solidFacts({ kind: 'balk' }).hiddenFaces.map((w) => [...w].sort().join(''));
+const zichtbaar = (bs) =>
+  !VERBORGEN.includes(
+    bs
+      .map((b) => 'ABCDEFGH'[idx(b)])
+      .sort()
+      .join(''),
+  );
+const DIAG = [],
+  VLAK = [];
+for (const R of BIT)
+  for (const i of [0, 1, 2]) {
+    const [j, k] = [0, 1, 2].filter((a) => a !== i),
+      Q = flip(R, j, k);
+    if (zichtbaar([R, flip(R, j), Q, flip(R, k)])) {
+      const S = [flip(R, j), flip(R, k)]
+        .map((s) => ({ s, n: gemeten(R, s) + gemeten(s, Q) }))
+        .sort((a, b) => b.n - a.n)[0].s;
+      DIAG.push({ R, i, P: flip(R, i), Q, S });
+    }
+    if (zichtbaar([R, flip(R, j), Q, flip(R, k)]))
+      VLAK.push({ R, P: flip(R, j), Q: flip(R, k), vlak: [R, flip(R, j), Q, flip(R, k)] });
+  }
+
+// Een balk met maten [l, b, h] voor solidFacts en ruimteFig.
+const balkVorm = (L, [l, b, h]) => ({ kind: 'balk', l, b, h, letters: L });
+const balkMaten = (L, dims, eh) => ({
+  [L[0] + L[1]]: `${d(dims[0])} ${eh}`,
+  [L[1] + L[2]]: `${d(dims[1])} ${eh}`,
+  [L[0] + L[4]]: `${d(dims[2])} ${eh}`,
+});
+
+// Een hoek in een diagonaalvlak van een balk: in driehoek t uit DIAG, bij Q (tussen de diagonaal van het
+// zijvlak en de ruimtediagonaal) of bij P (tussen de ribbe en de ruimtediagonaal). De hoek, de figuur,
+// de uitwerking, de valkuilen en de controle. metLengte: de vraag vraagt ook de lengte van RQ.
+function balkHoek(L, dims, t, bijQ, eh, metLengte = false) {
+  const nm = (b) => L[idx(b)],
+    ln = (a, b) => opVolgorde([a, b], L),
+    // RS loopt in richting as en SQ in richting aq.
+    as = [0, 1, 2].find((a) => t.S[a] !== t.R[a]),
+    aq = [0, 1, 2].find((a) => a !== t.i && a !== as),
+    [R, P, Q, S, S2, O] = [t.R, t.P, t.Q, t.S, flip(t.R, aq), flip(t.R, 0, 1, 2)].map(nm),
+    e = dims[t.i],
+    [a, b] = [dims[as], dims[aq]],
+    n = rd(a * a + b * b, 4),
+    q = Math.sqrt(n),
+    sp = Math.hypot(e, a, b),
+    X = bijQ ? Q : P,
+    Y = bijQ ? P : Q,
+    naam = `${opVolgorde([R, Y], L)[0]}${X}${opVolgorde([R, Y], L)[1]}`,
+    tri = opVolgorde([R, P, Q], L),
+    vlak = rondom([R, P, O, Q], L),
+    zijvlak = rondom([R, S, Q, S2], L),
+    [RP, RQ, PQ, RS, SQ] = [ln(R, P), ln(R, Q), ln(P, Q), ln(R, S), ln(S, Q)],
+    wortel = `√${d(n)}`,
+    [ovN, aanN, ovT, aanT] = bijQ ? [RP, RQ, d(e), wortel] : [RQ, RP, wortel, d(e)],
+    r = bijQ ? e / q : q / e,
+    g = INV.tan(r),
+    breuk = `{${ovT}/${aanT}}`;
+  // De hoek met een andere lengte voor de diagonaal RQ.
+  const met = (diag) => INV.tan(bijQ ? e / diag : diag / e);
+  // De schets van het diagonaalvlak: een rechthoek met de rechte hoek bij R en de ruimtediagonaal PQ.
+  const schets = goniFig({
+    pts: { [R]: [0, 0], [Q]: [q, 0], [O]: [q, e], [P]: [0, e] },
+    lijnen: [R + Q, Q + O, O + P, P + R, P + Q],
+    rechts: [{ at: R, p: Q, q: P }],
+    bogen: [{ at: X, p: R, q: Y, t: '' }],
+    zijden: [
+      { a: R, b: P, t: `${d(e)} ${eh}` },
+      { a: R, b: Q, t: `${wortel} ${eh}` },
+    ],
+    desc: `Rechthoek ${vlak} met de diagonaal ${PQ}. Lengtes: ${RP} = ${d(e)} ${eh} en ${RQ} = ${wortel} ${eh}. De hoek bij ${R} is recht. Bij ${X} staat een boogje, tussen ${X}${R} en ${X}${Y}.`,
+    w: 260,
+    maxH: 200,
+  });
+  const fig = ruimteFig({
+    vorm: balkVorm(L, dims),
+    lijnen: [RQ, PQ],
+    maten: balkMaten(L, dims, eh),
+    boog: { at: X, p: R, q: Y },
+  });
+  const steps = [
+    `∠${naam} ligt in △${tri}. Die driehoek ligt in het {{diagonaalvlak|diagonaalvlak}} ${vlak}.`,
+    H(
+      `${T(`Schets het diagonaalvlak ${vlak}. △${tri} is rechthoekig bij ${R}, want ribbe ${RP} staat loodrecht op zijvlak ${zijvlak}, en ${RQ} ligt in dat zijvlak.`)}<br>${schets}`,
+    ),
+    `Van ∠${naam} is ${ovN} de overstaande zijde en ${aanN} de aanliggende zijde, dus gebruik je de tangens. ${RQ} is een diagonaal van zijvlak ${zijvlak}: die bereken je eerst met Pythagoras.`,
+    `△${opVolgorde([R, S, Q], L)} is rechthoekig bij ${S}, dus ${RQ}^2 = ${RS}^2 + ${SQ}^2`,
+    `${RQ}^2 = ${d(a)}^2 + ${d(b)}^2 = ${d(rd(a * a, 4))} + ${d(rd(b * b, 4))} = ${d(n)}`,
+    `${RQ} = ${wortel}${metLengte ? ` ≈ ${af(q, 1)} ${eh}` : ''}`,
+    `tan(∠${naam}) = {${ovN}/${aanN}} = ${breuk} geeft ∠${naam} = tan⁻¹(${breuk}) ≈ ${af(g, 1)}°`,
+  ];
+  const hoekTraps = (i, fld) => [
+    trap(
+      'verkeerd-vlak',
+      `Je hebt een ribbe gebruikt in plaats van ${RQ}. ∠${naam} ligt in diagonaalvlak ${vlak}, en daar is ${RQ} een zijde van △${tri}. ${RQ} is een diagonaal van zijvlak ${zijvlak}: bereken die eerst met Pythagoras.`,
+      als(i, met(a), fld),
+      als(i, met(b), fld),
+    ),
+    trap(
+      'ruimtediagonaal-verwisseld',
+      `Je hebt de ruimtediagonaal ${PQ} gebruikt in plaats van ${RQ}. ${RQ} is een diagonaal van zijvlak ${zijvlak}: daarvoor tel je de kwadraten van twee ribben op, niet van drie.`,
+      als(i, met(sp), fld),
+    ),
+    trap(
+      'pythagoras-afgetrokken',
+      `Je hebt bij Pythagoras afgetrokken. ${RQ} is de schuine zijde van △${opVolgorde([R, S, Q], L)}, dus tel je de kwadraten op: ${RQ}² = ${RS}² + ${SQ}².`,
+      als(i, met(Math.sqrt(Math.abs(a * a - b * b))), fld),
+    ),
+    trap(
+      'wortel-vergeten',
+      `Je hebt ${RQ}² in de breuk gezet in plaats van ${RQ}. Laat de wortel staan: ${RQ} = ${wortel}.`,
+      als(i, met(n), fld),
+    ),
+    trap(
+      'te-vroeg-afgerond',
+      VROEG,
+      als(i, met(rd(q, 1)), fld),
+      als(i, met(rd(q, 0)), fld),
+      als(i, INV.tan(rd(r, 2)), fld),
+    ),
+    trap(
+      'overstaand-aanliggend-verwisseld',
+      `Je hebt overstaand en aanliggend verwisseld. tan(∠${naam}) is de zijde tegenover ${X} gedeeld door de zijde die tegen ${X} aan ligt: ${ovN}/${aanN}.`,
+      als(i, INV.tan(1 / r), fld),
+    ),
+    trap('tan-in-plaats-van-inverse', inverse('tan'), als(i, GON.tan(r), fld)),
+    trap('rekenmachine-in-radialen', RAD, als(i, RADINV.tan(r), fld)),
+    trap(
+      'sin-of-cos-zonder-schuine-zijde',
+      `De schuine zijde ${PQ} doet hier niet mee: je kent de twee rechthoekszijden ${RP} en ${RQ}. Dan gebruik je tan.`,
+      als(i, INV.sin(r), fld),
+      als(i, INV.cos(r), fld),
+    ),
+  ];
+  const lengteTraps = (i, fld) => [
+    trap(
+      'wortel-vergeten',
+      `Dat is ${RQ}². Neem nog de wortel: ${RQ} = ${wortel}.`,
+      als(i, n, fld),
+    ),
+    trap(
+      'pythagoras-afgetrokken',
+      `Je hebt afgetrokken. ${RQ} is de schuine zijde van △${opVolgorde([R, S, Q], L)}, dus tel je de kwadraten op.`,
+      als(i, Math.sqrt(Math.abs(a * a - b * b)), fld),
+    ),
+    trap(
+      'ruimtediagonaal-verwisseld',
+      `Dat is de lengte van de ruimtediagonaal ${PQ}. ${RQ} is een diagonaal van zijvlak ${zijvlak}: tel de kwadraten van twee ribben op, niet van drie.`,
+      als(i, sp, fld),
+    ),
+    trap(
+      'lengtes-opgeteld',
+      `Je hebt de ribben opgeteld. Met Pythagoras tel je de kwadraten op en neem je daarna de wortel.`,
+      als(i, a + b, fld),
+    ),
+  ];
+  // Anders gerekend: met de coördinaten van de hoekpunten de lengte van RQ, de rechte hoek bij R en de
+  // hoek bij X met het inproduct. lengte is het antwoord voor RQ, als de vraag daarnaar vraagt.
+  const v = (antwoord, lengte = q) => {
+    const p = solidFacts(balkVorm(L, dims)).pts;
+    return (
+      near(len3(sub3(p[Q], p[R])), lengte, 1e-9) &&
+      near(hoek3(p[R], p[P], p[Q]), 90, 1e-9) &&
+      near(hoek3(p[X], p[R], p[Y]), antwoord, 1e-9)
+    );
+  };
+  return { g, q, n, naam, fig, steps, hoekTraps, lengteTraps, v, X, R, RQ, tri, vlak };
+}
+
+// Maten van een balk in cm, met een driehoek uit DIAG en de hoek bij Q of P, zo dat de figuur goed te
+// lezen is, de diagonaal van het zijvlak geen heel getal is en de hoek niet te scherp of te plat.
+function balkKeuze() {
+  return until(
+    () => ({
+      L: pick(BALKEN),
+      dims: [ri(3, 12), ri(2, 8), ri(2, 10)],
+      t: pick(DIAG),
+      bijQ: coin(),
+    }),
+    ({ dims, t, bijQ }) => {
+      const as = [0, 1, 2].filter((a) => a !== t.i),
+        n = as.reduce((s, a) => s + dims[a] * dims[a], 0),
+        e = dims[t.i],
+        g = INV.tan(bijQ ? e / Math.sqrt(n) : Math.sqrt(n) / e),
+        nm = (b) => 'ABCDEFGH'[idx(b)],
+        [R, P, Q] = [t.R, t.P, t.Q].map(nm);
+      return (
+        Math.max(...dims) / Math.min(...dims) <= 4 &&
+        !Number.isInteger(Math.sqrt(n)) &&
+        g >= 20 &&
+        g <= 70 &&
+        leesbaar(balkVorm('ABCDEFGH', dims), {}, [R < Q ? R + Q : Q + R, P + Q], {
+          at: bijQ ? Q : P,
+          p: R,
+          q: bijQ ? P : Q,
+        })
+      );
+    },
+  );
+}
+
+const BALK_HINT =
+  'Zoek het vlak waarin de twee benen van de hoek liggen, en schets dat vlak. Bereken eerst de diagonaal van het zijvlak met de {{stelling-van-pythagoras|stelling van Pythagoras}}, en laat de wortel staan. Gebruik dan de {{tangens|tangens}}.';
+
+// ---------- 320 Een hoek in een balk benoemen ----------
+
+function s320benoemen() {
+  const L = pick(BALKEN),
+    dims = [ri(4, 6), ri(3, 4), ri(3, 5)],
+    inDiag = ri(0, 2) > 0,
+    t = pick(inDiag ? DIAG : VLAK),
+    bijQ = coin(),
+    nm = (b) => L[idx(b)],
+    [R, P, Q] = [t.R, t.P, t.Q].map(nm),
+    X = bijQ ? Q : P,
+    Y = bijQ ? P : Q,
+    ln = (a, b) => opVolgorde([a, b], L),
+    [u, w] = opVolgorde([R, Y], L),
+    goed = `∠${u}${X}${w}`,
+    tri = opVolgorde([R, P, Q], L);
+  // De vlakken van de balk: zes zijvlakken en zes diagonaalvlakken, elk als vier hoekpunten rondom.
+  const vlakken = [];
+  for (const Rb of BIT)
+    for (const i of [0, 1, 2]) {
+      const [j, k] = [0, 1, 2].filter((a) => a !== i),
+        zij = rondom([Rb, flip(Rb, j), flip(Rb, j, k), flip(Rb, k)].map(nm), L),
+        diag = rondom([Rb, flip(Rb, i), flip(Rb, 0, 1, 2), flip(Rb, j, k)].map(nm), L);
+      for (const [soort, v] of [
+        ['zijvlak', zij],
+        ['diagonaalvlak', diag],
+      ])
+        if (!vlakken.some((x) => x.v === v)) vlakken.push({ soort, v });
+    }
+  const bevat = (v, ks) => ks.filter((k) => v.includes(k)).length,
+    eigen = vlakken.find((x) => bevat(x.v, [R, P, Q]) === 3),
+    vlakTekst = (x) => `${x.soort} ${x.v}`,
+    anders = shuffle(vlakken.filter((x) => x !== eigen && bevat(x.v, [R, P, Q]) === 2)).slice(0, 3),
+    vlakOpties = [eigen, ...anders].map(vlakTekst).sort(),
+    // Een andere letter bij hetzelfde hoekpunt: een buur van X in de balk die niet in de driehoek zit.
+    buur = BIT.map(nm).find(
+      (k) =>
+        ![R, P, Q].includes(k) &&
+        BIT[L.indexOf(k)].filter((c, a) => c !== BIT[L.indexOf(X)][a]).length === 1,
+    ),
+    [bu, bw] = opVolgorde([buur, w], L),
+    naamOpties = [goed, `∠${X}${u}${w}`, `∠${u}${w}${X}`, `∠${bu}${X}${bw}`].sort(),
+    getekend = inDiag ? `zijn ${ln(R, Q)} en ${ln(P, Q)}` : `is ${ln(P, Q)}`;
+  const fields = [
+    { sel: naamOpties, a: goed, pre: 'De hoek met het boogje is', label: 'naam van de hoek' },
+    {
+      sel: vlakOpties,
+      a: vlakTekst(eigen),
+      pre: 'De hoek ligt in',
+      label: 'het vlak waarin de hoek ligt',
+      br: true,
+    },
+    {
+      sel: [...tri],
+      a: R,
+      pre: `△${tri} is rechthoekig bij`,
+      label: `het hoekpunt van de rechte hoek van driehoek ${tri}`,
+      br: true,
+    },
+  ];
+  const reden = inDiag
+    ? `ribbe ${ln(R, P)} staat loodrecht op het zijvlak waar ${ln(R, Q)} in ligt`
+    : `${ln(R, P)} en ${ln(R, Q)} zijn twee ribben die bij ${R} samenkomen`;
+  return {
+    q: T(
+      `In balk ${balkNaam(L)} ${getekend} getekend, en bij ${X} staat een boogje. Hoe heet de hoek met het boogje? In welk vlak ligt hij? En bij welk hoekpunt is de driehoek met die hoek erin rechthoekig?`,
+    ),
+    fig: ruimteFig({
+      vorm: balkVorm(L, dims),
+      lijnen: inDiag ? [ln(R, Q), ln(P, Q)] : [ln(P, Q)],
+      boog: { at: X, p: R, q: Y },
+    }),
+    rek: false,
+    fields,
+    hint: 'Een hoek met drie letters heeft het hoekpunt in het midden. Het vlak van de hoek is het vlak waar de twee benen allebei in liggen. De rechte hoek zit waar twee zijden loodrecht op elkaar staan.',
+    steps: [
+      `Het boogje staat bij ${X}, dus ${X} is het hoekpunt en staat in het midden: ${goed}.`,
+      `De benen ${ln(X, R)} en ${ln(X, Y)} liggen allebei in ${eigen.soort === 'diagonaalvlak' ? '{{diagonaalvlak|diagonaalvlak}}' : 'zijvlak'} ${eigen.v}, dus de hoek ligt in ${eigen.soort} ${eigen.v}.`,
+      `△${tri} is rechthoekig bij ${R}: ${reden}.`,
+    ],
+    traps: [
+      {
+        id: 'verkeerd-hoekpunt',
+        f: (v) => v[0] !== goed && naamOpties.includes(v[0]) && v[0][2] !== X,
+        m: `Het hoekpunt van een hoek staat in het midden van de drie letters. Het boogje staat bij ${X}, dus ${X} staat in het midden.`,
+      },
+      {
+        id: 'verkeerd-been',
+        f: (v) => v[0] !== goed && naamOpties.includes(v[0]) && v[0][2] === X,
+        m: `Het hoekpunt klopt, maar de andere letters niet. Die zijn de eindpunten van de twee lijnstukken waar het boogje tussen staat.`,
+      },
+      {
+        id: 'verkeerd-vlak',
+        f: (v) => vlakOpties.includes(v[1]) && v[1] !== vlakTekst(eigen),
+        m: `In dat vlak liggen niet alle drie de punten ${u}, ${X} en ${w}. Zoek het vlak waar de twee benen ${ln(X, R)} en ${ln(X, Y)} allebei in liggen.`,
+      },
+      {
+        id: 'rechte-hoek-verkeerd',
+        f: (v) => [...tri].includes(v[2]) && v[2] !== R,
+        m: `Bij ${X} staat de hoek die je zoekt. De rechte hoek ligt tegenover de langste zijde van △${tri}: de schuine zijde ${ln(P, Q)}.`,
+      },
+    ],
+    // Narekenen met de coördinaten: bij R is de hoek 90° met het inproduct, bij X niet, het goede vlak
+    // bevat alle drie de punten, en elk ander vlak in de lijst niet.
+    v: () => {
+      const p = solidFacts(balkVorm(L, dims)).pts,
+        hoekBij = (k) => hoek3(p[k], ...[...tri].filter((x) => x !== k).map((x) => p[x])),
+        punten = (s) => [...s.split(' ')[1]].map((k) => p[k]),
+        inHet = (s) => [...tri].every((k) => inVlak(p[k], punten(s)));
+      return (
+        near(hoekBij(fields[2].a), 90, 1e-9) &&
+        hoekBij(fields[0].a[2]) < 90 - 1e-6 &&
+        fields[0].a[2] === X &&
+        punten(fields[1].a).every((pt) => inVlak(pt, punten(fields[1].a))) &&
+        inHet(fields[1].a) &&
+        vlakOpties.filter((s) => s !== fields[1].a).every((s) => !inHet(s))
+      );
+    },
+  };
+}
+
+// ---------- 321 Eerst Pythagoras, dan de hoek ----------
+
+function s321pythagorasEnHoek() {
+  const { L, dims, t, bijQ } = balkKeuze(),
+    c = balkHoek(L, dims, t, bijQ, 'cm', true),
+    fields = [{ ...AF(`${c.RQ} =`, c.q, 1, 'cm'), label: `${c.RQ} in cm` }, hoekVeld(c.naam, c.g)];
+  return {
+    q: T(
+      `Van balk ${balkNaam(L)} is ${L[0]}${L[1]} = ${dims[0]} cm, ${L[1]}${L[2]} = ${dims[1]} cm en ${L[0]}${L[4]} = ${dims[2]} cm. Bereken ${c.RQ} en ∠${c.naam}.${needRound(fields)}`,
+    ),
+    fig: c.fig,
+    fields,
+    rek: 'tan',
+    hint: T(BALK_HINT),
+    steps: c.steps,
+    traps: samen([...c.lengteTraps(0, fields[0]), ...c.hoekTraps(1, fields[1])]),
+    v: () => c.v(fields[1].a, fields[0].a),
+  };
+}
+
+// ---------- 322 Een hoek in een balk ----------
+
+function s322hoekInBalk() {
+  const { L, dims, t, bijQ } = balkKeuze(),
+    c = balkHoek(L, dims, t, bijQ, 'cm'),
+    fields = [hoekVeld(c.naam, c.g)];
+  return {
+    q: T(
+      `Van balk ${balkNaam(L)} is ${L[0]}${L[1]} = ${dims[0]} cm, ${L[1]}${L[2]} = ${dims[1]} cm en ${L[0]}${L[4]} = ${dims[2]} cm. Bereken ∠${c.naam}.${needRound(fields)}`,
+    ),
+    fig: c.fig,
+    fields,
+    rek: 'tan',
+    hint: T(BALK_HINT),
+    steps: c.steps,
+    traps: samen(c.hoekTraps(0, fields[0])),
+    v: () => c.v(fields[0].a),
+  };
+}
+
+// ---------- Een piramide ----------
+
+const PIRAMIDES = ['ABCD', 'PQRS', 'EFGH'];
+// Een piramide T.ABCD met een vierkant grondvlak met zijde s en vier even lange opstaande ribben. M is
+// het midden van het grondvlak, recht onder T, en N het midden van de voorste ribbe AB. soort:
+//  - 'ribbe': ∠TAC tussen een opstaande ribbe en de diagonaal van het grondvlak, met de opstaande ribbe r.
+//    AM is de helft van AC, en cos(∠TAC) = AM/TA.
+//  - 'hoogte': dezelfde hoek, met de hoogte h = TM. tan(∠TAC) = TM/AM.
+//  - 'zijvlak': ∠TNM, met de opstaande ribbe r. Eerst TN met Pythagoras in △TAN, dan cos(∠TNM) = MN/TN.
+// v0 kiest het hoekpunt van de hoek bij 'ribbe' en 'hoogte': 0 voor A, 1 voor B.
+function piramideHoek({ Lb, s, soort, r, h, v0 = 0, eh }) {
+  const ord = `T${Lb}MN`,
+    ln = (a, b) => opVolgorde([a, b], ord),
+    dr = (...ks) => opVolgorde(ks, ord),
+    half = s / 2,
+    n2 = rd(2 * s * s, 4),
+    ac = Math.sqrt(n2),
+    am = ac / 2,
+    hoogte = soort === 'hoogte' ? h : Math.sqrt(r * r - (s * s) / 2),
+    vorm = {
+      kind: 'piramide',
+      base: [
+        [0, 0],
+        [s, 0],
+        [s, s],
+        [0, s],
+      ],
+      h: hoogte,
+      letters: `T${Lb}`,
+    },
+    [A, B, C] = Lb,
+    extra = {
+      M: { p: [half, half, 0], zin: 'M is het midden van het grondvlak.' },
+      ...(soort === 'zijvlak'
+        ? { N: { p: [half, 0, 0], zin: `N is het midden van ${A}${B}.` } }
+        : {}),
+    },
+    maten = {
+      [B + C]: `${d(s)} ${eh}`,
+      ...(soort === 'hoogte' ? { TM: `${d(h)} ${eh}` } : { [`T${A}`]: `${d(r)} ${eh}` }),
+    };
+  if (soort === 'zijvlak') {
+    const n = rd(r * r - half * half, 4),
+      tn = Math.sqrt(n),
+      c = half / tn,
+      g = INV.cos(c),
+      wortel = `√${d(n)}`,
+      breuk = `{${d(half)}/${wortel}}`,
+      met = (x, y) => INV.cos(x / y),
+      [TN, MN, TA, AN] = [ln('T', 'N'), ln('M', 'N'), ln('T', A), ln(A, 'N')],
+      lijnen = [TN, MN, ln('T', 'M')],
+      boog = { at: 'N', p: 'T', q: 'M' };
+    return {
+      g,
+      naam: 'TNM',
+      rek: 'cos',
+      vorm,
+      extra,
+      lijnen,
+      boog,
+      fig: ruimteFig({ vorm, extra, lijnen, maten, boog }),
+      hint: `△${dr('T', 'M', 'N')} is rechthoekig bij M, want M ligt recht onder T. Bereken eerst ${TN} met de {{stelling-van-pythagoras|stelling van Pythagoras}} in △${dr('T', A, 'N')}, en laat de wortel staan.`,
+      steps: [
+        `M is het midden van het grondvlak en ligt recht onder T, dus △${dr('T', 'M', 'N')} is rechthoekig bij M.`,
+        H(
+          `${T(`Schets △${dr('T', 'M', 'N')}.`)}<br>${goniTri({
+            L: 'MNT',
+            recht: 'M',
+            maten: { MN: half, NT: tn },
+            labels: { MN: `${d(half)} ${eh}`, NT: `${wortel} ${eh}` },
+            boog: { at: 'N', t: '' },
+            w: 260,
+            maxH: 200,
+          })}`,
+        ),
+        `Van ∠TNM is ${MN} de aanliggende zijde en ${TN} de schuine zijde, dus gebruik je de cosinus. N is het midden van ${A}${B}, dus ${AN} = ${d(half)}, en ${MN} is de helft van ${B}${C}: ${MN} = ${d(half)}. ${TN} bereken je eerst met Pythagoras.`,
+        `△${dr('T', A, 'N')} is rechthoekig bij N, dus ${TN}^2 = ${TA}^2 - ${AN}^2`,
+        `${TN}^2 = ${d(r)}^2 - ${d(half)}^2 = ${d(rd(r * r, 4))} - ${d(rd(half * half, 4))} = ${d(n)}`,
+        `${TN} = ${wortel}`,
+        `cos(∠TNM) = {${MN}/${TN}} = ${breuk} geeft ∠TNM = cos⁻¹(${breuk}) ≈ ${af(g, 1)}°`,
+      ],
+      traps: (i, fld) => [
+        trap(
+          'verkeerd-vlak',
+          `Je hebt de opstaande ribbe ${TA} gebruikt. Die ligt niet in △${dr('T', 'M', 'N')}: daar hoort ${TN} bij, de hoogtelijn van zijvlak T${A}${B}.`,
+          als(i, met(half, r), fld),
+        ),
+        trap(
+          'pythagoras-opgeteld',
+          `Je hebt bij Pythagoras opgeteld. ${TA} is de schuine zijde van △${dr('T', A, 'N')}, dus trek je af: ${TN}² = ${TA}² − ${AN}².`,
+          als(i, met(half, Math.sqrt(r * r + half * half)), fld),
+        ),
+        trap(
+          'halve-zijde-vergeten',
+          `${MN} is de helft van ${B}${C}, want M is het midden van het grondvlak.`,
+          als(i, met(s, tn), fld),
+        ),
+        trap(
+          'wortel-vergeten',
+          `Je hebt ${TN}² in de breuk gezet in plaats van ${TN}. Laat de wortel staan: ${TN} = ${wortel}.`,
+          als(i, met(half, n), fld),
+        ),
+        trap(
+          'te-vroeg-afgerond',
+          VROEG,
+          als(i, met(half, rd(tn, 1)), fld),
+          als(i, met(half, rd(tn, 0)), fld),
+          als(i, INV.cos(rd(c, 2)), fld),
+        ),
+        trap(
+          'sin-en-cos-verwisseld',
+          `Je hebt sin en cos verwisseld. ${MN} ligt tegen ∠TNM aan, en bij de aanliggende zijde en de schuine zijde hoort cos.`,
+          als(i, INV.sin(c), fld),
+        ),
+        trap(
+          'tan-terwijl-schuin-meedoet',
+          `De schuine zijde ${TN} doet mee, dus je gebruikt sin of cos. Met tan reken je alleen met de twee rechthoekszijden.`,
+          als(i, INV.tan(c), fld),
+        ),
+        trap('cos-in-plaats-van-inverse', inverse('cos'), als(i, GON.cos(c), fld)),
+        trap('rekenmachine-in-radialen', RAD, als(i, RADINV.cos(c), fld)),
+      ],
+      // Anders gerekend: de hoek bij N tussen NT en NM met het inproduct.
+      v: (antwoord) => {
+        const T3 = [half, half, hoogte],
+          A3 = [0, 0, 0];
+        return (
+          near(len3(sub3(T3, A3)), r, 1e-9) &&
+          near(hoek3([half, 0, 0], T3, [half, half, 0]), antwoord, 1e-9)
+        );
+      },
+    };
+  }
+  const V = Lb[v0],
+    U = Lb[v0 + 1],
+    W = Lb[v0 + 2],
+    naam = `T${V}${W}`,
+    [VW, VU, UW, VM, TV] = [ln(V, W), ln(V, U), ln(U, W), ln(V, 'M'), ln('T', V)],
+    halfW = `½√${d(n2)}`,
+    ribbe = soort === 'ribbe',
+    f = ribbe ? 'cos' : 'tan',
+    x = ribbe ? am / r : h / am,
+    g = INV[f](x),
+    breuk = ribbe ? `{${halfW}/${d(r)}}` : `{${d(h)}/${halfW}}`,
+    met = (amWaarde) => (ribbe ? INV.cos(amWaarde / r) : INV.tan(h / amWaarde)),
+    lijnen = [VW, ln('T', 'M')],
+    boog = { at: V, p: 'T', q: W };
+  const schets = gelijkbenigFig({
+    L: `${V}${W}T`,
+    top: 'T',
+    voet: 'M',
+    basis: ac,
+    been: Math.hypot(am, hoogte),
+    labels: ribbe
+      ? { [`${V}T`]: `${d(r)} ${eh}`, [`${V}M`]: `${halfW} ${eh}` }
+      : { TM: `${d(h)} ${eh}`, [`${V}M`]: `${halfW} ${eh}` },
+    boog: { at: V, t: '' },
+    w: 260,
+    maxH: 200,
+  });
+  return {
+    g,
+    naam,
+    rek: f,
+    vorm,
+    extra,
+    lijnen,
+    boog,
+    fig: ruimteFig({ vorm, extra, lijnen, maten, boog }),
+    hint: `M is het midden van het grondvlak en ligt recht onder T, dus △${dr('T', V, 'M')} is rechthoekig bij M. ${VM} is de helft van de diagonaal ${VW}: bereken ${VW} met de {{stelling-van-pythagoras|stelling van Pythagoras}} en laat de wortel staan.`,
+    steps: [
+      `M is het midden van het grondvlak en ligt recht onder T. M ligt op ${VW}, dus ∠${naam} ligt in △${dr('T', V, 'M')}, en die is rechthoekig bij M.`,
+      H(`${T(`Schets △${dr('T', V, W)} met de hoogte TM.`)}<br>${schets}`),
+      ribbe
+        ? `Van ∠${naam} is ${VM} de aanliggende zijde en ${TV} de schuine zijde, dus gebruik je de cosinus. ${VM} is de helft van de diagonaal ${VW}: bereken ${VW} eerst met Pythagoras.`
+        : `Van ∠${naam} is TM de overstaande zijde en ${VM} de aanliggende zijde, dus gebruik je de tangens. ${VM} is de helft van de diagonaal ${VW}: bereken ${VW} eerst met Pythagoras.`,
+      `△${dr(V, U, W)} is rechthoekig bij ${U}, dus ${VW}^2 = ${VU}^2 + ${UW}^2`,
+      `${VW}^2 = ${d(s)}^2 + ${d(s)}^2 = ${d(rd(s * s, 4))} + ${d(rd(s * s, 4))} = ${d(n2)}`,
+      `${VW} = √${d(n2)}, dus ${VM} = ${halfW}`,
+      ribbe
+        ? `cos(∠${naam}) = {${VM}/${TV}} = ${breuk} geeft ∠${naam} = cos⁻¹(${breuk}) ≈ ${af(g, 1)}°`
+        : `tan(∠${naam}) = {TM/${VM}} = ${breuk} geeft ∠${naam} = tan⁻¹(${breuk}) ≈ ${af(g, 1)}°`,
+    ],
+    traps: (i, fld) => [
+      trap(
+        'halve-diagonaal-vergeten',
+        `Je hebt de hele diagonaal ${VW} gebruikt. M is het midden van ${VW}, dus ${VM} is de helft: ${VM} = ${halfW}.`,
+        als(i, met(ac), fld),
+      ),
+      trap(
+        'verkeerd-vlak',
+        `Je hebt met de halve ribbe ${d(half)} gerekend, alsof de hoek in een zijvlak ligt. ∠${naam} ligt in het diagonaalvlak T${V}${W}: daar hoort ${VM} bij, de helft van de diagonaal ${VW}.`,
+        als(i, met(half), fld),
+      ),
+      trap(
+        'wortel-vergeten',
+        `Je hebt ${VW}² gebruikt in plaats van ${VW}. Laat de wortel staan: ${VW} = √${d(n2)}.`,
+        als(i, met(n2 / 2), fld),
+      ),
+      trap(
+        'te-vroeg-afgerond',
+        VROEG,
+        als(i, met(rd(am, 1)), fld),
+        als(i, met(rd(ac, 1) / 2), fld),
+        als(i, INV[f](rd(x, 2)), fld),
+      ),
+      ...(ribbe
+        ? [
+            trap(
+              'sin-en-cos-verwisseld',
+              `Je hebt sin en cos verwisseld. ${VM} ligt tegen ∠${naam} aan, en bij de aanliggende zijde en de schuine zijde hoort cos.`,
+              als(i, INV.sin(x), fld),
+            ),
+            trap(
+              'tan-terwijl-schuin-meedoet',
+              `De schuine zijde ${TV} doet mee, dus je gebruikt sin of cos. Met tan reken je alleen met de twee rechthoekszijden.`,
+              als(i, INV.tan(x), fld),
+            ),
+          ]
+        : [
+            trap(
+              'overstaand-aanliggend-verwisseld',
+              `Je hebt overstaand en aanliggend verwisseld. tan(∠${naam}) is de zijde tegenover ${V} gedeeld door de zijde die tegen ${V} aan ligt: TM/${VM}.`,
+              als(i, INV.tan(1 / x), fld),
+            ),
+            trap(
+              'sin-of-cos-zonder-schuine-zijde',
+              `De schuine zijde ${TV} doet hier niet mee: je kent de twee rechthoekszijden TM en ${VM}. Dan gebruik je tan.`,
+              als(i, INV.sin(x), fld),
+              als(i, INV.cos(x), fld),
+            ),
+          ]),
+      trap(`${f}-in-plaats-van-inverse`, inverse(f), als(i, GON[f](x), fld)),
+      trap('rekenmachine-in-radialen', RAD, als(i, RADINV[f](x), fld)),
+    ],
+    // Anders gerekend: de hoek bij V tussen VT en VW met het inproduct, met de coördinaten.
+    v: (antwoord) => {
+      const p = solidFacts(vorm).pts;
+      return (
+        (soort === 'hoogte' || near(len3(sub3(p.T, p[V])), r, 1e-9)) &&
+        near(hoek3(p[V], p.T, p[W]), antwoord, 1e-9)
+      );
+    },
+  };
+}
+
+// ---------- 323 Een hoek in een piramide ----------
+
+function s323piramide() {
+  const soort = pick(['ribbe', 'hoogte', 'zijvlak']),
+    { Lb, s, r, h, v0 } = until(
+      () => ({
+        Lb: pick(PIRAMIDES),
+        s: 2 * ri(2, 6),
+        ...(soort === 'hoogte' ? { h: ri(3, 12) } : { r: ri(4, 14) }),
+        v0: soort === 'zijvlak' ? 0 : ri(0, 1),
+      }),
+      ({ s, r, h }) => {
+        const am = s / Math.SQRT2,
+          tn2 = r * r - (s * s) / 4,
+          g =
+            soort === 'ribbe'
+              ? r > am && INV.cos(am / r)
+              : soort === 'hoogte'
+                ? INV.tan(h / am)
+                : tn2 > 0 &&
+                  !Number.isInteger(Math.sqrt(tn2)) &&
+                  r > am &&
+                  INV.cos(s / 2 / Math.sqrt(tn2));
+        // Geen hoek die precies uitkomt, zoals 45° bij een ribbe even lang als de zijde: dan is er niets af te ronden.
+        return g >= 30 && g <= 72 && !near(g, rd(g, 1), 1e-6);
+      },
+    ),
+    c = piramideHoek({ Lb, s, soort, r, h, v0, eh: 'cm' }),
+    fields = [hoekVeld(c.naam, c.g)],
+    gegeven =
+      soort === 'hoogte'
+        ? `De hoogte TM is ${h} cm.`
+        : `De opstaande ribben zijn allemaal ${r} cm lang.`;
+  return {
+    q: T(
+      `Piramide T.${Lb} heeft een vierkant grondvlak met zijde ${s} cm. ${gegeven} M is het midden van het grondvlak${soort === 'zijvlak' ? ` en N het midden van ${Lb[0]}${Lb[1]}` : ''}. Bereken ∠${c.naam}.${needRound(fields)}`,
+    ),
+    fig: c.fig,
+    fields,
+    rek: c.rek,
+    hint: T(c.hint),
+    steps: c.steps,
+    traps: samen(c.traps(0, fields[0])),
+    v: () => c.v(fields[0].a),
+  };
+}
+
+// ---------- 324 Goniometrie in de ruimte in situaties ----------
+
+// Eigen situaties met een balk (ABCD.EFGH) of een piramide (T.ABCD). Bij een balk is de driehoek die
+// uit DIAG met de rechte hoek bij R en de ribbe in richting i; bijQ zegt of de hoek bij Q ligt.
+const SITUATIES = [
+  {
+    soort: 'balk',
+    R: [1, 1, 0],
+    i: 2,
+    bijQ: true,
+    eh: 'cm',
+    maak: () => ({ dims: [5 * ri(10, 14), 5 * ri(6, 9), 5 * ri(6, 10)] }),
+    q: ({ dims: [l, b, h] }) =>
+      `Een verhuisdoos is ${l} cm lang, ${b} cm breed en ${h} cm hoog. Een poetsstok staat schuin in de doos, van een hoek van de bodem naar de hoek van de bovenkant die er het verst vanaf ligt. Welke hoek maakt de stok met de bodem?`,
+    schets: 'ABCD is de bodem en EFGH de bovenkant. De stok loopt van A naar G.',
+    zin: (a) => `De stok maakt een hoek van ongeveer ${a}° met de bodem.`,
+  },
+  {
+    soort: 'balk',
+    R: [0, 0, 0],
+    i: 2,
+    bijQ: false,
+    eh: 'm',
+    maak: () => ({ dims: [ri(40, 60) / 10, ri(30, 40) / 10, ri(24, 28) / 10] }),
+    q: ({ dims: [l, b, h] }) =>
+      `Voor een feest hangt Sem een slinger strak van een hoek van het plafond naar de hoek van de vloer die er het verst vanaf ligt. De kamer is ${d(l)} meter lang, ${d(b)} meter breed en ${d(h)} meter hoog. In de hoek waar de slinger begint, komen twee muren samen in een verticale lijn. Welke hoek maakt de slinger met die lijn?`,
+    schets:
+      'ABCD is de vloer en EFGH het plafond. De slinger loopt van E naar C, en AE is de verticale lijn in de hoek.',
+    zin: (a) => `De slinger maakt een hoek van ongeveer ${a}° met de verticale lijn.`,
+  },
+  {
+    soort: 'hoogte',
+    eh: 'm',
+    maak: () => ({ s: ri(10, 14) / 5, h: ri(14, 20) / 10 }),
+    q: ({ s, h }) =>
+      `Een tent heeft de vorm van een piramide met een vierkante bodem van ${d(s)} bij ${d(s)} meter. Een stok in het midden houdt de top ${d(h)} meter boven de bodem. Langs de vier schuine ribben loopt een naad. Welke hoek maakt een naad met de bodem?`,
+    schets: 'ABCD is de bodem, T de top en M het midden van de bodem. Een naad loopt van A naar T.',
+    zin: (a) => `Een naad maakt een hoek van ongeveer ${a}° met de bodem.`,
+  },
+  {
+    soort: 'ribbe',
+    eh: 'm',
+    maak: () => ({ s: ri(4, 8), r: ri(9, 20) / 2 }),
+    q: ({ s, r }) =>
+      `Het dak van een vierkante toren is een piramide. De zoldervloer onder het dak is ${d(s)} bij ${d(s)} meter, en de vier schuine ribben van het dak zijn elk ${d(r)} meter lang. Welke hoek maakt een schuine ribbe met de zoldervloer?`,
+    schets:
+      'ABCD is de zoldervloer, T de top en M het midden van de vloer. Een schuine ribbe loopt van A naar T.',
+    zin: (a) => `Een schuine ribbe maakt een hoek van ongeveer ${a}° met de zoldervloer.`,
+  },
+  {
+    soort: 'zijvlak',
+    eh: 'm',
+    maak: () => ({ s: ri(6, 10) / 2, r: ri(26, 40) / 10 }),
+    q: ({ s, r }) =>
+      `Een tuinhuisje heeft een piramidedak op een vierkante zoldervloer van ${d(s)} bij ${d(s)} meter. De vier schuine ribben van het dak zijn elk ${d(r)} meter lang. Over het midden van elk dakvlak loopt een rij dakpannen recht omlaag, van de top naar het midden van de dakrand. Welke hoek maakt die rij met de zoldervloer?`,
+    schets:
+      'ABCD is de zoldervloer, T de top, M het midden van de vloer en N het midden van dakrand AB. De rij dakpannen loopt van T naar N.',
+    zin: (a) => `De rij dakpannen maakt een hoek van ongeveer ${a}° met de zoldervloer.`,
+  },
+];
+
+function s324situatie() {
+  const sit = pick(SITUATIES);
+  let c, x;
+  if (sit.soort === 'balk') {
+    const t = DIAG_ALLE.find((k) => k.i === sit.i && k.R.every((b, a) => b === sit.R[a]));
+    // De diagonaal van het zijvlak is geen heel getal: dan blijft er een wortel staan.
+    x = until(sit.maak, ({ dims }) => {
+      const n = [0, 1, 2].filter((a) => a !== t.i).reduce((s, a) => s + dims[a] * dims[a], 0);
+      return !Number.isInteger(rd(Math.sqrt(n), 6));
+    });
+    const b = balkHoek('ABCDEFGH', x.dims, t, sit.bijQ, sit.eh);
+    c = { ...b, rek: 'tan', traps: b.hoekTraps, hint: BALK_HINT };
+  } else {
+    x = until(sit.maak, ({ s, r, h }) => {
+      const am = s / Math.SQRT2,
+        g =
+          sit.soort === 'ribbe'
+            ? r > am && INV.cos(am / r)
+            : sit.soort === 'hoogte'
+              ? INV.tan(h / am)
+              : r > am && INV.cos(s / 2 / Math.sqrt(r * r - (s * s) / 4));
+      return g >= 20 && g <= 75 && !near(g, rd(g, 1), 1e-6);
+    });
+    c = piramideHoek({ Lb: 'ABCD', soort: sit.soort, ...x, eh: sit.eh });
+  }
+  const fields = [{ ...AF('hoek =', c.g, 1, '°'), label: 'de hoek in graden' }];
+  return {
+    q: T(`${sit.q(x)}${needRound(fields)}`),
+    fields,
+    rek: c.rek,
+    hint: T(
+      `Maak een schets met letters, en zoek de rechthoekige driehoek waar de hoek in ligt. ${c.hint}`,
+    ),
+    steps: [
+      H(`${T(`Maak een schets met letters. ${sit.schets}`)}<br>${c.fig}`),
+      ...c.steps,
+      sit.zin(af(c.g, 1)),
+    ],
+    traps: samen(c.traps(0, fields[0])),
+    v: () => c.v(fields[0].a),
+  };
+}
+
+// Alle driehoeken in een diagonaalvlak, ook als de diagonaal van het zijvlak gestippeld is: voor de
+// situaties, waar de schets in de uitwerking staat.
+const DIAG_ALLE = [];
+for (const R of BIT)
+  for (const i of [0, 1, 2]) {
+    const [j, k] = [0, 1, 2].filter((a) => a !== i),
+      Q = flip(R, j, k),
+      S = [flip(R, j), flip(R, k)]
+        .map((s) => ({ s, n: gemeten(R, s) + gemeten(s, Q) }))
+        .sort((a, b) => b.n - a.n)[0].s;
+    DIAG_ALLE.push({ R, i, P: flip(R, i), Q, S });
+  }
+
+// ---------- De uitleg ----------
+
+const VB_BALK = balkHoek(
+  'ABCDEFGH',
+  [6, 4, 3],
+  DIAG_ALLE.find((x) => idx(x.R) === 5 && x.i === 1),
+  true,
+  'cm',
+);
+const VB_PIRAMIDE = piramideHoek({ Lb: 'ABCD', s: 8, soort: 'ribbe', r: 9, eh: 'cm' });
+
+export default {
+  slug: 'goniometrie-in-de-ruimte',
+  title: 'Goniometrie in de ruimte',
+  intro:
+    'Een hoek in een balk of een piramide bereken je in een rechthoekige driehoek die in de ruimtefiguur ligt. Hier leer je een hoek met drie letters benoemen, het vlak van de hoek zoeken en schetsen, en eerst een lengte berekenen met Pythagoras. Daarna bereken je de hoek met sin, cos of tan.',
+  description:
+    'Goniometrie in de ruimte oefenen: hoeken in een balk en een piramide berekenen met Pythagoras en sin, cos of tan. Havo 3, gratis met uitleg en uitwerkingen.',
+  rek: 'tan',
+  videos: {},
+  skills: [
+    [320, 'Een hoek in een balk benoemen', s320benoemen],
+    [321, 'Eerst Pythagoras, dan de hoek', s321pythagorasEnHoek],
+    [322, 'Een hoek in een balk berekenen', s322hoekInBalk],
+    [323, 'Een hoek in een piramide berekenen', s323piramide],
+    [324, 'Goniometrie in de ruimte in situaties', s324situatie],
+  ],
+  learn: [
+    {
+      t: 'Een hoek met drie letters',
+      p: [
+        'In een ruimtefiguur komen bij een hoekpunt drie of meer lijnen samen. Daarom noem je een hoek met drie letters, zoals ∠FAG. De middelste letter is het hoekpunt. De andere twee letters zijn de eindpunten van de benen: hier AF en AG.',
+        'AG is een {{=ruimtediagonaal|ruimtediagonaal}}: die loopt dwars door de balk, van een hoekpunt naar het hoekpunt dat er het verst vanaf ligt. Een {{=diagonaalvlak|diagonaalvlak}} is een rechthoek binnen in de balk, door twee ribben die schuin tegenover elkaar liggen, zoals ADGF.',
+        'Een hoek ligt in het vlak waar zijn twee benen allebei in liggen. Bij ∠FAG is dat diagonaalvlak ADGF.',
+      ],
+      ex: {
+        q:
+          T(
+            'In balk ABCD.EFGH zijn AF en AG getekend, en bij A staat een boogje. Hoe heet de hoek, en in welk vlak ligt hij?',
+          ) + VB_BALK.fig,
+        steps: [
+          'Het boogje staat bij A, dus A staat in het midden: ∠FAG.',
+          'AF en AG liggen allebei in diagonaalvlak ADGF, dus ∠FAG ligt in diagonaalvlak ADGF.',
+          '△AFG is rechthoekig bij F, want ribbe FG staat loodrecht op zijvlak ABFE, en AF ligt in dat zijvlak.',
+        ],
+      },
+      watch:
+        'Zet het hoekpunt altijd in het midden. ∠AFG is een andere hoek dan ∠FAG: die zit bij F.',
+    },
+    {
+      t: 'Een hoek in een balk berekenen',
+      p: [
+        'Zo bereken je een hoek in een balk:',
+        '1. Zoek het vlak waar de twee benen van de hoek in liggen, en schets dat vlak apart. Een diagonaalvlak is een rechthoek.',
+        '2. Zoek de rechte hoek. Een ribbe staat loodrecht op elk lijnstuk in een zijvlak waar hij loodrecht op staat.',
+        '3. Bereken de lengte die je mist met de {{stelling-van-pythagoras|stelling van Pythagoras}}. Laat de wortel staan, zoals √45.',
+        '4. Schrijf de verhouding op met de wortel erin, en reken pas dan de hoek uit met de Rekenhulp.',
+      ],
+      ex: {
+        q:
+          T(
+            'Van balk ABCD.EFGH is AB = 6 cm, BC = 4 cm en AE = 3 cm. Bereken ∠FAG. Rond af op één decimaal.',
+          ) + VB_BALK.fig,
+        steps: VB_BALK.steps,
+      },
+      watch:
+        'Rond de wortel niet eerst af, maar typ tan⁻¹(4 ÷ √45) in één keer in de Rekenhulp. Gebruik de diagonaal van het zijvlak, en niet een ribbe of de ruimtediagonaal.',
+    },
+    {
+      t: 'Een hoek in een piramide',
+      p: [
+        'Bij een piramide T.ABCD met een vierkant grondvlak en vier even lange opstaande ribben staat de top T recht boven het midden M van het grondvlak. M is het snijpunt van de diagonalen AC en BD.',
+        'Daardoor is △TAM rechthoekig bij M. Daarin ligt de hoek tussen de opstaande ribbe TA en het grondvlak: ∠TAC. AM is de helft van de diagonaal AC, en AC bereken je met Pythagoras.',
+      ],
+      ex: {
+        q:
+          T(
+            'Piramide T.ABCD heeft een vierkant grondvlak met zijde 8 cm. De opstaande ribben zijn allemaal 9 cm lang. M is het midden van het grondvlak. Bereken ∠TAC. Rond af op één decimaal.',
+          ) + VB_PIRAMIDE.fig,
+        steps: VB_PIRAMIDE.steps,
+      },
+      watch: 'AM is de helft van AC. Vergeet niet door 2 te delen.',
+    },
+  ],
+};

@@ -236,8 +236,27 @@ function solidFacts(opts = {}) {
     base: word(m.baseIdx),
     top: word(m.topIdx),
     hidden: m.edges.filter((e) => e.hidden).map((e) => word([e.i, e.j])),
+    // De zijvlakken die van je af gekeerd zijn: een lijnstuk daarop teken je gestippeld (#365).
+    hiddenFaces: m.faces.filter((f) => !f.vis).map((f) => word(f.idx)),
     pts: Object.fromEntries(m.names.map((k, i) => [k, [...m.P3[i]]])),
   };
+}
+
+// De beschrijving van solid() voor een schermlezer, zonder te tekenen en zonder lengtes, letters als
+// ? of een gekleurd zijvlak. Voor een eigen figuur die op een ruimtefiguur bouwt, zoals een balk met
+// een hoek erin (#365); die zet er zelf achter wat hij nog tekent.
+function solidLabel(opts = {}) {
+  const m = solidModel(opts);
+  return solidDesc(m, {
+    show: opts.letters !== false,
+    shown: (k) => m.names[k],
+    hidden: m.edges.filter((e) => e.hidden),
+    lens: [],
+    fillIdx: null,
+    label: opts.label || '',
+    counts: opts.counts ?? true,
+    cw: !!opts.cw,
+  });
 }
 
 function solidDesc(m, { show, shown, hidden, lens, fillIdx, label, counts, cw }) {
@@ -462,4 +481,4 @@ function solid(opts = {}) {
   return `<svg class="fig" role="img" aria-label="${attr(desc)}" width="${W.toFixed(0)}" height="${Ht.toFixed(0)}" viewBox="0 0 ${W.toFixed(0)} ${Ht.toFixed(0)}">${o}</svg>`;
 }
 
-export { net, solid, solidFacts };
+export { net, solid, solidFacts, solidLabel };

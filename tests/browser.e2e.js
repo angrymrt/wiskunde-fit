@@ -414,7 +414,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     assert.equal(new URL(p.url()).pathname, '/meetkunde');
     // Een domein wacht op de hoofdstukken van de boeken (#206).
     await p.waitForSelector('h1:text-is("Meetkunde")');
-    assert.equal(await p.locator('main a.par').count(), 19);
+    assert.equal(await p.locator('main a.par').count(), 20);
     assert.ok(await p.$('main a[href="/methode-indeling/getal-en-ruimte-13-havo-3"]'));
     await p.screenshot({ path: `${shotDir}domein.png`, fullPage: true });
     // Ook als je meteen op een domein binnenkomt, staan de intro's van de onderwerpen er nadat de pagina
@@ -423,7 +423,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     await koud.goto(`${siteUrl}meetkunde`, { waitUntil: 'networkidle' });
     await koud.waitForFunction(() => window.wiskundefit);
     const notes = await koud.$$eval('main .par-note', (n) => n.map((x) => x.textContent.trim()));
-    assert.equal(notes.length, 19);
+    assert.equal(notes.length, 20);
     assert.ok(
       notes.every((t) => t && !t.includes('undefined')),
       notes.join(' | '),
@@ -444,7 +444,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     await p.screenshot({ path: `${shotDir}uitleg-balk.png` });
 
     // Na het laatste onderwerp van een domein ga je terug naar de pagina van het domein.
-    await p.goto(at('/goniometrische-verhoudingen'));
+    await p.goto(at('/goniometrie-in-de-ruimte'));
     assert.equal(
       await p.locator('.pager a[href="/meetkunde"]', { hasText: 'Alle onderwerpen' }).count(),
       1,
@@ -4100,15 +4100,17 @@ const LIMITS = {
   // Haakjes zetten en rekentekens zetten (#262) maakten er 222: 8,0 kB, dus de grens ging van 8 naar 8,5.
   // Machten herleiden (#306) maakte er 248: 8,6 kB, dus de grens ging van 8,5 naar 9.
   // Hoofdstuk 4 van havo/vwo 1 (#269) bracht het op 277 vraagsoorten, en er komen er nog elf: 9,3 kB na laag 2, dus de grens ging van 9 naar 10.
-  page: { sent: 10, why: 'een vooraf gebouwde pagina' },
+  // Met Goniometrie in de ruimte (#365) zijn het 324 vraagsoorten: Cijfers is 10,1 kB, dus de grens ging van 10 naar 10,5.
+  page: { sent: 10.5, why: 'een vooraf gebouwde pagina' },
   // Alleen Zo maken we de vragen: alle 184 vraagsoorten en drie roosters staan erin (10,1 kB, dus de grens ging van 10 naar 10,5).
   // Rekenen met breuken (#244) voegde er zes toe (nu 200 vraagsoorten): 10,6 kB, dus de grens ging van 10,5 naar 11.
   // De puzzels (#262) voegden er vijf toe (nu 220 vraagsoorten): 11,1 kB, dus de grens ging van 11 naar 11,5.
   // Hoofdstuk 4 van havo/vwo 1 (#269) bracht het op 288 vraagsoorten: 12,9 kB, dus de grens ging van 12,5 naar 13.
   // Hoofdstuk 6 van havo 3 (#102): met Hellingen en Tangens zijn het 304 vraagsoorten, 13,2 kB, dus de grens ging van 13 naar 13,5.
   // Met Sinus en cosinus (#363) erbij zijn het 311 vraagsoorten; de grens blijft 13,5.
+  // Met Goniometrische verhoudingen (#364) en Goniometrie in de ruimte (#365) zijn het 324 vraagsoorten, 13,6 kB, dus de grens ging van 13,5 naar 14.
   lijst: {
-    sent: 13.5,
+    sent: 14,
     why: 'de pagina met alle vraagsoorten; groeit met elke vraagsoort (H5 havo 3, #101)',
   },
   shell: { sent: 2.5, why: 'een schil of de 404-pagina' },
@@ -4152,7 +4154,9 @@ const LIMITS = {
   // catalogus: adres, naam en nummers. Na de eerste laag was het 78,2 kB onverpakt, dus de grens ging van 78 naar 80 kB.
   // Hoofdstuk 6 van havo 3 (#102) voegt vijf onderwerpen en ongeveer 35 vraagsoorten toe. Met Hellingen (#361) en zijn
   // drie woorden was het net boven 80,0 kB onverpakt, dus de grens ging van 80 naar 82 kB.
-  start: { sent: 33, own: 82, why: 'de code bij het eerste bezoek' },
+  // Met Goniometrie in de ruimte (#365), het vijfde onderwerp en twee woorden erbij, is het 33,1 kB verstuurd,
+  // dus de grens ging van 33 naar 34.
+  start: { sent: 34, own: 82, why: 'de code bij het eerste bezoek' },
   // De tellen voor de pagina Cijfers (src/js/cijfers-data.js). Dit bestand groeit met elke week aan
   // tellen en valt niet onder de code bij het eerste bezoek. Wordt het te groot, dan moet de build de
   // cijfers beperken of in delen splitsen. Nu is het 5,4 kB zelf en 1,0 kB verstuurd (vier dagen
@@ -4161,7 +4165,8 @@ const LIMITS = {
   tellen: { sent: 8, own: 30, why: 'het bestand met de tellen voor Cijfers' },
   // Een scherm in een eigen bestand (scripts/later-schermen.js), dat pas laadt als het nodig is.
   // Het scherm Zo maken we de vragen groeit met elke vraagsoort. Hoofdstuk 4 van havo/vwo 1 (#269) bracht het op 20,9 kB: de grens ging van 20 naar 22 kB.
-  scherm: { sent: 7, own: 22, why: 'een scherm in een eigen bestand' },
+  // Met hoofdstuk 6 van havo 3 tot en met Goniometrie in de ruimte (#365) is het 22,2 kB: de grens ging van 22 naar 24 kB.
+  scherm: { sent: 7, own: 24, why: 'een scherm in een eigen bestand' },
   topic: { sent: 14, own: 40, why: 'de code van een onderwerp' },
   // De figuren voor ruimtefiguren (src/js/ruimtefiguren.js en ruimte.js, #232) worden door vier onderwerpen gedeeld en
   // staan daarom in een eigen gedeeld bestand: 16,2 kB verstuurd en 46,3 kB zelf. Dat bestand laadt alleen bij die

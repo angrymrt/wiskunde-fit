@@ -321,4 +321,9 @@ export default {
   317: 's317hulplijn',
   318: 's318hoogtelijn',
   319: 's319situatie',
+  320: 's320benoemen',
+  321: 's321pythagorasEnHoek',
+  322: 's322hoekInBalk',
+  323: 's323piramide',
+  324: 's324situatie',
 };

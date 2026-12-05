@@ -587,6 +587,18 @@ export const WOORDEN = {
       'Een hoek van 180°: de twee benen liggen in elkaars verlengde. Twee hoeken naast elkaar op een rechte lijn zijn samen 180°.',
     onderwerp: 'goniometrische-verhoudingen',
   },
+  ruimtediagonaal: {
+    naam: 'ruimtediagonaal',
+    uitleg:
+      'Een lijnstuk dwars door een balk of kubus, van een hoekpunt naar het hoekpunt dat er het verst vanaf ligt. In balk ABCD.EFGH zijn AG, BH, CE en DF de ruimtediagonalen.',
+    onderwerp: 'goniometrie-in-de-ruimte',
+  },
+  diagonaalvlak: {
+    naam: 'diagonaalvlak',
+    uitleg:
+      'Een rechthoek binnen in een balk of kubus, door twee ribben die schuin tegenover elkaar liggen, zoals ACGE in balk ABCD.EFGH. Er liggen twee ruimtediagonalen in.',
+    onderwerp: 'goniometrie-in-de-ruimte',
+  },
 };
 
 // De lijst "Woorden in dit onderwerp" onder de uitleg, als HTML. De build zet hem in de vooraf

@@ -36,6 +36,7 @@ import hellingen from './hellingen.js';
 import tangens from './tangens.js';
 import sinCos from './sinus-en-cosinus.js';
 import goniVerhoudingen from './goniometrische-verhoudingen.js';
+import goniRuimte from './goniometrie-in-de-ruimte.js';
 import ruimtefiguren from './ruimtefiguren-herkennen.js';
 import vierkantRechthoek from './vierkant-en-rechthoek.js';
 import blokjes from './blokjes-tellen.js';
@@ -170,6 +171,7 @@ const DOMAINS = [
       tangens,
       sinCos,
       goniVerhoudingen,
+      goniRuimte,
     ],
   },
   {
@@ -212,6 +214,7 @@ const PREREQUISITES = new Map([
   [tangens, [hellingen, pythagoras]],
   [sinCos, [tangens]],
   [goniVerhoudingen, [sinCos]],
+  [goniRuimte, [goniVerhoudingen, pythagoras, kubusBalk, piramide]],
   [blokjes, [vierkantRechthoek]],
   [kubusBalk, [ruimtefiguren, vierkantRechthoek]],
   [cirkel, [vierkantRechthoek]],
