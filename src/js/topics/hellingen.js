@@ -446,8 +446,17 @@ function betekenis() {
       { id: 'percentage-als-hoek', f: (w) => w[0] === hoek || w[0] === deelVanRecht, m: GEEN_HOEK },
       { id: 'hellingsgetal-omgedraaid', f: (w) => w[0] === om, m: OMGEDRAAID },
     ],
-    // Het hellingsgetal × 100 meter horizontaal is p meter verticaal.
-    v: () => near((p / 100) * 100, p, 1e-9) && (p / 100) * 90 !== p,
+    // Bepaal uit de tekst van elke zin of hij klopt: alleen een zin met "H meter horizontaal" en
+    // "V meter omhoog" kan kloppen, en dan moet V : H gelijk zijn aan het percentage. Een zin over
+    // een hoek klopt nooit. Precies één zin klopt, en dat is de gemarkeerde.
+    v: () => {
+      const klopt = (zin) => {
+        const m = /(\d+) meter horizontaal opschuift, ga je (\d+) meter omhoog/.exec(zin);
+        return m !== null && near(Number(m[2]) / Number(m[1]), p / 100, 1e-9);
+      };
+      const juist = opts.filter(klopt);
+      return juist.length === 1 && juist[0] === opts[0];
+    },
   };
 }
 function s293steiler() {
