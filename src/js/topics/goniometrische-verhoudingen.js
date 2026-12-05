@@ -1045,8 +1045,8 @@ function s318hoogtelijn() {
 // zoek is de rol van de zijde die je zoekt, of 'hoek'. stand is zo dat de grond horizontaal ligt.
 const SITUATIES = [
   () => {
-    const a = ri(12, 28),
-      l = ri(12, 32) * 50,
+    const a = ri(8, 20),
+      l = ri(4, 16) * 50,
       hoog = coin();
     return {
       L: 'OVT',
