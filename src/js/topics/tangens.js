@@ -474,8 +474,11 @@ function hoekVraag(tweede, o = 0) {
           als(o + 1, 180 - hA, f1),
         ),
     ].filter(Boolean),
-    // Terugrekenen: met de hoek en de aanliggende zijde krijg je de overstaande zijde weer.
-    v: () => near(p * (Math.sin(rad(hA)) / Math.cos(rad(hA))), q, 1e-9) && near(hA + hB, 90),
+    // Beide hoeken apart narekenen met atan2 uit de zijden, en de hoekensom van de twee scherpe hoeken.
+    v: () =>
+      near(deg(Math.atan2(q, p)), hA, 1e-9) &&
+      near(deg(Math.atan2(p, q)), hB, 1e-9) &&
+      near(deg(Math.atan2(q, p)) + deg(Math.atan2(p, q)), 90, 1e-9),
   };
 }
 function s299hoek() {
@@ -589,24 +592,24 @@ const KIJK = [
     top: 'de as van de wieken',
     kort: 'de as',
     voet: 'de voet van de mast',
-    x: () => ri(60, 150),
-    hoek: [30, 55],
+    x: () => ri(80, 140),
+    hoek: [30, 45],
   },
   {
     intro: 'In een sporthal staat een klimwand.',
     top: 'de bovenkant van de wand',
     kort: 'de bovenkant',
     voet: 'de wand',
-    x: () => ri(60, 200) / 10,
-    hoek: [35, 60],
+    x: () => ri(60, 100) / 10,
+    hoek: [40, 60],
   },
   {
     intro: 'Een drone hangt stil boven een grasveld.',
     top: 'de drone',
     kort: 'de drone',
     voet: 'de plek recht onder de drone',
-    x: () => ri(20, 80),
-    hoek: [20, 60],
+    x: () => ri(20, 60),
+    hoek: [20, 50],
   },
 ];
 // Een hoogte met één decimaal, zodat de vraag een mooi getal noemt.
@@ -679,23 +682,23 @@ const KIJK_OOG = [
     top: 'de bovenkant van de wand',
     kort: 'de bovenkant',
     voet: 'de wand',
-    x: () => ri(60, 180) / 10,
-    hoek: [35, 60],
+    x: () => ri(60, 100) / 10,
+    hoek: [40, 58],
   },
   {
     intro: 'In een natuurgebied staat een uitkijktoren.',
     top: 'het dak van de toren',
     kort: 'het dak',
     voet: 'de toren',
-    x: () => ri(15, 40),
-    hoek: [30, 55],
+    x: () => ri(10, 30),
+    hoek: [30, 50],
   },
   {
     intro: 'Op de kermis staat een reuzenrad.',
     top: 'het hoogste punt van het rad',
     kort: 'het hoogste punt',
     voet: 'het rad',
-    x: () => ri(30, 80),
+    x: () => ri(30, 60),
     hoek: [25, 45],
   },
 ];
