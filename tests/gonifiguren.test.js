@@ -13,7 +13,7 @@ const label = (svg) => svg.match(/aria-label="([^"]*)"/)[1];
 function assertSvg(svg) {
   assert.match(
     svg,
-    /^<svg class="fig" role="img" aria-label="[^"]+" width="(\d+)" height="(\d+)" viewBox="0 0 \1 \2">/,
+    /^<svg class="fig" role="img" aria-label="[^"]+" width="(\d+)" height="(\d+)" viewBox="-?[\d.]+ -?[\d.]+ \1 \2">/,
   );
   assert.doesNotMatch(svg, / id="|NaN|undefined|Infinity/);
   const open = [];
@@ -47,14 +47,28 @@ const teksten = (svg) =>
 const lengte = ({ p, q }) => Math.hypot(q[0] - p[0], q[1] - p[1]);
 
 // Geen twee teksten over elkaar, geen tekst op een lijn, en alles binnen de figuur.
-function assertLeesbaar(svg, wat) {
-  const [, W, H] = svg.match(/width="(\d+)" height="(\d+)"/).map(Number),
+// Met vrij een tekst die een lijn of tekst mag raken: een label bij een scherpe hoek past er niet altijd zonder.
+function assertLeesbaar(svg, wat, vrij) {
+  const [vx, vy, W, H] = svg
+      .match(/viewBox="([^"]+)"/)[1]
+      .split(' ')
+      .map(Number),
     ts = teksten(svg),
     ls = lijnen(svg);
   for (const a of ts) {
-    assert.ok(a.x0 >= 0 && a.y0 >= 0 && a.x1 <= W && a.y1 <= H, `"${a.t}" valt buiten ${wat}`);
+    assert.ok(
+      a.x0 >= vx && a.y0 >= vy && a.x1 <= vx + W && a.y1 <= vy + H,
+      `"${a.t}" valt buiten ${wat}`,
+    );
+    for (const l of ls)
+      for (const q of [l.p, l.q])
+        assert.ok(
+          q[0] >= vx && q[0] <= vx + W && q[1] >= vy && q[1] <= vy + H,
+          `lijn valt buiten ${wat}`,
+        );
+    if (a.t === vrij) continue;
     for (const b of ts)
-      if (a !== b)
+      if (a !== b && b.t !== vrij)
         assert.ok(
           a.x1 <= b.x0 || b.x1 <= a.x0 || a.y1 <= b.y0 || b.y1 <= a.y0,
           `"${a.t}" en "${b.t}" raken elkaar in ${wat}`,
@@ -329,4 +343,44 @@ test('goniFig: zonder eigen beschrijving noemt hij de punten, maten, rechte hoek
     label(svg),
     'Figuur met de punten A, B, C en D. Lengtes: BC = 3 cm. Hoek ABC is recht. Hoek BAC heeft een boogje met 27°.',
   );
+});
+
+// De viewBox als [x, y, breedte, hoogte].
+const viewBox = (svg) =>
+  svg
+    .match(/viewBox="([^"]+)"/)[1]
+    .split(' ')
+    .map(Number);
+
+test('goniTri: bij elke stand, draai en scherpe hoek valt alles binnen de viewBox en blijft een boogje-label bij zijn hoekpunt', () => {
+  for (const hoek of [8, 10, 15, 30, 60])
+    for (let stand = 0; stand < 12; stand++)
+      for (let draai = 0; draai < 360; draai += 20) {
+        const svg = goniTri({
+            L: 'ABC',
+            maten: { AC: 8 },
+            hoeken: { A: hoek },
+            labels: { AC: '8 cm', BC: 'x' },
+            boog: { at: 'A', t: `${hoek}°` },
+            stand,
+            draai,
+          }),
+          wat = `hoek ${hoek} stand ${stand} draai ${draai}`,
+          pt = punten(svg);
+        assertSvg(svg);
+        assertLeesbaar(svg, wat, hoek < 15 ? `${hoek}°` : undefined);
+        // Het label van het boogje staat dichter bij A dan bij B of C.
+        const lab = teksten(svg).find((t) => t.t === `${hoek}°`);
+        for (const k of 'BC')
+          assert.ok(
+            afstand(lab.c, pt.A) < afstand(lab.c, pt[k]),
+            `${hoek}° bij A en niet bij ${k} in ${wat}`,
+          );
+      }
+});
+
+test('goniTri: een verhouding scherper dan 8 tegen 1 geeft een duidelijke fout', () => {
+  assert.throws(() => goniTri({ maten: { AC: 8 }, hoeken: { A: 5 } }), /meer dan 8 tegen 1/);
+  assert.throws(() => goniTri({ maten: { AC: 9, BC: 1 } }), /meer dan 8 tegen 1/);
+  assertSvg(goniTri({ maten: { AC: 8 }, hoeken: { A: 8 } }));
 });

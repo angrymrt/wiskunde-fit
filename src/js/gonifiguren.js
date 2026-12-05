@@ -117,10 +117,10 @@ function goniFig({
     if (Math.abs(nieuw - s) < 0.5) break;
     s = nieuw;
   }
-  // Nu nog eens, verschoven zodat alles binnen de viewBox valt.
+  // Nu nog eens, verschoven, en de viewBox begint bij wat de laatste keer het meest links en boven stond.
   uit = opmaak(s, [uit.x0, uit.y0]);
   const label = desc || beschrijf({ pts, rechts, bogen, zijden });
-  return `<svg class="fig" role="img" aria-label="${attr(label)}" width="${uit.W}" height="${uit.H}" viewBox="0 0 ${uit.W} ${uit.H}">${uit.o}</svg>`;
+  return `<svg class="fig" role="img" aria-label="${attr(label)}" width="${uit.W}" height="${uit.H}" viewBox="${uit.x0} ${uit.y0} ${uit.W} ${uit.H}">${uit.o}</svg>`;
 
   function opmaak(s, [ox, oy] = [0, 0]) {
     const P = Object.fromEntries(K.map((k) => [k, [pts[k][0] * s - ox, -pts[k][1] * s - oy]]));
@@ -155,11 +155,28 @@ function goniFig({
       K.reduce((t, k) => t + P[k][0], 0) / K.length,
       K.reduce((t, k) => t + P[k][1], 0) / K.length,
     ];
-    const vrij = (b, extra = []) =>
-      !vakken.some((v) => raakVak(v, b)) && ![...hind, ...extra].some((g) => raakLijn(g, b));
-    const kies = (kandidaten, hw) => {
-      const goed = kandidaten.find((c) => vrij(vak(c.pos || c, hw), c.extra));
-      return goed || kandidaten[0];
+    // Hoeveel een vak raakt: andere vakken en lijnen.
+    const rakers = (b, extra = []) =>
+      vakken.filter((v) => raakVak(v, b)).length +
+      [...hind, ...extra].filter((g) => raakLijn(g, b)).length;
+    // De eerste kandidaat die niets raakt. Is er geen, dan die met het minste dat hij raakt (bij
+    // gelijk de eerste). Met van mogen alleen kandidaten dichter bij dat punt dan bij een ander punt.
+    const kies = (kandidaten, hw, van) => {
+      const pos = (c) => c.pos || c,
+        eigen = van
+          ? kandidaten.filter((c) =>
+              K.every((k) => P[k] === van || len(sub(pos(c), van)) < len(sub(pos(c), P[k]))),
+            )
+          : kandidaten,
+        lijst = eigen.length ? eigen : kandidaten;
+      let best = lijst[0],
+        min = Infinity;
+      for (const c of lijst) {
+        const n = rakers(vak(pos(c), hw), c.extra);
+        if (n === 0) return c;
+        if (n < min) [best, min] = [c, n];
+      }
+      return best;
     };
 
     // 1. De namen van de punten, aan de buitenkant: weg van de buren waar een lijn naartoe loopt.
@@ -185,7 +202,7 @@ function goniFig({
             A[1] + d[1] * (6 + extra + reik(d, hw)),
           ]);
         }
-      const c = kies(kand, hw);
+      const c = kies(kand, hw, A);
       vakken.push(vak(c, hw));
       teksten += `<text class="ti" text-anchor="middle" x="${r1(c[0])}" y="${r1(c[1] + 5)}">${esc(k)}</text>`;
     });
@@ -216,12 +233,12 @@ function goniFig({
       let r = 18;
       if (lab) {
         const d0 = Math.max(18 + 3 + reik(m, hw), (reik(nu, hw) + 4) / sh, (reik(nv, hw) + 4) / sh),
-          kand = [1, 1.2, 1.45, 1.75].map((f) => {
-            const d = d0 * f,
+          kand = [1, 1.2, 1.45, 1.75, 0.7, 0.45, 0.25].map((f) => {
+            const d = Math.max(d0 * f, 18 + 3 + reik(m, hw)),
               rr = Math.max(18, Math.min(30, d - reik(m, hw) - 3));
             return { pos: [A[0] + m[0] * d, A[1] + m[1] * d], r: rr, extra: boog(A, u, v, rr) };
           }),
-          c = kies(kand, hw);
+          c = kies(kand, hw, A);
         r = c.r;
         vakken.push(vak(c.pos, hw));
         teksten += `<text class="tv${/^[a-zα-ω]°?$/.test(lab) ? ' ti' : ''}" text-anchor="middle" x="${r1(c.pos[0])}" y="${r1(c.pos[1] + 5)}">${esc(lab)}</text>`;
@@ -264,8 +281,8 @@ function goniFig({
     // Alles verschuiven zodat de figuur met de labels erbij in beeld staat, met 4 pixels rand.
     const xa = [...K.map((k) => P[k][0]), ...vakken.flatMap((v) => [v.x0, v.x1])],
       ya = [...K.map((k) => P[k][1]), ...vakken.flatMap((v) => [v.y0, v.y1])],
-      x0 = Math.min(...xa) - 4,
-      y0 = Math.min(...ya) - 4,
+      x0 = Math.floor(Math.min(...xa) - 4),
+      y0 = Math.floor(Math.min(...ya) - 4),
       W = Math.ceil(Math.max(...xa) + 4 - x0),
       H = Math.ceil(Math.max(...ya) + 4 - y0);
     return { o: o + teksten, W, H, x0, y0 };
@@ -375,6 +392,11 @@ function goniTri({
   else if (q != null && c != null) p = Math.sqrt(c * c - q * q);
   if (!(p > 0 && q > 0) || [p, q, c].filter((x) => x != null).length < 2)
     throw new Error(`De maten ${JSON.stringify(maten)} geven geen rechthoekige driehoek ${L}`);
+  // Bij een veel scherpere driehoek is de figuur te plat of te smal om nog te lezen.
+  if (Math.max(p / q, q / p) > 8)
+    throw new Error(
+      `De rechthoekszijden ${p} en ${q} verhouden zich meer dan 8 tegen 1: kies een hoek tussen 7,2° en 82,8°`,
+    );
   c = Math.hypot(p, q);
   let pts;
   if (stand < 8)
