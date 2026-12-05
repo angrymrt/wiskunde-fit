@@ -414,7 +414,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     assert.equal(new URL(p.url()).pathname, '/meetkunde');
     // Een domein wacht op de hoofdstukken van de boeken (#206).
     await p.waitForSelector('h1:text-is("Meetkunde")');
-    assert.equal(await p.locator('main a.par').count(), 17);
+    assert.equal(await p.locator('main a.par').count(), 18);
     assert.ok(await p.$('main a[href="/methode-indeling/getal-en-ruimte-13-havo-3"]'));
     await p.screenshot({ path: `${shotDir}domein.png`, fullPage: true });
     // Ook als je meteen op een domein binnenkomt, staan de intro's van de onderwerpen er nadat de pagina
@@ -423,7 +423,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     await koud.goto(`${siteUrl}meetkunde`, { waitUntil: 'networkidle' });
     await koud.waitForFunction(() => window.wiskundefit);
     const notes = await koud.$$eval('main .par-note', (n) => n.map((x) => x.textContent.trim()));
-    assert.equal(notes.length, 17);
+    assert.equal(notes.length, 18);
     assert.ok(
       notes.every((t) => t && !t.includes('undefined')),
       notes.join(' | '),
@@ -444,7 +444,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     await p.screenshot({ path: `${shotDir}uitleg-balk.png` });
 
     // Na het laatste onderwerp van een domein ga je terug naar de pagina van het domein.
-    await p.goto(at('/tangens'));
+    await p.goto(at('/sinus-en-cosinus'));
     assert.equal(
       await p.locator('.pager a[href="/meetkunde"]', { hasText: 'Alle onderwerpen' }).count(),
       1,
@@ -2925,7 +2925,8 @@ test('de Rekenhulp rekent met sin, cos en tan, en de toets 2nd zet ze om in hun 
       await p.click('[data-act="rekenhulp"]');
       await p.waitForSelector('#rekenhulp:not([hidden])');
       const hoogte = await p.$eval('#rekenhulp', (e) => e.offsetHeight);
-      // Een testvraag met een ander niveau van de Rekenhulp. Nog geen onderwerp gebruikt de niveaus voor goniometrie.
+      // Een testvraag met een ander niveau van de Rekenhulp. Zo test je elk niveau op dezelfde vraag, ook de niveaus voor
+      // goniometrie die Tangens en Sinus en cosinus gebruiken.
       const zetRek = (rek) =>
         p.evaluate(
           ([s, rek]) => {
@@ -4105,6 +4106,7 @@ const LIMITS = {
   // De puzzels (#262) voegden er vijf toe (nu 220 vraagsoorten): 11,1 kB, dus de grens ging van 11 naar 11,5.
   // Hoofdstuk 4 van havo/vwo 1 (#269) bracht het op 288 vraagsoorten: 12,9 kB, dus de grens ging van 12,5 naar 13.
   // Hoofdstuk 6 van havo 3 (#102): met Hellingen en Tangens zijn het 304 vraagsoorten, 13,2 kB, dus de grens ging van 13 naar 13,5.
+  // Met Sinus en cosinus (#363) erbij zijn het 311 vraagsoorten; de grens blijft 13,5.
   lijst: {
     sent: 13.5,
     why: 'de pagina met alle vraagsoorten; groeit met elke vraagsoort (H5 havo 3, #101)',

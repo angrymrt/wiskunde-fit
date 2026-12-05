@@ -306,4 +306,11 @@ export default {
   302: 's302kiezen',
   303: 's303kijkhoek',
   304: 's304ooghoogte',
+  305: 's305kiezen',
+  306: 's306hoekSinus',
+  307: 's307hoekCosinus',
+  308: 's308zijdeSinus',
+  309: 's309zijdeCosinus',
+  310: 's310gemengd',
+  311: 's311situatie',
 };

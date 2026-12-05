@@ -539,6 +539,18 @@ export const WOORDEN = {
     uitleg: 'Het punt waar twee lijnen elkaar kruisen, of waar een lijn een as kruist.',
     onderwerp: 'snijpunten-van-lijnen',
   },
+  sinus: {
+    naam: 'sinus',
+    uitleg:
+      'Bij een scherpe hoek in een rechthoekige driehoek: de overstaande zijde gedeeld door de schuine zijde. Je schrijft sin(∠A). Een sinus is nooit groter dan 1.',
+    onderwerp: 'sinus-en-cosinus',
+  },
+  cosinus: {
+    naam: 'cosinus',
+    uitleg:
+      'Bij een scherpe hoek in een rechthoekige driehoek: de aanliggende zijde gedeeld door de schuine zijde. Je schrijft cos(∠A). Een cosinus is nooit groter dan 1.',
+    onderwerp: 'sinus-en-cosinus',
+  },
 };
 
 // De lijst "Woorden in dit onderwerp" onder de uitleg, als HTML. De build zet hem in de vooraf

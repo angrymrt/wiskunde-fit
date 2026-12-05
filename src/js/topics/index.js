@@ -34,6 +34,7 @@ import aantonen from './gelijkvormigheid-aantonen.js';
 import lengtes from './lengtes-van-lijnstukken-berekenen.js';
 import hellingen from './hellingen.js';
 import tangens from './tangens.js';
+import sinCos from './sinus-en-cosinus.js';
 import ruimtefiguren from './ruimtefiguren-herkennen.js';
 import vierkantRechthoek from './vierkant-en-rechthoek.js';
 import blokjes from './blokjes-tellen.js';
@@ -166,6 +167,7 @@ const DOMAINS = [
       lengtes,
       hellingen,
       tangens,
+      sinCos,
     ],
   },
   {
@@ -206,6 +208,7 @@ const PREREQUISITES = new Map([
   [lengtes, [pythagoras, gelijkvormig]],
   [hellingen, [verhoudingen, percentagesBerekenen]],
   [tangens, [hellingen, pythagoras]],
+  [sinCos, [tangens]],
   [blokjes, [vierkantRechthoek]],
   [kubusBalk, [ruimtefiguren, vierkantRechthoek]],
   [cirkel, [vierkantRechthoek]],
