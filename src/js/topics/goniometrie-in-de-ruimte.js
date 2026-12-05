@@ -41,10 +41,12 @@ const hoekVeld = (naam, g) => ({
 
 // Een valkuil voor veld i: w is wat je met een bekende fout krijgt. Een leerling rondt w zelf af, dus
 // elk getal dat afgerond hetzelfde is als w afgerond, telt mee. Valt dat samen met het goede antwoord,
-// of is w bijna 0, dan geldt de valkuil niet.
-function als(i, w, f) {
+// of is w bijna 0, dan geldt de valkuil niet. Alleen bij klein = true telt een w bijna 0 wel mee: tan(r°)
+// is bij een kleine r bijna 0, en dat is juist de fout van tan gebruiken in plaats van tan⁻¹.
+function als(i, w, f, klein = false) {
   const n = f.round;
-  if (!Number.isFinite(w) || Math.abs(w) < 0.05 || near(rd(w, n), rd(f.a, n), 1e-9)) return null;
+  if (!Number.isFinite(w) || (!klein && Math.abs(w) < 0.05) || near(rd(w, n), rd(f.a, n), 1e-9))
+    return null;
   return (v) => Number.isFinite(v[i]) && near(rd(v[i], n), rd(w, n), 1e-9);
 }
 // Dezelfde fout in twee velden is één valkuil met één id. De melding hoort bij het veld waar de fout in
@@ -71,6 +73,15 @@ function samen(ts) {
         },
   );
 }
+
+// SOS CAS TOA is een ezelsbruggetje en geen product van letters: T zou het cursief zetten, dus zoals in
+// goniometrische-verhoudingen.js gaat alleen de rest van de zin door T.
+const TS = (s) =>
+  s
+    .split('SOS CAS TOA')
+    .map((x) => (x ? T(x) : ''))
+    .join('<span>SOS CAS TOA</span>');
+const kies = (f, hoek) => H(TS(`SOS CAS TOA, dus gebruik ${f}(${hoek}).`));
 
 const RAD =
   'Je rekenmachine staat in radialen. Zet hem op graden (DEG). De Rekenhulp rekent altijd in graden.';
@@ -134,10 +145,12 @@ function model(vorm, extra = {}) {
 //  - lijnen: lijnstukken die geen ribbe zijn, zoals ['BE', 'CE']. Een lijnstuk is gestippeld als het
 //    niet op een zijvlak ligt dat naar je toe gekeerd is: dan loopt het door de figuur, en zie je het niet.
 //  - maten: { AB: '4 cm' }, een maat bij een ribbe of lijnstuk.
-//  - boog: { at, p, q }, een hoekboogje bij at tussen de lijnstukken naar p en q, zonder label.
+//  - boog: { at, p, q }, een hoekboogje bij at tussen de lijnstukken naar p en q, zonder label. Met
+//    zonderBenen: true noemt de beschrijving alleen het hoekpunt, voor een vraag naar de naam van de hoek.
 // De beschrijving noemt de figuur zoals solid(), de punten uit extra, de lijnstukken, de maten en waar
 // het boogje staat, maar niet de naam van de hoek of het vlak waar hij in ligt.
-function ruimteFig({ vorm, extra = {}, lijnen = [], maten = {}, boog }) {
+function ruimteFig({ vorm, extra = {}, lijnen = [], maten = {}, boog: boogMet }) {
+  const { zonderBenen, ...boog } = boogMet || {};
   const { f, P3, pts } = model(vorm, extra),
     zicht = f.faces
       .filter((fc) => !f.hiddenFaces.includes(fc))
@@ -154,15 +167,15 @@ function ruimteFig({ vorm, extra = {}, lijnen = [], maten = {}, boog }) {
     zinnen.push(
       `${zijden.length > 1 ? 'Lengtes' : 'Lengte'}: ${and(zijden.map((z) => `${z.a}${z.b} = ${z.t}`))}.`,
     );
-  if (boog)
+  if (boogMet)
     zinnen.push(
-      `Bij ${boog.at} staat een boogje, tussen ${boog.at}${boog.p} en ${boog.at}${boog.q}.`,
+      `Bij ${boog.at} staat een boogje${zonderBenen ? '' : `, tussen ${boog.at}${boog.p} en ${boog.at}${boog.q}`}.`,
     );
   return goniFig({
     pts,
     lijnen: [...f.edges.filter((e) => !f.hidden.includes(e)), ...getrokken],
     stippel: [...f.hidden, ...gestippeld],
-    bogen: boog ? [{ ...boog, t: '' }] : [],
+    bogen: boogMet ? [{ ...boog, t: '' }] : [],
     zijden,
     desc: zinnen.join(' '),
     w: 300,
@@ -325,7 +338,9 @@ function balkHoek(L, dims, t, bijQ, eh, metLengte = false) {
     H(
       `${T(`Schets het diagonaalvlak ${vlak}. △${tri} is rechthoekig bij ${R}, want ribbe ${RP} staat loodrecht op zijvlak ${zijvlak}, en ${RQ} ligt in dat zijvlak.`)}<br>${schets}`,
     ),
-    `Van ∠${naam} is ${ovN} de overstaande zijde en ${aanN} de aanliggende zijde, dus gebruik je de tangens. ${RQ} is een diagonaal van zijvlak ${zijvlak}: die bereken je eerst met Pythagoras.`,
+    `Van ∠${naam} is ${ovN} de overstaande zijde en ${aanN} de aanliggende zijde.`,
+    kies('tan', `∠${naam}`),
+    `${RQ} is een diagonaal van zijvlak ${zijvlak}: die bereken je eerst met Pythagoras.`,
     `△${opVolgorde([R, S, Q], L)} is rechthoekig bij ${S}, dus ${RQ}^2 = ${RS}^2 + ${SQ}^2`,
     `${RQ}^2 = ${d(a)}^2 + ${d(b)}^2 = ${d(rd(a * a, 4))} + ${d(rd(b * b, 4))} = ${d(n)}`,
     `${RQ} = ${wortel}${metLengte ? ` ≈ ${af(q, 1)} ${eh}` : ''}`,
@@ -365,7 +380,7 @@ function balkHoek(L, dims, t, bijQ, eh, metLengte = false) {
       `Je hebt overstaand en aanliggend verwisseld. tan(∠${naam}) is de zijde tegenover ${X} gedeeld door de zijde die tegen ${X} aan ligt: ${ovN}/${aanN}.`,
       als(i, INV.tan(1 / r), fld),
     ),
-    trap('tan-in-plaats-van-inverse', inverse('tan'), als(i, GON.tan(r), fld)),
+    trap('tan-in-plaats-van-inverse', inverse('tan'), als(i, GON.tan(r), fld, true)),
     trap('rekenmachine-in-radialen', RAD, als(i, RADINV.tan(r), fld)),
     trap(
       'sin-of-cos-zonder-schuine-zijde',
@@ -446,13 +461,42 @@ const BALK_HINT =
 
 // ---------- 320 Een hoek in een balk benoemen ----------
 
+// De lijnstukken die in de figuur van 320 getekend zijn: de zijde van de driehoek tegenover de rechte hoek,
+// en in een diagonaalvlak ook de diagonaal van het zijvlak.
+const benoemLijnen = ({ L, t, inDiag }) => {
+  const [R, P, Q] = [t.R, t.P, t.Q].map((b) => L[idx(b)]),
+    lk = (a, b) => opVolgorde([a, b], L);
+  return inDiag ? [lk(R, Q), lk(P, Q)] : [lk(P, Q)];
+};
+// De balk, de driehoek en de hoek van 320. Alleen een figuur die goed te lezen is: het boogje is te zien
+// en de lijnstukken vallen niet samen.
+function benoemKeuze() {
+  return until(
+    () => {
+      const inDiag = ri(0, 2) > 0;
+      return {
+        L: pick(BALKEN),
+        dims: [ri(4, 6), ri(3, 4), ri(3, 5)],
+        inDiag,
+        t: pick(inDiag ? DIAG : VLAK),
+        bijQ: coin(),
+      };
+    },
+    (k) => {
+      const nm = (b) => k.L[idx(b)],
+        [R, P, Q] = [k.t.R, k.t.P, k.t.Q].map(nm);
+      return leesbaar(balkVorm(k.L, k.dims), {}, benoemLijnen(k), {
+        at: k.bijQ ? Q : P,
+        p: R,
+        q: k.bijQ ? P : Q,
+      });
+    },
+  );
+}
+
 function s320benoemen() {
-  const L = pick(BALKEN),
-    dims = [ri(4, 6), ri(3, 4), ri(3, 5)],
-    inDiag = ri(0, 2) > 0,
-    t = pick(inDiag ? DIAG : VLAK),
-    bijQ = coin(),
-    nm = (b) => L[idx(b)],
+  const { L, dims, inDiag, t, bijQ } = benoemKeuze();
+  const nm = (b) => L[idx(b)],
     [R, P, Q] = [t.R, t.P, t.Q].map(nm),
     X = bijQ ? Q : P,
     Y = bijQ ? P : Q,
@@ -513,8 +557,8 @@ function s320benoemen() {
     ),
     fig: ruimteFig({
       vorm: balkVorm(L, dims),
-      lijnen: inDiag ? [ln(R, Q), ln(P, Q)] : [ln(P, Q)],
-      boog: { at: X, p: R, q: Y },
+      lijnen: benoemLijnen({ L, t, inDiag }),
+      boog: { at: X, p: R, q: Y, zonderBenen: true },
     }),
     rek: false,
     fields,
@@ -680,7 +724,9 @@ function piramideHoek({ Lb, s, soort, r, h, v0 = 0, eh }) {
             maxH: 200,
           })}`,
         ),
-        `Van ∠TNM is ${MN} de aanliggende zijde en ${TN} de schuine zijde, dus gebruik je de cosinus. N is het midden van ${A}${B}, dus ${AN} = ${d(half)}, en ${MN} is de helft van ${B}${C}: ${MN} = ${d(half)}. ${TN} bereken je eerst met Pythagoras.`,
+        `Van ∠TNM is ${MN} de aanliggende zijde en ${TN} de schuine zijde.`,
+        kies('cos', '∠TNM'),
+        `N is het midden van ${A}${B}, dus ${AN} = ${d(half)}, en ${MN} is de helft van ${B}${C}: ${MN} = ${d(half)}. ${TN} bereken je eerst met Pythagoras.`,
         `△${dr('T', A, 'N')} is rechthoekig bij N, dus ${TN}^2 = ${TA}^2 - ${AN}^2`,
         `${TN}^2 = ${d(r)}^2 - ${d(half)}^2 = ${d(rd(r * r, 4))} - ${d(rd(half * half, 4))} = ${d(n)}`,
         `${TN} = ${wortel}`,
@@ -779,8 +825,10 @@ function piramideHoek({ Lb, s, soort, r, h, v0 = 0, eh }) {
       `M is het midden van het grondvlak en ligt recht onder T. M ligt op ${VW}, dus ∠${naam} ligt in △${dr('T', V, 'M')}, en die is rechthoekig bij M.`,
       H(`${T(`Schets △${dr('T', V, W)} met de hoogte TM.`)}<br>${schets}`),
       ribbe
-        ? `Van ∠${naam} is ${VM} de aanliggende zijde en ${TV} de schuine zijde, dus gebruik je de cosinus. ${VM} is de helft van de diagonaal ${VW}: bereken ${VW} eerst met Pythagoras.`
-        : `Van ∠${naam} is TM de overstaande zijde en ${VM} de aanliggende zijde, dus gebruik je de tangens. ${VM} is de helft van de diagonaal ${VW}: bereken ${VW} eerst met Pythagoras.`,
+        ? `Van ∠${naam} is ${VM} de aanliggende zijde en ${TV} de schuine zijde.`
+        : `Van ∠${naam} is TM de overstaande zijde en ${VM} de aanliggende zijde.`,
+      kies(f, `∠${naam}`),
+      `${VM} is de helft van de diagonaal ${VW}: bereken ${VW} eerst met Pythagoras.`,
       `△${dr(V, U, W)} is rechthoekig bij ${U}, dus ${VW}^2 = ${VU}^2 + ${UW}^2`,
       `${VW}^2 = ${d(s)}^2 + ${d(s)}^2 = ${d(rd(s * s, 4))} + ${d(rd(s * s, 4))} = ${d(n2)}`,
       `${VW} = √${d(n2)}, dus ${VM} = ${halfW}`,
@@ -837,7 +885,7 @@ function piramideHoek({ Lb, s, soort, r, h, v0 = 0, eh }) {
               als(i, INV.cos(x), fld),
             ),
           ]),
-      trap(`${f}-in-plaats-van-inverse`, inverse(f), als(i, GON[f](x), fld)),
+      trap(`${f}-in-plaats-van-inverse`, inverse(f), als(i, GON[f](x), fld, true)),
       trap('rekenmachine-in-radialen', RAD, als(i, RADINV[f](x), fld)),
     ],
     // Anders gerekend: de hoek bij V tussen VT en VW met het inproduct, met de coördinaten.
@@ -986,17 +1034,12 @@ function s324situatie() {
   }
   const fields = [{ ...AF('hoek =', c.g, 1, '°'), label: 'de hoek in graden' }];
   return {
-    q: T(`${sit.q(x)}${needRound(fields)}`),
+    q: T(`${sit.q(x)} ${sit.schets}${needRound(fields)}`),
+    fig: c.fig,
     fields,
     rek: c.rek,
-    hint: T(
-      `Maak een schets met letters, en zoek de rechthoekige driehoek waar de hoek in ligt. ${c.hint}`,
-    ),
-    steps: [
-      H(`${T(`Maak een schets met letters. ${sit.schets}`)}<br>${c.fig}`),
-      ...c.steps,
-      sit.zin(af(c.g, 1)),
-    ],
+    hint: T(`Zoek de rechthoekige driehoek waar de hoek in ligt, en schets die. ${c.hint}`),
+    steps: [...c.steps, sit.zin(af(c.g, 1))],
     traps: samen(c.traps(0, fields[0])),
     v: () => c.v(fields[0].a),
   };
@@ -1025,6 +1068,8 @@ const VB_BALK = balkHoek(
   'cm',
 );
 const VB_PIRAMIDE = piramideHoek({ Lb: 'ABCD', s: 8, soort: 'ribbe', r: 9, eh: 'cm' });
+
+export { benoemKeuze, benoemLijnen, balkVorm, leesbaar };
 
 export default {
   slug: 'goniometrie-in-de-ruimte',
@@ -1069,7 +1114,7 @@ export default {
       p: [
         'Zo bereken je een hoek in een balk:',
         '1. Zoek het vlak waar de twee benen van de hoek in liggen, en schets dat vlak apart. Een diagonaalvlak is een rechthoek.',
-        '2. Zoek de rechte hoek. Een ribbe staat loodrecht op elk lijnstuk in een zijvlak waar hij loodrecht op staat.',
+        '2. Zoek de rechte hoek. Een ribbe die loodrecht op een zijvlak staat, staat loodrecht op elk lijnstuk in dat zijvlak dat door zijn eindpunt gaat. Zo ligt de rechte hoek van de driehoek bij het hoekpunt waar die ribbe het zijvlak raakt. Bij ∠FAG is dat F: ribbe FG staat loodrecht op zijvlak ABFE, dus △AFG is rechthoekig bij F. De twee rechthoekszijden zijn AF en FG, en AG is de schuine zijde.',
         '3. Bereken de lengte die je mist met de {{stelling-van-pythagoras|stelling van Pythagoras}}. Laat de wortel staan, zoals √45.',
         '4. Schrijf de verhouding op met de wortel erin, en reken pas dan de hoek uit met de Rekenhulp.',
       ],
