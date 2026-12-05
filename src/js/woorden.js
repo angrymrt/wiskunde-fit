@@ -383,11 +383,53 @@ export const WOORDEN = {
       'Een driehoek met twee even lange zijden. De hoeken tegenover die zijden zijn ook gelijk.',
     onderwerp: 'stelling-van-pythagoras',
   },
+  tangens: {
+    naam: 'tangens',
+    uitleg:
+      'In een rechthoekige driehoek: de overstaande rechthoekszijde van een scherpe hoek gedeeld door de aanliggende rechthoekszijde. Je schrijft tan(∠A). De tangens van een hellingshoek is het hellingsgetal.',
+    onderwerp: 'tangens',
+  },
+  hellingshoek: {
+    naam: 'hellingshoek',
+    uitleg:
+      'De hoek die een helling maakt met de horizontale grond. Hoe steiler de helling, hoe groter de hellingshoek.',
+    onderwerp: 'tangens',
+  },
+  'overstaande-rechthoekszijde': {
+    naam: 'overstaande rechthoekszijde',
+    uitleg:
+      'In een rechthoekige driehoek de rechthoekszijde die tegenover een scherpe hoek ligt. Ze raakt het hoekpunt van die hoek niet.',
+    onderwerp: 'tangens',
+  },
+  'aanliggende-rechthoekszijde': {
+    naam: 'aanliggende rechthoekszijde',
+    uitleg:
+      'In een rechthoekige driehoek de rechthoekszijde die tegen een scherpe hoek aan ligt. Ze begint in het hoekpunt van die hoek en is niet de schuine zijde.',
+    onderwerp: 'tangens',
+  },
   verhoudingstabel: {
     naam: 'verhoudingstabel',
     uitleg:
       'Een tabel waarin de getallen in een kolom bij elkaar horen en elke kolom dezelfde verhouding heeft. Wordt de ene waarde 2 keer zo groot, dan wordt de andere dat ook.',
     onderwerp: 'verhoudingstabellen',
+  },
+  hellingsgetal: {
+    naam: 'hellingsgetal',
+    uitleg:
+      'Een getal dat zegt hoe steil een helling is: de verticale verplaatsing gedeeld door de horizontale verplaatsing. Ga je 6 meter omhoog over 40 meter opzij, dan is het hellingsgetal 6 : 40 = 0,15.',
+    onderwerp: 'hellingen',
+  },
+  hellingspercentage: {
+    naam: 'hellingspercentage',
+    uitleg:
+      'Het hellingsgetal als percentage: het hellingsgetal × 100. Bij een hellingsgetal van 0,15 hoort 15%. Het is geen hoek.',
+    onderwerp: 'hellingen',
+  },
+  verplaatsing: {
+    naam: 'verplaatsing',
+    uitleg:
+      'Bij een helling: hoeveel je opschuift. De verticale verplaatsing is hoeveel je omhoog of omlaag gaat, de horizontale verplaatsing hoeveel je opzij gaat, waterpas gemeten.',
+    onderwerp: 'hellingen',
   },
   gelijkvormig: {
     naam: 'gelijkvormig',
@@ -496,6 +538,54 @@ export const WOORDEN = {
     naam: 'snijpunt',
     uitleg: 'Het punt waar twee lijnen elkaar kruisen, of waar een lijn een as kruist.',
     onderwerp: 'snijpunten-van-lijnen',
+  },
+  sinus: {
+    naam: 'sinus',
+    uitleg:
+      'Bij een scherpe hoek in een rechthoekige driehoek: de overstaande zijde gedeeld door de schuine zijde. Je schrijft sin(∠A). Een sinus is nooit groter dan 1.',
+    onderwerp: 'sinus-en-cosinus',
+  },
+  cosinus: {
+    naam: 'cosinus',
+    uitleg:
+      'Bij een scherpe hoek in een rechthoekige driehoek: de aanliggende zijde gedeeld door de schuine zijde. Je schrijft cos(∠A). Een cosinus is nooit groter dan 1.',
+    onderwerp: 'sinus-en-cosinus',
+  },
+  'goniometrische-verhouding': {
+    naam: 'goniometrische verhouding',
+    uitleg:
+      'De sinus, de cosinus of de tangens van een hoek. In een rechthoekige driehoek is het een verhouding van twee zijden: sin = overstaand/schuin, cos = aanliggend/schuin en tan = overstaand/aanliggend.',
+    onderwerp: 'goniometrische-verhoudingen',
+  },
+  hulplijn: {
+    naam: 'hulplijn',
+    uitleg:
+      'Een lijn die je zelf in een figuur tekent om te kunnen rekenen. Met een loodlijn maak je zo een rechthoekige driehoek.',
+    onderwerp: 'goniometrische-verhoudingen',
+  },
+  loodlijn: {
+    naam: 'loodlijn',
+    uitleg:
+      'Een lijn die loodrecht op een andere lijn staat, dus met een hoek van 90°. De loodlijn uit een hoekpunt van een driehoek op de zijde tegenover dat hoekpunt is een hoogtelijn.',
+    onderwerp: 'goniometrische-verhoudingen',
+  },
+  basishoeken: {
+    naam: 'basishoeken',
+    uitleg:
+      'De twee hoeken aan de basis van een gelijkbenige driehoek, dus tegenover de twee even lange zijden. Ze zijn even groot.',
+    onderwerp: 'goniometrische-verhoudingen',
+  },
+  tophoek: {
+    naam: 'tophoek',
+    uitleg:
+      'De hoek tussen de twee even lange zijden van een gelijkbenige driehoek, tegenover de basis.',
+    onderwerp: 'goniometrische-verhoudingen',
+  },
+  'gestrekte-hoek': {
+    naam: 'gestrekte hoek',
+    uitleg:
+      'Een hoek van 180°: de twee benen liggen in elkaars verlengde. Twee hoeken naast elkaar op een rechte lijn zijn samen 180°.',
+    onderwerp: 'goniometrische-verhoudingen',
   },
 };
 

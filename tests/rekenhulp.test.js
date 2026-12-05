@@ -2,7 +2,9 @@
 // daarvoor tekent. Zonder browser.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rekNiveau, rekenhulpHTML } from '../src/js/ui/question-form.js';
+import { rekNiveau, rekenhulpHTML, REK_NIVEAUS } from '../src/js/ui/question-form.js';
+import { rekenToetsenHTML } from '../src/js/ui/rekenhulp.js';
+import { uitkomst } from '../src/js/rekenen.js';
 import { state } from '../src/js/ui/state.js';
 import { TOPICS, makeQuestion } from '../src/js/topics/index.js';
 import { MC } from '../src/js/topics/shared.js';
@@ -105,4 +107,82 @@ test('decimale getallen, afronden en schatten krijgen geen Rekenhulp', () => {
       assert.equal(rekNiveau(skill, q), zonder.has(id) ? false : 'uitgebreid', `vraagsoort ${id}`);
     }
   }
+});
+
+// Goniometrie (#359): een niveau per vraag met alleen de toetsen die de vraag nodig heeft.
+const toetsen = (niveau) =>
+  [...rekenToetsenHTML(niveau).matchAll(/<button([^>]*)>([^<]*)<\/button>/g)].map(
+    ([, attrs, tekst]) => ({
+      tekst,
+      k: /data-k="([^"]*)"/.exec(attrs)[1],
+      naam: /aria-label="([^"]*)"/.exec(attrs)?.[1],
+      attrs,
+    }),
+  );
+
+test('de niveaus voor goniometrie', () => {
+  for (const niveau of ['tan', 'sin', 'cos', 'goni']) {
+    assert.equal(rekNiveau(skill, getal({ rek: niveau })), niveau);
+    assert.match(
+      rekenhulpHTML(skill, getal({ rek: niveau })).attrs,
+      new RegExp(`data-rek="${niveau}"`),
+    );
+  }
+  const rij = (niveau) =>
+    toetsen(niveau)
+      .slice(0, 5)
+      .map((t) => t.tekst);
+  assert.deepEqual(rij('uitgebreid'), ['x²', '√', 'xʸ', 'π', 'ANS']);
+  assert.deepEqual(rij('tan'), ['tan', 'tan⁻¹', '√', 'x²', 'ANS']);
+  assert.deepEqual(rij('sin'), ['sin', 'sin⁻¹', '√', 'x²', 'ANS']);
+  assert.deepEqual(rij('cos'), ['cos', 'cos⁻¹', '√', 'x²', 'ANS']);
+  assert.deepEqual(rij('goni'), ['sin', 'cos', 'tan', '2nd', 'ANS']);
+  // Een onbekend niveau krijgt de toetsen van de uitgebreide Rekenhulp.
+  assert.deepEqual(rij('tangens'), rij('uitgebreid'));
+});
+
+test('een niveau maakt het paneel niet hoger: hoogstens vijf toetsen boven de cijfers', () => {
+  const basis = toetsen('simpel').length;
+  assert.equal(basis, 20);
+  for (const niveau of REK_NIVEAUS) {
+    const n = toetsen(niveau).length;
+    assert.ok(n <= basis + 5, `${niveau}: ${n} toetsen`);
+    // Elk niveau heeft een eigen rij, en valt niet terug op de uitgebreide.
+    if (niveau !== 'simpel') assert.equal(n, basis + 5, niveau);
+  }
+});
+
+test('elke toets heeft een naam voor een schermlezer, en de functies kan de Rekenhulp uitrekenen', () => {
+  for (const niveau of REK_NIVEAUS)
+    for (const t of toetsen(niveau)) {
+      // Een cijfer leest een schermlezer zelf voor.
+      if (!/^\d$/.test(t.tekst)) assert.ok(t.naam, `${niveau}: ${t.tekst} heeft een naam`);
+      // Een functie zet zijn haakje meteen neer: tan⁻¹(19÷50) en niet tan⁻¹ 19 ÷ 50.
+      if (/^(sin|cos|tan)/.test(t.k)) {
+        assert.match(t.k, /\($/, `${t.k} met haakje`);
+        assert.ok(uitkomst(`${t.k}0,5`)?.tekst, `${t.k}0,5 lukt`);
+      }
+    }
+  const namen = Object.fromEntries(toetsen('tan').map((t) => [t.tekst, t.naam]));
+  assert.equal(namen.tan, 'tangens');
+  assert.equal(namen['tan⁻¹'], 'inverse tangens');
+  assert.equal(
+    Object.fromEntries(toetsen('cos').map((t) => [t.tekst, t.naam]))['cos⁻¹'],
+    'inverse cosinus',
+  );
+});
+
+test('bij goni zet 2nd de functies om, en staat hij eerst uit', () => {
+  const g = toetsen('goni');
+  const tweede = g.find((t) => t.k === '2ND');
+  assert.match(tweede.attrs, /aria-pressed="false"/);
+  assert.ok(tweede.naam);
+  // De functietoetsen hebben data-f, zodat 2nd ze in hun inverse kan omzetten.
+  assert.deepEqual(
+    g.filter((t) => /data-f=/.test(t.attrs)).map((t) => /data-f="(\w+)"/.exec(t.attrs)[1]),
+    ['sin', 'cos', 'tan'],
+  );
+  // Bij een niveau met één functie staat de inverse er al, en is er geen 2nd.
+  for (const niveau of ['tan', 'sin', 'cos', 'uitgebreid', 'simpel'])
+    assert.ok(!toetsen(niveau).some((t) => t.k === '2ND' || /data-f=/.test(t.attrs)), niveau);
 });

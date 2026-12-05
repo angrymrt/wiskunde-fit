@@ -18,6 +18,8 @@ const state = {
     open: false,
     vraag: null,
     niveau: null,
+    // Of de toets 2nd aan staat (#359): sin, cos en tan zijn dan hun inverse.
+    tweede: false,
     som: '',
     vers: false,
     ans: 0,

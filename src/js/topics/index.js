@@ -32,6 +32,10 @@ import verhoudingen from './verhoudingstabellen.js';
 import gelijkvormig from './gelijkvormige-driehoeken.js';
 import aantonen from './gelijkvormigheid-aantonen.js';
 import lengtes from './lengtes-van-lijnstukken-berekenen.js';
+import hellingen from './hellingen.js';
+import tangens from './tangens.js';
+import sinCos from './sinus-en-cosinus.js';
+import goniVerhoudingen from './goniometrische-verhoudingen.js';
 import ruimtefiguren from './ruimtefiguren-herkennen.js';
 import vierkantRechthoek from './vierkant-en-rechthoek.js';
 import blokjes from './blokjes-tellen.js';
@@ -162,6 +166,10 @@ const DOMAINS = [
       gelijkvormig,
       aantonen,
       lengtes,
+      hellingen,
+      tangens,
+      sinCos,
+      goniVerhoudingen,
     ],
   },
   {
@@ -200,6 +208,10 @@ const PREREQUISITES = new Map([
   [gelijkvormig, [verhoudingen, pythagoras]],
   [aantonen, [gelijkvormig]],
   [lengtes, [pythagoras, gelijkvormig]],
+  [hellingen, [verhoudingen, percentagesBerekenen]],
+  [tangens, [hellingen, pythagoras]],
+  [sinCos, [tangens]],
+  [goniVerhoudingen, [sinCos]],
   [blokjes, [vierkantRechthoek]],
   [kubusBalk, [ruimtefiguren, vierkantRechthoek]],
   [cirkel, [vierkantRechthoek]],
