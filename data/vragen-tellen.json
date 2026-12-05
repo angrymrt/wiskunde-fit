@@ -1238,6 +1238,50 @@
     "294": {
       "aantal": 3108,
       "exact": true
+    },
+    "295": {
+      "aantal": 190,
+      "exact": true
+    },
+    "296": {
+      "aantal": 42720,
+      "exact": true
+    },
+    "297": {
+      "aantal": 8756,
+      "exact": true
+    },
+    "298": {
+      "aantal": 6110,
+      "exact": true
+    },
+    "299": {
+      "aantal": 1100024,
+      "ondergrens": true,
+      "exact": false
+    },
+    "300": {
+      "aantal": 2258470,
+      "ondergrens": true,
+      "exact": false
+    },
+    "301": {
+      "aantal": 2258470,
+      "ondergrens": true,
+      "exact": false
+    },
+    "302": {
+      "aantal": 3346275,
+      "ondergrens": true,
+      "exact": false
+    },
+    "303": {
+      "aantal": 33650,
+      "exact": true
+    },
+    "304": {
+      "aantal": 86215,
+      "exact": true
     }
   }
 }

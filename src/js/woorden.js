@@ -383,6 +383,30 @@ export const WOORDEN = {
       'Een driehoek met twee even lange zijden. De hoeken tegenover die zijden zijn ook gelijk.',
     onderwerp: 'stelling-van-pythagoras',
   },
+  tangens: {
+    naam: 'tangens',
+    uitleg:
+      'In een rechthoekige driehoek: de overstaande rechthoekszijde van een scherpe hoek gedeeld door de aanliggende rechthoekszijde. Je schrijft tan(∠A). De tangens van een hellingshoek is het hellingsgetal.',
+    onderwerp: 'tangens',
+  },
+  hellingshoek: {
+    naam: 'hellingshoek',
+    uitleg:
+      'De hoek die een helling maakt met de horizontale grond. Hoe steiler de helling, hoe groter de hellingshoek.',
+    onderwerp: 'tangens',
+  },
+  'overstaande-rechthoekszijde': {
+    naam: 'overstaande rechthoekszijde',
+    uitleg:
+      'In een rechthoekige driehoek de rechthoekszijde die tegenover een scherpe hoek ligt. Ze raakt het hoekpunt van die hoek niet.',
+    onderwerp: 'tangens',
+  },
+  'aanliggende-rechthoekszijde': {
+    naam: 'aanliggende rechthoekszijde',
+    uitleg:
+      'In een rechthoekige driehoek de rechthoekszijde die tegen een scherpe hoek aan ligt. Ze begint in het hoekpunt van die hoek en is niet de schuine zijde.',
+    onderwerp: 'tangens',
+  },
   verhoudingstabel: {
     naam: 'verhoudingstabel',
     uitleg:
