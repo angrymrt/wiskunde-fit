@@ -74,10 +74,15 @@ const empty = (q, vals) =>
 // tekenvraag, zodat de knoppen Volgende veld en Controleer op een telefoon altijd onderin staan. Een vraag kan het zelf
 // zeggen met `rek`, anders geldt het onderwerp, en anders de uitgebreide Rekenhulp. `rek: false` zet hem uit, voor een
 // vraag waarbij het rekenen de stof is.
+//
+// De niveaus: 'simpel' (alleen cijfers en rekentekens), 'uitgebreid' (ook x², √, xʸ, π en ANS), en voor goniometrie
+// (#359) 'tan', 'sin' of 'cos' (die toets en zijn inverse, met √, x² en ANS) en 'goni' (sin, cos en tan met een toets
+// 2nd voor de inverse, en ANS). De rij met toetsen staat in ui/rekenhulp.js.
+export const REK_NIVEAUS = ['simpel', 'uitgebreid', 'tan', 'sin', 'cos', 'goni'];
 export function rekNiveau(skill, q) {
   const rek = q.rek ?? topicOf(skill.id)?.rek ?? 'uitgebreid';
   // Een onbekende waarde, zoals een tikfout, is de uitgebreide Rekenhulp.
-  return rek === false ? false : rek === 'simpel' ? 'simpel' : 'uitgebreid';
+  return rek === false ? false : REK_NIVEAUS.includes(rek) ? rek : 'uitgebreid';
 }
 // Op een telefoon begint het paneel ingeklapt bij een vraag waar de toetsen niets te vullen hebben, of die het scherm
 // nodig heeft: meerkeuze, alleen keuzelijsten en een tekenvraag.

@@ -3171,6 +3171,13 @@ button.rh-neem[disabled] {
   color: var(--sheet);
   font-weight: 700;
 }
+/* De toets 2nd (#359): aan zie je aan de kleur, zodat je weet dat sin, cos en tan nu hun inverse zijn. */
+.rh-toets.rh-2nd[aria-pressed='true'] {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: var(--sheet);
+  font-weight: 700;
+}
 /* Net als de velden in de vraag: het veld waar de uitkomst heen gaat. */
 .fld input.rh-doelveld,
 .fld textarea.rh-doelveld {

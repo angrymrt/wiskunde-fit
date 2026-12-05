@@ -135,6 +135,92 @@ test('een uitkomst heeft een komma, een echt minteken en op 12 cijfers na alles'
   assert.equal(toon(rekenUit('123456789012×1000')), '123456789012000');
 });
 
+// Goniometrie (#359): sin, cos en tan en hun inverse, altijd in graden. De controle rekent met radialen en een
+// rechthoekige driehoek, en niet met dezelfde formule als rekenen.js.
+test('sin, cos en tan rekenen in graden', () => {
+  const tekst = (som) => uitkomst(som).tekst;
+  assert.equal(tekst('tan(31)'), '0,600860619028');
+  assert.equal(tekst('tan(45)'), '1');
+  assert.equal(tekst('sin(30)'), '0,5');
+  assert.equal(tekst('cos(60)'), '0,5');
+  // Een driehoek met zijden 3, 4 en 5: de hoek tegenover 3 heeft sin 3/5, cos 4/5 en tan 3/4.
+  const hoek = (Math.atan2(3, 4) * 180) / Math.PI;
+  assert.ok(Math.abs(rekenUit(`sin(${hoek})`) - 0.6) < 1e-12);
+  assert.ok(Math.abs(rekenUit(`cos(${hoek})`) - 0.8) < 1e-12);
+  assert.ok(Math.abs(rekenUit(`tan(${hoek})`) - 0.75) < 1e-12);
+  // Bij een veelvoud van 90° is de uitkomst precies, zonder een heel klein getal als 6e-17.
+  assert.equal(tekst('cos(90)'), '0');
+  assert.equal(tekst('sin(180)'), '0');
+  assert.equal(tekst('sin(270)'), '−1');
+  assert.equal(tekst('cos(−180)'), '−1');
+  assert.equal(tekst('tan(180)'), '0');
+  assert.equal(tekst('sin(450)'), '1');
+});
+
+test('sin⁻¹, cos⁻¹ en tan⁻¹ geven een hoek in graden', () => {
+  const tekst = (som) => uitkomst(som).tekst;
+  assert.equal(tekst('tan⁻¹(1)'), '45');
+  assert.equal(tekst('sin⁻¹(0,5)'), '30');
+  assert.equal(tekst('cos⁻¹(0,5)'), '60');
+  assert.equal(tekst('cos⁻¹(−1)'), '180');
+  assert.equal(tekst('tan⁻¹(19÷50)'), '20,8067910127');
+  // Terug en weer heen geeft het getal van het begin.
+  assert.ok(Math.abs(rekenUit('tan(tan⁻¹(19÷50))') - 0.38) < 1e-12);
+  assert.ok(Math.abs(rekenUit('sin⁻¹(sin(37))') - 37) < 1e-12);
+  // In een driehoek met rechthoekszijden 5 en 12 is de schuine zijde 13.
+  const hoek = (Math.atan2(5, 12) * 180) / Math.PI;
+  for (const som of ['tan⁻¹(5÷12)', 'sin⁻¹(5÷13)', 'cos⁻¹(12÷13)'])
+    assert.ok(Math.abs(rekenUit(som) - hoek) < 1e-12, som);
+});
+
+test('een functie pakt het getal of de haakjes erachter, net als de wortel', () => {
+  // De uitkomst zoals de leerling die ziet: tan(45) is in drijvende komma net geen 1.
+  const ziet = (som, verwacht, ans) => assert.equal(uitkomst(som, ans)?.tekst, verwacht, som);
+  ziet('tan 45', '1');
+  ziet('tan45+1', '2');
+  ziet('tan(40+5)', '1');
+  ziet('sin 30×4', '2');
+  ziet('tan(−45)', '−1');
+  ziet('tan−45', '−1');
+  ziet('−tan(45)', '−1');
+  // Keer zonder teken, en een haakje dat nog open staat.
+  ziet('4sin(30)', '2');
+  ziet('2tan45', '2');
+  ziet('sin(30)cos(60)', '0,25');
+  ziet('tan⁻¹(1', '45');
+  ziet('tan(ANS)', '1', 45);
+  ziet('tan(45)^2', '1');
+  ziet('√(tan(60))^2', '1,73205080757');
+});
+
+test('meldingen bij sin, cos en tan', () => {
+  fout('sin⁻¹(2)', 'Dit getal kan geen sinus zijn: het is groter dan 1.');
+  fout('sin⁻¹(−1,5)', 'Dit getal kan geen sinus zijn: het is kleiner dan −1.');
+  fout('cos⁻¹(19÷5)', 'Dit getal kan geen cosinus zijn: het is groter dan 1.');
+  fout('cos⁻¹(−3)', 'Dit getal kan geen cosinus zijn: het is kleiner dan −1.');
+  fout('tan(90)', 'De tangens van 90° bestaat niet.');
+  fout('tan(−270)', 'De tangens van −270° bestaat niet.');
+  fout('tan(89,99999999999999)', 'Dat getal is te groot.');
+  // tan⁻¹ kan bij elk getal.
+  assert.ok(Math.abs(rekenUit('tan⁻¹(1000000)') - 90) < 1e-3);
+  fout('tan', 'Dat begrijp ik niet.');
+  fout('sin⁻¹', 'Dat begrijp ik niet.');
+  fout('tan()', 'Dat begrijp ik niet.');
+  fout('tang(4)', 'Dat begrijp ik niet.');
+  fout('sin 2 3', 'Dat begrijp ik niet.');
+});
+
+test('ANS houdt een tussenwaarde zonder dat de leerling afrondt', () => {
+  // Een hoek uit twee stappen: eerst een zijde met Pythagoras, dan tan⁻¹ met ANS. Dat geeft op één decimaal
+  // dezelfde hoek als met alle cijfers.
+  const zijde = uitkomst('√(7^2+3^2)');
+  assert.equal(zijde.tekst, '7,61577310586');
+  const hoek = uitkomst('tan⁻¹(5÷ANS)', zijde.v);
+  const precies = (Math.atan(5 / Math.hypot(7, 3)) * 180) / Math.PI;
+  assert.equal(hoek.v.toFixed(1), precies.toFixed(1));
+  assert.ok(Math.abs(hoek.v - precies) < 1e-9);
+});
+
 test('plakken: een negatief getal gaat tussen haakjes', () => {
   assert.equal(plakbaar('7,5'), '7,5');
   assert.equal(plakbaar('−2'), '(−2)');

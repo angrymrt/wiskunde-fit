@@ -2906,6 +2906,125 @@ test('de Rekenhulp rekent en neemt de uitkomst over in het veld', async () => {
   }
 });
 
+test('de Rekenhulp rekent met sin, cos en tan, en de toets 2nd zet ze om in hun inverse (#359)', async () => {
+  const browser = await launch();
+  try {
+    const errors = [];
+    const slug = 'lineaire-formule-opstellen';
+    for (const kleur of ['light', 'dark']) {
+      // Het smalste scherm waar de site op moet werken.
+      const p = await browser.newPage({
+        reducedMotion: 'reduce',
+        viewport: { width: 320, height: 640 },
+        colorScheme: kleur,
+      });
+      p.on('pageerror', (e) => errors.push(e.message));
+      p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+      await p.goto(at(`/${slug}/oefenen?soort=5&seed=k3x9q`));
+      await p.waitForSelector('#pform');
+      await p.click('[data-act="rekenhulp"]');
+      await p.waitForSelector('#rekenhulp:not([hidden])');
+      const hoogte = await p.$eval('#rekenhulp', (e) => e.offsetHeight);
+      // Een testvraag met een ander niveau van de Rekenhulp. Nog geen onderwerp gebruikt de niveaus voor goniometrie.
+      const zetRek = (rek) =>
+        p.evaluate(
+          ([s, rek]) => {
+            for (const v of document.querySelectorAll('#pform input')) v.value = '';
+            const st = wiskundefit.state.prac[s];
+            Object.assign(st, {
+              q: { ...st.q, rek, seed: `${st.q.seed}-${rek}` },
+              status: 'open',
+              vals: [],
+              marks: null,
+              msg: '',
+            });
+            return wiskundefit.go({ name: 'topic', slug: s, oefen: true });
+          },
+          [slug, rek],
+        );
+      const rij = () =>
+        p.$$eval('#rh-toetsen .rh-toets', (e) => e.slice(0, 5).map((b) => b.textContent));
+      const toets = (...ks) =>
+        ks.reduce(
+          (w, k) => w.then(() => p.click(`#rh-toetsen [data-k="${k}"]`)),
+          Promise.resolve(),
+        );
+      // Geen toets is te smal voor zijn tekst, en het paneel blijft even hoog als de uitgebreide Rekenhulp.
+      const past = async (wat) => {
+        assert.equal(
+          await p.$eval('#rekenhulp', (e) => e.offsetHeight),
+          hoogte,
+          `${wat}: even hoog`,
+        );
+        assert.deepEqual(
+          await p.$$eval('#rh-toetsen .rh-toets', (e) =>
+            e.filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent),
+          ),
+          [],
+          `${wat}: de tekst past op de toetsen`,
+        );
+        assert.ok(
+          (await p.evaluate(() => document.documentElement.scrollWidth)) <= 320,
+          `${wat}: niet breder dan het scherm`,
+        );
+      };
+
+      await zetRek('goni');
+      await p.waitForSelector('#pform[data-rek="goni"]');
+      assert.deepEqual(await rij(), ['sin', 'cos', 'tan', '2nd', 'ANS']);
+      await past('goni');
+      assert.equal(await p.getAttribute('[data-k="2ND"]', 'aria-pressed'), 'false');
+      // Altijd in graden.
+      await toets('sin(', '3', '0');
+      assert.equal(await p.textContent('#rh-som'), 'sin(30');
+      assert.equal(await p.textContent('#rh-uit'), '= 0,5');
+      // 2nd zet sin, cos en tan om in hun inverse, en dat zie je en hoor je.
+      await toets('C', '2ND');
+      assert.equal(await p.getAttribute('[data-k="2ND"]', 'aria-pressed'), 'true');
+      assert.deepEqual(await rij(), ['sin⁻¹', 'cos⁻¹', 'tan⁻¹', '2nd', 'ANS']);
+      assert.equal(await p.getAttribute('[data-k="tan⁻¹("]', 'aria-label'), 'inverse tangens');
+      await past('goni met 2nd');
+      await p.screenshot({ path: `${shotDir}rekenhulp-goni-${kleur}.png` });
+      // Na een inverse gaat 2nd weer uit.
+      await toets('tan⁻¹(', '1', '9', '÷', '5', '0');
+      assert.equal(await p.textContent('#rh-som'), 'tan⁻¹(19÷50');
+      assert.equal(await p.textContent('#rh-uit'), '= 20,8067910127');
+      assert.equal(await p.getAttribute('[data-k="2ND"]', 'aria-pressed'), 'false');
+      assert.deepEqual(await rij(), ['sin', 'cos', 'tan', '2nd', 'ANS']);
+      // ⌫ haalt een functie met zijn haakje in één keer weg.
+      await toets('WIS', 'WIS', 'WIS', 'WIS', 'WIS');
+      assert.equal(await p.textContent('#rh-som'), 'tan⁻¹(');
+      await toets('WIS');
+      assert.equal(await p.textContent('#rh-som'), '0');
+      // Een getal dat geen sinus kan zijn, geeft na = een melding.
+      await toets('2ND', 'sin⁻¹(', '2', '=');
+      assert.equal(
+        await p.textContent('#rh-uit'),
+        'Dit getal kan geen sinus zijn: het is groter dan 1.',
+      );
+      // Met ANS reken je verder met de uitkomst, zonder af te ronden.
+      await toets('C', '3', '×', '4', '=', 'C', '2ND', 'tan⁻¹(', '1', '2', '÷', 'ANS', '=');
+      assert.equal(await p.textContent('#rh-som'), '45');
+
+      // Bij alleen de tangens staan tan en tan⁻¹ naast √, x² en ANS, en is er geen 2nd.
+      await zetRek('tan');
+      await p.waitForSelector('#pform[data-rek="tan"]');
+      assert.deepEqual(await rij(), ['tan', 'tan⁻¹', '√', 'x²', 'ANS']);
+      assert.equal(await p.$('[data-k="2ND"]'), null);
+      await past('tan');
+      await toets('tan(', '3', '1');
+      assert.equal(await p.textContent('#rh-uit'), '= 0,600860619028');
+      await p.click('#rh-neem');
+      assert.equal(await p.inputValue('#pf0'), '0,600860619028');
+      if (kleur === 'light') await p.screenshot({ path: `${shotDir}rekenhulp-tan.png` });
+      await p.close();
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
 test('de Rekenhulp houdt zich aan de velden: groep, typen, vergrendeld, HTML, landschap en laden', async () => {
   const browser = await launch();
   try {
