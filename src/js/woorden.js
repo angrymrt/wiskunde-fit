@@ -389,6 +389,24 @@ export const WOORDEN = {
       'Een tabel waarin de getallen in een kolom bij elkaar horen en elke kolom dezelfde verhouding heeft. Wordt de ene waarde 2 keer zo groot, dan wordt de andere dat ook.',
     onderwerp: 'verhoudingstabellen',
   },
+  hellingsgetal: {
+    naam: 'hellingsgetal',
+    uitleg:
+      'Een getal dat zegt hoe steil een helling is: de verticale verplaatsing gedeeld door de horizontale verplaatsing. Ga je 6 meter omhoog over 40 meter opzij, dan is het hellingsgetal 6 : 40 = 0,15.',
+    onderwerp: 'hellingen',
+  },
+  hellingspercentage: {
+    naam: 'hellingspercentage',
+    uitleg:
+      'Het hellingsgetal als percentage: het hellingsgetal × 100. Bij een hellingsgetal van 0,15 hoort 15%. Het is geen hoek.',
+    onderwerp: 'hellingen',
+  },
+  verplaatsing: {
+    naam: 'verplaatsing',
+    uitleg:
+      'Bij een helling: hoeveel je opschuift. De verticale verplaatsing is hoeveel je omhoog of omlaag gaat, de horizontale verplaatsing hoeveel je opzij gaat, waterpas gemeten.',
+    onderwerp: 'hellingen',
+  },
   gelijkvormig: {
     naam: 'gelijkvormig',
     uitleg:

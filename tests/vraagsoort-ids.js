@@ -290,4 +290,10 @@ export default {
   286: 's286herkennen',
   287: 's287omgekeerd',
   288: 's288grafiek',
+  289: 's289hellingsgetal',
+  290: 's290omzetten',
+  291: 's291verticaal',
+  292: 's292horizontaal',
+  293: 's293steiler',
+  294: 's294situatie',
 };

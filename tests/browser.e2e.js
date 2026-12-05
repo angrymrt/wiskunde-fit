@@ -414,7 +414,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     assert.equal(new URL(p.url()).pathname, '/meetkunde');
     // Een domein wacht op de hoofdstukken van de boeken (#206).
     await p.waitForSelector('h1:text-is("Meetkunde")');
-    assert.equal(await p.locator('main a.par').count(), 15);
+    assert.equal(await p.locator('main a.par').count(), 16);
     assert.ok(await p.$('main a[href="/methode-indeling/getal-en-ruimte-13-havo-3"]'));
     await p.screenshot({ path: `${shotDir}domein.png`, fullPage: true });
     // Ook als je meteen op een domein binnenkomt, staan de intro's van de onderwerpen er nadat de pagina
@@ -423,7 +423,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     await koud.goto(`${siteUrl}meetkunde`, { waitUntil: 'networkidle' });
     await koud.waitForFunction(() => window.wiskundefit);
     const notes = await koud.$$eval('main .par-note', (n) => n.map((x) => x.textContent.trim()));
-    assert.equal(notes.length, 15);
+    assert.equal(notes.length, 16);
     assert.ok(
       notes.every((t) => t && !t.includes('undefined')),
       notes.join(' | '),
@@ -444,7 +444,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     await p.screenshot({ path: `${shotDir}uitleg-balk.png` });
 
     // Na het laatste onderwerp van een domein ga je terug naar de pagina van het domein.
-    await p.goto(at('/lengtes-van-lijnstukken-berekenen'));
+    await p.goto(at('/hellingen'));
     assert.equal(
       await p.locator('.pager a[href="/meetkunde"]', { hasText: 'Alle onderwerpen' }).count(),
       1,
@@ -4147,7 +4147,9 @@ const LIMITS = {
   // zijn adres, naam en nummers. De grenzen gingen van 38 naar 33 en van 96 naar 78 kB.
   // Hoofdstuk 4 van havo/vwo 1 (#269) voegt zes onderwerpen en ongeveer 29 vraagsoorten toe aan de
   // catalogus: adres, naam en nummers. Na de eerste laag was het 78,2 kB onverpakt, dus de grens ging van 78 naar 80 kB.
-  start: { sent: 33, own: 80, why: 'de code bij het eerste bezoek' },
+  // Hoofdstuk 6 van havo 3 (#102) voegt vijf onderwerpen en ongeveer 35 vraagsoorten toe. Met Hellingen (#361) en zijn
+  // drie woorden was het net boven 80,0 kB onverpakt, dus de grens ging van 80 naar 82 kB.
+  start: { sent: 33, own: 82, why: 'de code bij het eerste bezoek' },
   // De tellen voor de pagina Cijfers (src/js/cijfers-data.js). Dit bestand groeit met elke week aan
   // tellen en valt niet onder de code bij het eerste bezoek. Wordt het te groot, dan moet de build de
   // cijfers beperken of in delen splitsen. Nu is het 5,4 kB zelf en 1,0 kB verstuurd (vier dagen
