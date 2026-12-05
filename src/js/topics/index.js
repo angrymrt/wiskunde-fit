@@ -147,9 +147,9 @@ const DOMAINS = [
     slug: 'meetkunde',
     name: 'Meetkunde',
     intro:
-      'Meetkunde gaat over figuren, lengtes en hoeken. Hier bereken je zijden met de stelling van Pythagoras en met verhoudingstabellen, en leer je wanneer twee driehoeken gelijkvormig zijn.',
+      'Meetkunde gaat over figuren, lengtes en hoeken. Hier bereken je zijden met de stelling van Pythagoras en met verhoudingstabellen, en leer je wanneer twee driehoeken gelijkvormig zijn. Je rekent ook met de helling, de tangens, de sinus en de cosinus, en met hoeken in de ruimte.',
     description:
-      'Meetkunde oefenen: stelling van Pythagoras, verhoudingstabellen en gelijkvormige driehoeken. Gratis met uitleg, hints en uitwerkingen.',
+      'Meetkunde oefenen: Pythagoras, gelijkvormigheid, hellingen, tangens, sinus, cosinus en hoeken in de ruimte. Gratis met uitleg, hints en uitwerkingen.',
     color: 'orange',
     topics: [
       ruimtefiguren,
