@@ -287,6 +287,43 @@ test('gelijkbenigFig: de loodlijn staat loodrecht op het midden van de basis, in
   ongeveer(hoek(pt.A, pt.B, pt.C), 40, 0.5, 'de basishoek');
 });
 
+// Met maatBasis staat de maat van de basis bij een maatlijn onder de hele basis, en niet bij het voetpunt,
+// waar je hem als de maat van de halve basis zou lezen (#364).
+test('gelijkbenigFig: met maatBasis staat de maat van de basis bij een maatlijn', () => {
+  for (let stand = 0; stand < 8; stand++) {
+    const svg = gelijkbenigFig({
+        basis: 8,
+        been: 6,
+        stand,
+        labels: { AB: '8 cm', AC: '6 cm' },
+        maatBasis: true,
+        boog: [{ at: 'A', t: '' }],
+      }),
+      wat = `stand ${stand} met maatBasis`;
+    assertSvg(svg);
+    assertLeesbaar(svg, wat);
+    assertBeschreven(svg, wat);
+    // De maatlijn en de twee streepjes aan de uiteinden.
+    const maat = lijnen(svg).filter((l) => l.cls === 'ax'),
+      lang = maat.reduce((a, b) => (lengte(b) > lengte(a) ? b : a));
+    assert.equal(maat.length, 3, wat);
+    // De maatlijn is even lang als de basis: 8 tegen een been van 6.
+    const been = lijnen(svg)
+      .filter((l) => l.cls === 's')
+      .map(lengte)
+      .sort((a, b) => a - b);
+    ongeveer(lengte(lang) / been[been.length - 2], 8 / 6, 0.02, `de maatlijn in ${wat}`);
+    // De maat staat dichter bij het midden van de maatlijn dan bij een van de uiteinden.
+    const t = teksten(svg).find((x) => x.t === '8 cm'),
+      m = [(lang.p[0] + lang.q[0]) / 2, (lang.p[1] + lang.q[1]) / 2];
+    assert.ok(
+      afstand(t.c, m) < afstand(t.c, lang.p) && afstand(t.c, m) < afstand(t.c, lang.q),
+      wat,
+    );
+    assert.match(label(svg), /Lengtes: AB = 8 cm en AC = 6 cm\./);
+  }
+});
+
 test('hoogteFig: de hoeken kloppen en het voetpunt ligt op de basis of op het verlengde', () => {
   for (const hoeken of [
     { A: 40, B: 65 },

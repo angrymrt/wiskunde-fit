@@ -313,4 +313,12 @@ export default {
   309: 's309zijdeCosinus',
   310: 's310gemengd',
   311: 's311situatie',
+  312: 's312kiezen',
+  313: 's313hoek',
+  314: 's314zijde',
+  315: 's315tweeDriehoeken',
+  316: 's316gelijkbenig',
+  317: 's317hulplijn',
+  318: 's318hoogtelijn',
+  319: 's319situatie',
 };

@@ -85,6 +85,9 @@ function zet(pts, k = 0, extra = 0) {
 //  - bogen: [{ at, p, q, t }], een hoekboogje bij at tussen p en q, met een label t (mag leeg).
 //  - zijden: [{ a, b, t }], een maat bij het lijnstuk ab, zoals '5,2 cm' of 'x'.
 //  - streepjes: ['AC', 'BC'], een streepje op het midden, voor zijden die even lang zijn.
+//  - maatlijnen: [{ a, b, t }], een maatlijn naast het lijnstuk ab aan de buitenkant, met een streepje
+//    bij elk uiteinde en de maat t in het midden. Zo lees je de maat als die van de hele zijde, ook als
+//    er een punt op het midden van de zijde ligt (#364).
 //  - desc: de beschrijving voor een schermlezer. Zonder desc maakt beschrijf() er een.
 //  - w en maxH: hoogstens zo breed en hoog, in pixels, met de labels erbij.
 function goniFig({
@@ -95,12 +98,18 @@ function goniFig({
   bogen = [],
   zijden = [],
   streepjes = [],
+  maatlijnen = [],
   desc,
   w = 300,
   maxH = 240,
 }) {
   const K = Object.keys(pts);
-  for (const g of [...lijnen, ...stippel, ...streepjes, ...zijden.map((z) => z.a + z.b)])
+  for (const g of [
+    ...lijnen,
+    ...stippel,
+    ...streepjes,
+    ...[...zijden, ...maatlijnen].map((z) => z.a + z.b),
+  ])
     for (const k of g) if (!pts[k]) throw new Error(`Geen punt ${k} in de figuur`);
   const xs = K.map((k) => pts[k][0]),
     ys = K.map((k) => pts[k][1]),
@@ -178,6 +187,24 @@ function goniFig({
       }
       return best;
     };
+
+    // De maatlijnen, aan de buitenkant van hun zijde: eerst de lijnen, zodat de namen ze ontwijken.
+    const maten = maatlijnen.map(({ a, b, t }) => {
+      const A = P[a],
+        B = P[b],
+        mm = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+      let n = unit([-(B[1] - A[1]), B[0] - A[0]]);
+      if ((mm[0] - mid[0]) * n[0] + (mm[1] - mid[1]) * n[1] < 0) n = [-n[0], -n[1]];
+      const op = (p, k) => [p[0] + n[0] * k, p[1] + n[1] * k],
+        stukken = [
+          [op(A, 28), op(B, 28)],
+          [op(A, 22), op(A, 34)],
+          [op(B, 22), op(B, 34)],
+        ];
+      stukken.forEach(([p, q]) => (o += lijn(p, q, 'ax')));
+      hind.push(...stukken);
+      return { n, p: stukken[0][0], q: stukken[0][1], t };
+    });
 
     // 1. De namen van de punten, aan de buitenkant: weg van de buren waar een lijn naartoe loopt.
     let teksten = '';
@@ -278,9 +305,35 @@ function goniFig({
       teksten += `<text class="tv${/^[a-z]$/.test(lab) ? ' ti' : ''}" text-anchor="middle" x="${r1(c[0])}" y="${r1(c[1] + 5)}">${esc(lab)}</text>`;
     });
 
+    // 4. De maat bij een maatlijn: buiten de lijn, liefst in het midden.
+    maten.forEach(({ n, p, q, t }) => {
+      const lab = tekst(t);
+      if (!lab) return;
+      const hw = breed(lab) / 2,
+        d = 5 + reik(n, hw),
+        kand = [0.5, 0.38, 0.62, 0.26, 0.74].map((f) => [
+          p[0] + (q[0] - p[0]) * f + n[0] * d,
+          p[1] + (q[1] - p[1]) * f + n[1] * d,
+        ]),
+        c = kies(kand, hw);
+      vakken.push(vak(c, hw));
+      teksten += `<text class="tv" text-anchor="middle" x="${r1(c[0])}" y="${r1(c[1] + 5)}">${esc(lab)}</text>`;
+    });
+
     // Alles verschuiven zodat de figuur met de labels erbij in beeld staat, met 4 pixels rand.
-    const xa = [...K.map((k) => P[k][0]), ...vakken.flatMap((v) => [v.x0, v.x1])],
-      ya = [...K.map((k) => P[k][1]), ...vakken.flatMap((v) => [v.y0, v.y1])],
+    const eind = maten.flatMap(({ n, p, q }) =>
+        [p, q].map((e) => [e[0] + n[0] * 6, e[1] + n[1] * 6]),
+      ),
+      xa = [
+        ...K.map((k) => P[k][0]),
+        ...eind.map((e) => e[0]),
+        ...vakken.flatMap((v) => [v.x0, v.x1]),
+      ],
+      ya = [
+        ...K.map((k) => P[k][1]),
+        ...eind.map((e) => e[1]),
+        ...vakken.flatMap((v) => [v.y0, v.y1]),
+      ],
       x0 = Math.floor(Math.min(...xa) - 4),
       y0 = Math.floor(Math.min(...ya) - 4),
       W = Math.ceil(Math.max(...xa) + 4 - x0),
@@ -450,6 +503,8 @@ function goniTri({
 //  - loodlijn: 'stippel' (standaard) of 'lijn'.
 //  - streepjes: true (standaard) zet een streepje op de twee benen, die even lang zijn.
 //  - labels: zoals bij goniTri, ook voor de loodlijn (CD) en de halve basis (AD, DB).
+//  - maatBasis: true zet de maat van de basis AB bij een maatlijn onder de hele basis, en niet bij de
+//    zijde zelf. Daar staat ook het voetpunt, en dan lees je de maat makkelijk als die van de helft (#364).
 //  - boog: zoals bij goniTri; een deel van de tophoek is { at: 'C', p: 'A', q: 'D', t: 'x°' }.
 function gelijkbenigFig({
   L = 'ABC',
@@ -463,6 +518,7 @@ function gelijkbenigFig({
   loodlijn = 'stippel',
   streepjes = true,
   labels = {},
+  maatBasis = false,
   boog: bogen,
   w,
   maxH,
@@ -490,6 +546,7 @@ function gelijkbenigFig({
       zk(A + voet),
       zk(B + voet),
     ]),
+    basisMaat = maatBasis ? zijden.filter((z) => zk(z.a + z.b) === zk(A + B)) : [],
     bg = maakBogen(bogen, L),
     rechts = [{ at: voet, p: top, q: B, genoemd: true }],
     lood = top + voet,
@@ -509,7 +566,8 @@ function gelijkbenigFig({
     stippel: stip ? [lood] : [],
     rechts,
     bogen: bg,
-    zijden,
+    zijden: zijden.filter((z) => !basisMaat.includes(z)),
+    maatlijnen: basisMaat,
     streepjes: streepjes ? [top + A, top + B] : [],
     desc,
     w,

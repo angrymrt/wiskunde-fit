@@ -551,6 +551,42 @@ export const WOORDEN = {
       'Bij een scherpe hoek in een rechthoekige driehoek: de aanliggende zijde gedeeld door de schuine zijde. Je schrijft cos(∠A). Een cosinus is nooit groter dan 1.',
     onderwerp: 'sinus-en-cosinus',
   },
+  'goniometrische-verhouding': {
+    naam: 'goniometrische verhouding',
+    uitleg:
+      'De sinus, de cosinus of de tangens van een hoek. In een rechthoekige driehoek is het een verhouding van twee zijden: sin = overstaand/schuin, cos = aanliggend/schuin en tan = overstaand/aanliggend.',
+    onderwerp: 'goniometrische-verhoudingen',
+  },
+  hulplijn: {
+    naam: 'hulplijn',
+    uitleg:
+      'Een lijn die je zelf in een figuur tekent om te kunnen rekenen. Met een loodlijn maak je zo een rechthoekige driehoek.',
+    onderwerp: 'goniometrische-verhoudingen',
+  },
+  loodlijn: {
+    naam: 'loodlijn',
+    uitleg:
+      'Een lijn die loodrecht op een andere lijn staat, dus met een hoek van 90°. De loodlijn uit een hoekpunt van een driehoek op de zijde tegenover dat hoekpunt is een hoogtelijn.',
+    onderwerp: 'goniometrische-verhoudingen',
+  },
+  basishoeken: {
+    naam: 'basishoeken',
+    uitleg:
+      'De twee hoeken aan de basis van een gelijkbenige driehoek, dus tegenover de twee even lange zijden. Ze zijn even groot.',
+    onderwerp: 'goniometrische-verhoudingen',
+  },
+  tophoek: {
+    naam: 'tophoek',
+    uitleg:
+      'De hoek tussen de twee even lange zijden van een gelijkbenige driehoek, tegenover de basis.',
+    onderwerp: 'goniometrische-verhoudingen',
+  },
+  'gestrekte-hoek': {
+    naam: 'gestrekte hoek',
+    uitleg:
+      'Een hoek van 180°: de twee benen liggen in elkaars verlengde. Twee hoeken naast elkaar op een rechte lijn zijn samen 180°.',
+    onderwerp: 'goniometrische-verhoudingen',
+  },
 };
 
 // De lijst "Woorden in dit onderwerp" onder de uitleg, als HTML. De build zet hem in de vooraf

@@ -1316,6 +1316,43 @@
     "311": {
       "aantal": 1816,
       "exact": true
+    },
+    "312": {
+      "aantal": 8171315,
+      "ondergrens": true,
+      "exact": false
+    },
+    "313": {
+      "aantal": 2810219,
+      "ondergrens": true,
+      "exact": false
+    },
+    "314": {
+      "aantal": 9401336,
+      "ondergrens": true,
+      "exact": false
+    },
+    "315": {
+      "aantal": 1388331,
+      "ondergrens": true,
+      "exact": false
+    },
+    "316": {
+      "aantal": 1119712,
+      "exact": true
+    },
+    "317": {
+      "aantal": 2566421,
+      "ondergrens": true,
+      "exact": false
+    },
+    "318": {
+      "aantal": 74176,
+      "exact": true
+    },
+    "319": {
+      "aantal": 15726,
+      "exact": true
     }
   }
 }
