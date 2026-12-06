@@ -17,18 +17,45 @@ import { state } from './state.js';
 
 const h = () => state.rekenhulp;
 
-// Vijf kolommen, vier rijen. Bij de uitgebreide Rekenhulp komt er een rij met extra functies bovenaan. [tekst, waarde,
-// soort, naam voor een schermlezer]
+// Vijf kolommen, vier rijen. Behalve bij de simpele Rekenhulp komt er een rij met vijf functies bovenaan, die hangt af
+// van het niveau van de vraag (rek, zie rekNiveau in question-form.js). [tekst, waarde, soort, naam voor een schermlezer]
 const BASIS = [
   ['7'], ['8'], ['9'], ['÷', '÷', 'op', 'gedeeld door'], ['⌫', 'WIS', 'fn', 'Wis het laatste teken'],
   ['4'], ['5'], ['6'], ['×', '×', 'op', 'keer'], ['(', '(', 'fn', 'haakje openen'],
   ['1'], ['2'], ['3'], ['−', '−', 'op', 'min'], [')', ')', 'fn', 'haakje sluiten'],
   ['0'], [',', ',', '', 'komma'], ['C', 'C', 'fn', 'Wis alles'], ['+', '+', 'op', 'plus'], ['=', '=', 'go', 'is gelijk aan'],
 ]; // prettier-ignore
-const EXTRA = [
-  ['x²', '^2', 'fn', 'kwadraat'], ['√', '√', 'fn', 'wortel'], ['xʸ', '^', 'fn', 'macht'], ['π', 'π', 'fn', 'pi'],
-  ['ANS', 'ANS', 'fn', 'vorige uitkomst'],
-]; // prettier-ignore
+const KWADRAAT = ['x²', '^2', 'fn', 'kwadraat'];
+const WORTEL = ['√', '√', 'fn', 'wortel'];
+const ANS = ['ANS', 'ANS', 'fn', 'vorige uitkomst'];
+// Goniometrie (#359), altijd in graden. Een toets zet de functie met een haakje openen in de som, zoals tan(, want
+// tan⁻¹(19÷50) is wat anders dan tan⁻¹ 19 ÷ 50. Het haakje sluiten mag de leerling vergeten: dat doet rekenen.js.
+const GONIO = { sin: 'sinus', cos: 'cosinus', tan: 'tangens' };
+const functie = (f, inverse = false) =>
+  inverse ? [`${f}⁻¹`, `${f}⁻¹(`, 'fn', `inverse ${GONIO[f]}`] : [f, `${f}(`, 'fn', GONIO[f]];
+// De toets 2nd zet sin, cos en tan om in hun inverse, zoals op een rekenmachine. Hij staat aan tot je een van die
+// toetsen gebruikt, of hem weer uitzet.
+const TWEEDE = ['2nd', '2ND', 'fn rh-2nd', 'tweede functie: inverse'];
+// De rij boven de cijfers, per niveau. Altijd vijf toetsen, zodat het paneel niet hoger wordt op een telefoon.
+const RIJ = {
+  simpel: [],
+  uitgebreid: [KWADRAAT, WORTEL, ['xʸ', '^', 'fn', 'macht'], ['π', 'π', 'fn', 'pi'], ANS],
+  tan: [functie('tan'), functie('tan', true), WORTEL, KWADRAAT, ANS],
+  sin: [functie('sin'), functie('sin', true), WORTEL, KWADRAAT, ANS],
+  cos: [functie('cos'), functie('cos', true), WORTEL, KWADRAAT, ANS],
+  goni: [functie('sin'), functie('cos'), functie('tan'), TWEEDE, ANS],
+};
+// De toetsen van het tabblad Rekenen bij een niveau. Bij een onbekend niveau de uitgebreide. Een functietoets die 2nd
+// omzet, krijgt data-f met de naam van de functie.
+function rekenToetsenHTML(niveau) {
+  const rij = (RIJ[niveau] ?? RIJ.uitgebreid).map((t) => {
+    const html = toets(t);
+    if (t === TWEEDE) return html.replace('<button', '<button aria-pressed="false"');
+    const f = /^(sin|cos|tan)\($/.exec(t[1]);
+    return niveau === 'goni' && f ? html.replace('<button', `<button data-f="${f[1]}"`) : html;
+  });
+  return rij.join('') + BASIS.map(toets).join('');
+}
 
 // Het tabblad Toetsenbord: cijfers, komma, min, breukstreep en spatie (voor een gemengd getal). De waarde begint met V:
 // zodat het niet voor een toets van het rekenen wordt aangezien. Volgende veld en Controleer staan onder beide tabbladen.
@@ -182,10 +209,24 @@ function maak() {
 }
 
 function bouwToetsen() {
-  h().niveau = document.getElementById('pform')?.dataset.rek === 'simpel' ? 'simpel' : 'uitgebreid';
-  paneel.querySelector('#rh-toetsen').innerHTML =
-    `${h().niveau === 'uitgebreid' ? EXTRA.map(toets).join('') : ''}${BASIS.map(toets).join('')}`;
-  paneel.classList.toggle('rh-uitgebreid', h().niveau === 'uitgebreid');
+  const rek = document.getElementById('pform')?.dataset.rek;
+  h().niveau = RIJ[rek] ? rek : 'uitgebreid';
+  h().tweede = false;
+  paneel.querySelector('#rh-toetsen').innerHTML = rekenToetsenHTML(h().niveau);
+  paneel.classList.toggle('rh-uitgebreid', h().niveau !== 'simpel');
+}
+
+// Zet 2nd aan of uit: sin, cos en tan worden sin⁻¹, cos⁻¹ en tan⁻¹, of weer terug. De knoppen blijven staan, zodat
+// de focus op 2nd blijft.
+function zetTweede(aan) {
+  h().tweede = aan;
+  paneel.querySelector('#rh-toetsen [data-k="2ND"]')?.setAttribute('aria-pressed', String(aan));
+  for (const b of paneel.querySelectorAll('#rh-toetsen [data-f]')) {
+    const [tekst, waarde, , naam] = functie(b.dataset.f, aan);
+    b.textContent = tekst;
+    b.dataset.k = waarde;
+    b.setAttribute('aria-label', naam);
+  }
 }
 
 // Wat er op het scherm van de rekenhulp staat: de som, en de uitkomst of een melding.
@@ -243,6 +284,10 @@ function druk(k) {
   if (k === 'KLAP') return klap(!h().klap);
   if (k.startsWith('TAB:')) return zetTab(k.slice(4));
   if (k.startsWith('V:')) return typ(k.slice(2));
+  if (k === '2ND') {
+    zetTweede(!h().tweede);
+    return zeg(h().tweede ? 'Inverse aan.' : 'Inverse uit.');
+  }
   // De melding van een eerdere = verdwijnt bij de volgende toets.
   h().fout = null;
   if (k === 'C') {
@@ -250,7 +295,8 @@ function druk(k) {
     h().vers = false;
     zeg('Gewist.');
   } else if (k === 'WIS') {
-    h().som = h().som.replace(/ANS$|.$/u, '');
+    // ANS en een functie met zijn haakje, zoals tan⁻¹(, gaan in één keer weg, zoals ze met één toets kwamen.
+    h().som = h().som.replace(/(?:ANS|(?:sin|cos|tan)(?:⁻¹)?\(?|.)$/u, '');
     h().vers = false;
   } else if (k === '=') {
     const r = uitkomst(h().som, h().ans);
@@ -268,6 +314,8 @@ function druk(k) {
     if (h().vers && !['+', '−', '×', '÷', '^', '^2'].includes(k)) h().som = '';
     h().vers = false;
     h().som += k;
+    // Na een inverse gaat 2nd weer uit, zoals op een rekenmachine.
+    if (h().tweede && k.includes('⁻¹')) zetTweede(false);
   }
   teken();
 }
@@ -573,4 +621,4 @@ function synchroniseer() {
   if (nieuw) zetRuimte(true);
 }
 
-export { zet, synchroniseer, uitdrukkingToetsen, uitdrukkingTyp };
+export { zet, synchroniseer, uitdrukkingToetsen, uitdrukkingTyp, rekenToetsenHTML };

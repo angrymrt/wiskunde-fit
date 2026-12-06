@@ -2,6 +2,14 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.33.0
+
+### Nieuw
+
+- **Hoofdstuk 6 van havo 3, Hoeken en verhoudingen in driehoeken, staat erin**, met vijf nieuwe onderwerpen en 36 nieuwe vraagsoorten. Bij Hellingen reken je met hoe steil iets is, in procenten, in graden en als verhouding. Bij Tangens bereken je zijden en hoeken in een rechthoekige driehoek. Bij Sinus en cosinus komen twee nieuwe verhoudingen erbij. Bij Goniometrische verhoudingen kies je zelf tussen sinus, cosinus en tangens. Bij Goniometrie in de ruimte bereken je hoeken en lengtes in een balk of een piramide.
+- **De Rekenhulp rekent nu met sin, cos en tan**, in graden. Je ziet alleen de toetsen die de vraag nodig heeft.
+- Kies je stof bij Getal & Ruimte havo 3, dan staat hoofdstuk 6 erbij. Bij de paragraaf over ruimtefiguren staat wat je nog niet kunt oefenen.
+
 ## 1.32.0
 
 ### Nieuw

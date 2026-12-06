@@ -159,12 +159,22 @@ export default {
       part: 'deel 2',
       description: 'Hoeken en verhoudingen in driehoeken',
       paragraphs: [
-        ['6.1', 'Uitdrukken hoe steil iets is'],
-        ['6.2', 'Het verband tussen helling, hoek en tangens'],
-        ['6.3', 'Zijden en hoeken uitrekenen met de tangens'],
-        ['6.4', 'Twee nieuwe verhoudingen: sinus en cosinus'],
-        ['6.5', 'Kiezen tussen sinus, cosinus en tangens'],
-        ['6.6', 'Hoeken en lengtes in ruimtefiguren'],
+        ['6.1', 'Uitdrukken hoe steil iets is', [289, 290, 291, 292, 293, 294]],
+        ['6.2', 'Het verband tussen helling, hoek en tangens', [295, 297, 298]],
+        ['6.3', 'Zijden en hoeken uitrekenen met de tangens', [296, 299, 300, 301, 302, 303, 304]],
+        ['6.4', 'Twee nieuwe verhoudingen: sinus en cosinus', [305, 306, 307, 308, 309, 310, 311]],
+        [
+          '6.5',
+          'Kiezen tussen sinus, cosinus en tangens',
+          [312, 313, 314, 315, 316, 317, 318, 319],
+        ],
+        [
+          '6.6',
+          'Hoeken en lengtes in ruimtefiguren',
+          [320, 321, 322, 323, 324],
+          'deels',
+          'Hoeken in andere ruimtefiguren dan een balk of piramide, zoals een prisma, kun je hier nog niet oefenen.',
+        ],
       ],
     },
     {
