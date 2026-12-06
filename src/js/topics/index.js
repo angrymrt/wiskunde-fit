@@ -32,6 +32,11 @@ import verhoudingen from './verhoudingstabellen.js';
 import gelijkvormig from './gelijkvormige-driehoeken.js';
 import aantonen from './gelijkvormigheid-aantonen.js';
 import lengtes from './lengtes-van-lijnstukken-berekenen.js';
+import hellingen from './hellingen.js';
+import tangens from './tangens.js';
+import sinCos from './sinus-en-cosinus.js';
+import goniVerhoudingen from './goniometrische-verhoudingen.js';
+import goniRuimte from './goniometrie-in-de-ruimte.js';
 import ruimtefiguren from './ruimtefiguren-herkennen.js';
 import vierkantRechthoek from './vierkant-en-rechthoek.js';
 import blokjes from './blokjes-tellen.js';
@@ -142,9 +147,9 @@ const DOMAINS = [
     slug: 'meetkunde',
     name: 'Meetkunde',
     intro:
-      'Meetkunde gaat over figuren, lengtes en hoeken. Hier bereken je zijden met de stelling van Pythagoras en met verhoudingstabellen, en leer je wanneer twee driehoeken gelijkvormig zijn.',
+      'Meetkunde gaat over figuren, lengtes en hoeken. Hier bereken je zijden met de stelling van Pythagoras en met verhoudingstabellen, en leer je wanneer twee driehoeken gelijkvormig zijn. Je rekent ook met de helling, de tangens, de sinus en de cosinus, en met hoeken in de ruimte.',
     description:
-      'Meetkunde oefenen: stelling van Pythagoras, verhoudingstabellen en gelijkvormige driehoeken. Gratis met uitleg, hints en uitwerkingen.',
+      'Meetkunde oefenen: Pythagoras, gelijkvormigheid, hellingen, tangens, sinus, cosinus en hoeken in de ruimte. Gratis met uitleg, hints en uitwerkingen.',
     color: 'orange',
     topics: [
       ruimtefiguren,
@@ -162,6 +167,11 @@ const DOMAINS = [
       gelijkvormig,
       aantonen,
       lengtes,
+      hellingen,
+      tangens,
+      sinCos,
+      goniVerhoudingen,
+      goniRuimte,
     ],
   },
   {
@@ -200,6 +210,11 @@ const PREREQUISITES = new Map([
   [gelijkvormig, [verhoudingen, pythagoras]],
   [aantonen, [gelijkvormig]],
   [lengtes, [pythagoras, gelijkvormig]],
+  [hellingen, [verhoudingen, percentagesBerekenen]],
+  [tangens, [hellingen, pythagoras]],
+  [sinCos, [tangens]],
+  [goniVerhoudingen, [sinCos]],
+  [goniRuimte, [goniVerhoudingen, pythagoras, kubusBalk, piramide]],
   [blokjes, [vierkantRechthoek]],
   [kubusBalk, [ruimtefiguren, vierkantRechthoek]],
   [cirkel, [vierkantRechthoek]],

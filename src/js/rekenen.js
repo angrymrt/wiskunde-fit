@@ -1,9 +1,11 @@
 // Het rekenen van de Rekenhulp (#18): een som als tekst, zoals de leerling die intikt, naar een getal. Zonder DOM, zodat de
 // tests het in Node draaien. De Rekenhulp zelf (ui/rekenhulp.js) gebruikt dit. Er is geen `eval`: een eigen, kleine parser.
 //
-// Wat de leerling intikt: cijfers met een komma, + − × ÷ ^ ( ) √ π en ANS (de vorige uitkomst). Het gewone
-// toetsenbord geeft - * / en een punt, en die lezen we ook. Een som mag onvolledig zijn, zoals `(2+3`: de haakjes sluiten
-// we zelf. Dat is voor de uitkomst die je al ziet terwijl je typt.
+// Wat de leerling intikt: cijfers met een komma, + − × ÷ ^ ( ) √ π, ANS (de vorige uitkomst) en sin, cos en tan met hun
+// inverse sin⁻¹, cos⁻¹ en tan⁻¹ (#359). Het gewone toetsenbord geeft - * / en een punt, en die lezen we ook. Een som mag
+// onvolledig zijn, zoals `(2+3`: de haakjes sluiten we zelf. Dat is voor de uitkomst die je al ziet terwijl je typt.
+//
+// Hoeken zijn altijd in graden, zoals DEG op de rekenmachine van de leerling. Er is geen RAD of GRAD.
 //
 // Wat dit bewust niet doet: afronden en breuken maken. Een uitkomst heeft alle cijfers (op 12 na, tegen
 // afrondingsruis als 0,1 + 0,2), en de leerling rondt zelf af of maakt zelf een breuk.
@@ -11,7 +13,32 @@
 // Een som die niet lukt, met een melding voor de leerling. Een lege melding is een som zonder tekens.
 export class RekenFout extends Error {}
 
-const TEKEN = /\s*(\d+(?:\.\d*)?|\.\d+|ANS|π|√|[-+*/^()])/y;
+const TEKEN = /\s*(\d+(?:\.\d*)?|\.\d+|ANS|π|√|(?:sin|cos|tan)(?:⁻¹)?|[-+*/^()])/y;
+// sin, cos, tan, sin⁻¹, cos⁻¹ en tan⁻¹: net als √ pakken ze het getal of de haakjes erachter.
+const functie = (t) => t !== undefined && /^(?:sin|cos|tan)/.test(t);
+
+const GRAAD = Math.PI / 180;
+const NAAM = { sin: 'sinus', cos: 'cosinus', tan: 'tangens' };
+// Een goniometrische functie in graden. Bij een veelvoud van 90° is de uitkomst precies, zodat cos(90) 0 is en niet
+// 0,0000000000000000612.
+function goniometrie(f, x) {
+  const soort = f.slice(0, 3);
+  if (f.endsWith('⁻¹')) {
+    if (soort !== 'tan' && Math.abs(x) > 1)
+      throw new RekenFout(
+        `Dit getal kan geen ${NAAM[soort]} zijn: het is ${x > 1 ? 'groter dan 1' : 'kleiner dan −1'}.`,
+      );
+    return { sin: Math.asin, cos: Math.acos, tan: Math.atan }[soort](x) / GRAAD;
+  }
+  const rest = x % 360 < 0 ? (x % 360) + 360 : x % 360;
+  if (rest % 90 === 0) {
+    const kwart = rest / 90;
+    if (soort === 'tan' && kwart % 2)
+      throw new RekenFout(`De tangens van ${toon(x)}° bestaat niet.`);
+    return { sin: [0, 1, 0, -1], cos: [1, 0, -1, 0], tan: [0, 0, 0, 0] }[soort][kwart];
+  }
+  return Math[soort](x * GRAAD);
+}
 
 // De som in stukken: getallen, tekens en haakjes. Haakjes die nog open staan, sluiten we.
 function stukken(som) {
@@ -62,14 +89,15 @@ export function rekenUit(som, ans = 0) {
         v = t === '*' ? v * w : v / w;
         continue;
       }
-      // Zonder teken ertussen mag het bij haakjes, √, π en ANS: 2(3+4), 3π. Twee getallen achter
-      // elkaar, zoals 2 3, mag niet.
+      // Zonder teken ertussen mag het bij haakjes, √, π, ANS en sin, cos en tan: 2(3+4), 3π, 5tan(31). Twee
+      // getallen achter elkaar, zoals 2 3, mag niet.
       const vorige = tok[i - 1];
       const maalZonderTeken =
         t === '(' ||
         t === '√' ||
         t === 'π' ||
         t === 'ANS' ||
+        functie(t) ||
         (getal(t) && [')', 'π', 'ANS'].includes(vorige));
       if (maalZonderTeken) {
         v *= macht();
@@ -115,6 +143,8 @@ export function rekenUit(som, ans = 0) {
       if (v < 0) throw new RekenFout('Een wortel van een negatief getal kan niet.');
       return Math.sqrt(v);
     }
+    // Net als de wortel: tan(31) en tan 31 zijn hetzelfde, en tan 31 + 1 is tan(31) + 1.
+    if (functie(t)) return goniometrie(t, tok[i] === '-' ? (i++, -enkel()) : enkel());
     throw mislukt();
   }
 
@@ -148,7 +178,9 @@ export const plakbaar = (tekst) => (tekst.startsWith('−') ? `(${tekst})` : tek
 // De uitkomst van een som voor in de Rekenhulp: het getal in tekst, of een melding. Een lege som geeft null.
 export function uitkomst(som, ans = 0) {
   try {
-    // Het getal is wat de leerling ziet, dus ANS na 0,1 + 0,2 is 0,3 en niet 0,30000000000000004.
+    // Het getal is wat de leerling ziet, dus ANS na 0,1 + 0,2 is 0,3 en niet 0,30000000000000004. Dat zijn 12
+    // cijfers en niet afgerond, dus met ANS reken je verder met een tussenwaarde die je niet zelf hebt afgerond, zoals het
+    // boek vraagt: tan⁻¹(5 ÷ ANS) geeft dezelfde hoek op één decimaal als met alle cijfers.
     const tekst = toon(rekenUit(som, ans));
     return { v: Number(tekst.replace(',', '.').replace('−', '-')), tekst };
   } catch (e) {

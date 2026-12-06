@@ -414,7 +414,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     assert.equal(new URL(p.url()).pathname, '/meetkunde');
     // Een domein wacht op de hoofdstukken van de boeken (#206).
     await p.waitForSelector('h1:text-is("Meetkunde")');
-    assert.equal(await p.locator('main a.par').count(), 15);
+    assert.equal(await p.locator('main a.par').count(), 20);
     assert.ok(await p.$('main a[href="/methode-indeling/getal-en-ruimte-13-havo-3"]'));
     await p.screenshot({ path: `${shotDir}domein.png`, fullPage: true });
     // Ook als je meteen op een domein binnenkomt, staan de intro's van de onderwerpen er nadat de pagina
@@ -423,7 +423,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     await koud.goto(`${siteUrl}meetkunde`, { waitUntil: 'networkidle' });
     await koud.waitForFunction(() => window.wiskundefit);
     const notes = await koud.$$eval('main .par-note', (n) => n.map((x) => x.textContent.trim()));
-    assert.equal(notes.length, 15);
+    assert.equal(notes.length, 20);
     assert.ok(
       notes.every((t) => t && !t.includes('undefined')),
       notes.join(' | '),
@@ -444,7 +444,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     await p.screenshot({ path: `${shotDir}uitleg-balk.png` });
 
     // Na het laatste onderwerp van een domein ga je terug naar de pagina van het domein.
-    await p.goto(at('/lengtes-van-lijnstukken-berekenen'));
+    await p.goto(at('/goniometrie-in-de-ruimte'));
     assert.equal(
       await p.locator('.pager a[href="/meetkunde"]', { hasText: 'Alle onderwerpen' }).count(),
       1,
@@ -453,7 +453,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     // Mijn stof: uit welk boek de stof komt, en een half gekozen onderwerp staat half aangevinkt.
     await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-3'));
     assert.deepEqual(await current(), ['Mijn stof true']);
-    assert.equal(await p.locator('.chapter details').count(), 4, 'ingeklapte hoofdstukken');
+    assert.equal(await p.locator('.chapter details').count(), 3, 'ingeklapte hoofdstukken');
     await p.click('[data-act="chapter"][data-id="1"]');
     // Het vinkje telt pas als de hoofdstukken er zijn (#206).
     await p.waitForFunction(() => (wiskundefit.prog.stof || []).length > 0);
@@ -1479,8 +1479,9 @@ test('een leerling kiest stof uit het boek en oefent die', { timeout: 120_000 },
       await p.textContent('label:has([data-act="para"][data-id="3.3"])'),
       /Pythagoras .* nog niet oefenen/,
     );
-    assert.equal(await p.locator('[data-act="chapter"][data-id="6"]').count(), 0);
-    assert.match(await p.textContent('.chapter:nth-of-type(6)'), /nog niet oefenen/);
+    assert.equal(await p.locator('[data-act="chapter"][data-id="6"]').count(), 1);
+    assert.equal(await p.locator('[data-act="chapter"][data-id="7"]').count(), 0);
+    assert.match(await p.textContent('.chapter:nth-of-type(7)'), /nog niet oefenen/);
     await fits('methode-indeling');
     await p.screenshot({ path: `${shotDir}methode-indeling.png`, fullPage: true });
 
@@ -2906,6 +2907,126 @@ test('de Rekenhulp rekent en neemt de uitkomst over in het veld', async () => {
   }
 });
 
+test('de Rekenhulp rekent met sin, cos en tan, en de toets 2nd zet ze om in hun inverse (#359)', async () => {
+  const browser = await launch();
+  try {
+    const errors = [];
+    const slug = 'lineaire-formule-opstellen';
+    for (const kleur of ['light', 'dark']) {
+      // Het smalste scherm waar de site op moet werken.
+      const p = await browser.newPage({
+        reducedMotion: 'reduce',
+        viewport: { width: 320, height: 640 },
+        colorScheme: kleur,
+      });
+      p.on('pageerror', (e) => errors.push(e.message));
+      p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+      await p.goto(at(`/${slug}/oefenen?soort=5&seed=k3x9q`));
+      await p.waitForSelector('#pform');
+      await p.click('[data-act="rekenhulp"]');
+      await p.waitForSelector('#rekenhulp:not([hidden])');
+      const hoogte = await p.$eval('#rekenhulp', (e) => e.offsetHeight);
+      // Een testvraag met een ander niveau van de Rekenhulp. Zo test je elk niveau op dezelfde vraag, ook de niveaus voor
+      // goniometrie die Tangens en Sinus en cosinus gebruiken.
+      const zetRek = (rek) =>
+        p.evaluate(
+          ([s, rek]) => {
+            for (const v of document.querySelectorAll('#pform input')) v.value = '';
+            const st = wiskundefit.state.prac[s];
+            Object.assign(st, {
+              q: { ...st.q, rek, seed: `${st.q.seed}-${rek}` },
+              status: 'open',
+              vals: [],
+              marks: null,
+              msg: '',
+            });
+            return wiskundefit.go({ name: 'topic', slug: s, oefen: true });
+          },
+          [slug, rek],
+        );
+      const rij = () =>
+        p.$$eval('#rh-toetsen .rh-toets', (e) => e.slice(0, 5).map((b) => b.textContent));
+      const toets = (...ks) =>
+        ks.reduce(
+          (w, k) => w.then(() => p.click(`#rh-toetsen [data-k="${k}"]`)),
+          Promise.resolve(),
+        );
+      // Geen toets is te smal voor zijn tekst, en het paneel blijft even hoog als de uitgebreide Rekenhulp.
+      const past = async (wat) => {
+        assert.equal(
+          await p.$eval('#rekenhulp', (e) => e.offsetHeight),
+          hoogte,
+          `${wat}: even hoog`,
+        );
+        assert.deepEqual(
+          await p.$$eval('#rh-toetsen .rh-toets', (e) =>
+            e.filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent),
+          ),
+          [],
+          `${wat}: de tekst past op de toetsen`,
+        );
+        assert.ok(
+          (await p.evaluate(() => document.documentElement.scrollWidth)) <= 320,
+          `${wat}: niet breder dan het scherm`,
+        );
+      };
+
+      await zetRek('goni');
+      await p.waitForSelector('#pform[data-rek="goni"]');
+      assert.deepEqual(await rij(), ['sin', 'cos', 'tan', '2nd', 'ANS']);
+      await past('goni');
+      assert.equal(await p.getAttribute('[data-k="2ND"]', 'aria-pressed'), 'false');
+      // Altijd in graden.
+      await toets('sin(', '3', '0');
+      assert.equal(await p.textContent('#rh-som'), 'sin(30');
+      assert.equal(await p.textContent('#rh-uit'), '= 0,5');
+      // 2nd zet sin, cos en tan om in hun inverse, en dat zie je en hoor je.
+      await toets('C', '2ND');
+      assert.equal(await p.getAttribute('[data-k="2ND"]', 'aria-pressed'), 'true');
+      assert.deepEqual(await rij(), ['sin⁻¹', 'cos⁻¹', 'tan⁻¹', '2nd', 'ANS']);
+      assert.equal(await p.getAttribute('[data-k="tan⁻¹("]', 'aria-label'), 'inverse tangens');
+      await past('goni met 2nd');
+      await p.screenshot({ path: `${shotDir}rekenhulp-goni-${kleur}.png` });
+      // Na een inverse gaat 2nd weer uit.
+      await toets('tan⁻¹(', '1', '9', '÷', '5', '0');
+      assert.equal(await p.textContent('#rh-som'), 'tan⁻¹(19÷50');
+      assert.equal(await p.textContent('#rh-uit'), '= 20,8067910127');
+      assert.equal(await p.getAttribute('[data-k="2ND"]', 'aria-pressed'), 'false');
+      assert.deepEqual(await rij(), ['sin', 'cos', 'tan', '2nd', 'ANS']);
+      // ⌫ haalt een functie met zijn haakje in één keer weg.
+      await toets('WIS', 'WIS', 'WIS', 'WIS', 'WIS');
+      assert.equal(await p.textContent('#rh-som'), 'tan⁻¹(');
+      await toets('WIS');
+      assert.equal(await p.textContent('#rh-som'), '0');
+      // Een getal dat geen sinus kan zijn, geeft na = een melding.
+      await toets('2ND', 'sin⁻¹(', '2', '=');
+      assert.equal(
+        await p.textContent('#rh-uit'),
+        'Dit getal kan geen sinus zijn: het is groter dan 1.',
+      );
+      // Met ANS reken je verder met de uitkomst, zonder af te ronden.
+      await toets('C', '3', '×', '4', '=', 'C', '2ND', 'tan⁻¹(', '1', '2', '÷', 'ANS', '=');
+      assert.equal(await p.textContent('#rh-som'), '45');
+
+      // Bij alleen de tangens staan tan en tan⁻¹ naast √, x² en ANS, en is er geen 2nd.
+      await zetRek('tan');
+      await p.waitForSelector('#pform[data-rek="tan"]');
+      assert.deepEqual(await rij(), ['tan', 'tan⁻¹', '√', 'x²', 'ANS']);
+      assert.equal(await p.$('[data-k="2ND"]'), null);
+      await past('tan');
+      await toets('tan(', '3', '1');
+      assert.equal(await p.textContent('#rh-uit'), '= 0,600860619028');
+      await p.click('#rh-neem');
+      assert.equal(await p.inputValue('#pf0'), '0,600860619028');
+      if (kleur === 'light') await p.screenshot({ path: `${shotDir}rekenhulp-tan.png` });
+      await p.close();
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
 test('de Rekenhulp houdt zich aan de velden: groep, typen, vergrendeld, HTML, landschap en laden', async () => {
   const browser = await launch();
   try {
@@ -3980,13 +4101,17 @@ const LIMITS = {
   // Haakjes zetten en rekentekens zetten (#262) maakten er 222: 8,0 kB, dus de grens ging van 8 naar 8,5.
   // Machten herleiden (#306) maakte er 248: 8,6 kB, dus de grens ging van 8,5 naar 9.
   // Hoofdstuk 4 van havo/vwo 1 (#269) bracht het op 277 vraagsoorten, en er komen er nog elf: 9,3 kB na laag 2, dus de grens ging van 9 naar 10.
-  page: { sent: 10, why: 'een vooraf gebouwde pagina' },
+  // Met Goniometrie in de ruimte (#365) zijn het 324 vraagsoorten: Cijfers is 10,1 kB, dus de grens ging van 10 naar 10,5.
+  page: { sent: 10.5, why: 'een vooraf gebouwde pagina' },
   // Alleen Zo maken we de vragen: alle 184 vraagsoorten en drie roosters staan erin (10,1 kB, dus de grens ging van 10 naar 10,5).
   // Rekenen met breuken (#244) voegde er zes toe (nu 200 vraagsoorten): 10,6 kB, dus de grens ging van 10,5 naar 11.
   // De puzzels (#262) voegden er vijf toe (nu 220 vraagsoorten): 11,1 kB, dus de grens ging van 11 naar 11,5.
   // Hoofdstuk 4 van havo/vwo 1 (#269) bracht het op 288 vraagsoorten: 12,9 kB, dus de grens ging van 12,5 naar 13.
+  // Hoofdstuk 6 van havo 3 (#102): met Hellingen en Tangens zijn het 304 vraagsoorten, 13,2 kB, dus de grens ging van 13 naar 13,5.
+  // Met Sinus en cosinus (#363) erbij zijn het 311 vraagsoorten; de grens blijft 13,5.
+  // Met Goniometrische verhoudingen (#364) en Goniometrie in de ruimte (#365) zijn het 324 vraagsoorten, 13,6 kB, dus de grens ging van 13,5 naar 14.
   lijst: {
-    sent: 13,
+    sent: 14,
     why: 'de pagina met alle vraagsoorten; groeit met elke vraagsoort (H5 havo 3, #101)',
   },
   shell: { sent: 2.5, why: 'een schil of de 404-pagina' },
@@ -4028,7 +4153,11 @@ const LIMITS = {
   // zijn adres, naam en nummers. De grenzen gingen van 38 naar 33 en van 96 naar 78 kB.
   // Hoofdstuk 4 van havo/vwo 1 (#269) voegt zes onderwerpen en ongeveer 29 vraagsoorten toe aan de
   // catalogus: adres, naam en nummers. Na de eerste laag was het 78,2 kB onverpakt, dus de grens ging van 78 naar 80 kB.
-  start: { sent: 33, own: 80, why: 'de code bij het eerste bezoek' },
+  // Hoofdstuk 6 van havo 3 (#102) voegt vijf onderwerpen en ongeveer 35 vraagsoorten toe. Met Hellingen (#361) en zijn
+  // drie woorden was het net boven 80,0 kB onverpakt, dus de grens ging van 80 naar 82 kB.
+  // Met Goniometrie in de ruimte (#365), het vijfde onderwerp en twee woorden erbij, is het 33,1 kB verstuurd,
+  // dus de grens ging van 33 naar 34.
+  start: { sent: 34, own: 82, why: 'de code bij het eerste bezoek' },
   // De tellen voor de pagina Cijfers (src/js/cijfers-data.js). Dit bestand groeit met elke week aan
   // tellen en valt niet onder de code bij het eerste bezoek. Wordt het te groot, dan moet de build de
   // cijfers beperken of in delen splitsen. Nu is het 5,4 kB zelf en 1,0 kB verstuurd (vier dagen
@@ -4037,7 +4166,8 @@ const LIMITS = {
   tellen: { sent: 8, own: 30, why: 'het bestand met de tellen voor Cijfers' },
   // Een scherm in een eigen bestand (scripts/later-schermen.js), dat pas laadt als het nodig is.
   // Het scherm Zo maken we de vragen groeit met elke vraagsoort. Hoofdstuk 4 van havo/vwo 1 (#269) bracht het op 20,9 kB: de grens ging van 20 naar 22 kB.
-  scherm: { sent: 7, own: 22, why: 'een scherm in een eigen bestand' },
+  // Met hoofdstuk 6 van havo 3 tot en met Goniometrie in de ruimte (#365) is het 22,2 kB: de grens ging van 22 naar 24 kB.
+  scherm: { sent: 7, own: 24, why: 'een scherm in een eigen bestand' },
   topic: { sent: 14, own: 40, why: 'de code van een onderwerp' },
   // De figuren voor ruimtefiguren (src/js/ruimtefiguren.js en ruimte.js, #232) worden door vier onderwerpen gedeeld en
   // staan daarom in een eigen gedeeld bestand: 16,2 kB verstuurd en 46,3 kB zelf. Dat bestand laadt alleen bij die
