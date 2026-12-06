@@ -70,26 +70,7 @@ const PLEKKEN = [
   { wat: 'Een mountainbikeroute', hoek: [4, 16] },
 ];
 function s295tangens() {
-  const soort = pick(['hoek', 'getal', 'procent']);
-  if (soort === 'hoek') {
-    const a = until(
-        () => ri(5, 84),
-        (x) => x !== 45,
-      ),
-      t = tan(a),
-      fs = [AF(`tan(${gr(a)}) =`, t, 2)];
-    return {
-      q: T(`Bereken tan(${gr(a)}) met de Rekenhulp.${needRound(fs)}`),
-      fields: fs,
-      hint: 'Gebruik de toets tan en typ de hoek erachter. De Rekenhulp rekent in graden.',
-      steps: [`tan(${gr(a)}) = ${tus(t)} ≈ ${af(t, 2)}`],
-      traps: [
-        trap('rekenmachine-in-radialen', RAD, als(0, Math.tan(a), fs[0])),
-        trap('inverse-in-plaats-van-tan', INV_TAN, als(0, atan(a), fs[0])),
-      ].filter(Boolean),
-      v: () => near(Math.sin(rad(a)) / Math.cos(rad(a)), t, 1e-9),
-    };
-  }
+  const soort = pick(['getal', 'procent']);
   const procent = soort === 'procent',
     p = pick(procent ? PLEKKEN.filter((x) => !x.geenProcent) : PLEKKEN),
     // Een hellingspercentage boven ongeveer 35% is geen weg of pad meer.
