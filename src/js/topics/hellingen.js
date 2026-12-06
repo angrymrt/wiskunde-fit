@@ -266,7 +266,7 @@ function s291verticaal() {
       (h) => k * h >= 0.5,
     ),
     v = rd(k * h, 6),
-    fields = [RF('verticale verplaatsing =', v, 1, 'meter')];
+    fields = [RF('verticale verplaatsing =', v, 2, 'meter')];
   return {
     q: T(
       `Een helling heeft ${gegeven(helling)}. De horizontale verplaatsing is ${h} meter. Bereken de verticale verplaatsing.${needRound(fields)}`,
@@ -278,12 +278,12 @@ function s291verticaal() {
     steps: [
       schetsStap({ hor: `${h} m`, ver: 'x', k, links }),
       ...omzetStap(helling),
-      H(vt([d(k), 'x'], ['1', String(h)]) + T(` geeft x = ${d(k)}*${h} ${ap(v, 1)}`)),
-      `De verticale verplaatsing is ${ong(v, 1)}${d(rd(v, 1))} meter.`,
+      H(vt([d(k), 'x'], ['1', String(h)]) + T(` geeft x = ${d(k)}*${h} ${ap(v, 2)}`)),
+      `De verticale verplaatsing is ${ong(v, 2)}${d(rd(v, 2))} meter.`,
     ],
     traps: [
-      p != null && trap('procent-niet-omgezet', procentNiet(p), fout([p * h], v, 1)),
-      trap('gedeeld-in-plaats-van-vermenigvuldigd', KEER_TABEL, fout([h / k], v, 1)),
+      p != null && trap('procent-niet-omgezet', procentNiet(p), fout([p * h], v, 2)),
+      trap('gedeeld-in-plaats-van-vermenigvuldigd', KEER_TABEL, fout([h / k], v, 2)),
     ].filter(Boolean),
     // Terug: verticaal gedeeld door horizontaal is het hellingsgetal.
     v: () => near(v / h, k, 1e-9),
