@@ -453,7 +453,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     // Mijn stof: uit welk boek de stof komt, en een half gekozen onderwerp staat half aangevinkt.
     await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-3'));
     assert.deepEqual(await current(), ['Mijn stof true']);
-    assert.equal(await p.locator('.chapter details').count(), 4, 'ingeklapte hoofdstukken');
+    assert.equal(await p.locator('.chapter details').count(), 3, 'ingeklapte hoofdstukken');
     await p.click('[data-act="chapter"][data-id="1"]');
     // Het vinkje telt pas als de hoofdstukken er zijn (#206).
     await p.waitForFunction(() => (wiskundefit.prog.stof || []).length > 0);
@@ -1479,8 +1479,9 @@ test('een leerling kiest stof uit het boek en oefent die', { timeout: 120_000 },
       await p.textContent('label:has([data-act="para"][data-id="3.3"])'),
       /Pythagoras .* nog niet oefenen/,
     );
-    assert.equal(await p.locator('[data-act="chapter"][data-id="6"]').count(), 0);
-    assert.match(await p.textContent('.chapter:nth-of-type(6)'), /nog niet oefenen/);
+    assert.equal(await p.locator('[data-act="chapter"][data-id="6"]').count(), 1);
+    assert.equal(await p.locator('[data-act="chapter"][data-id="7"]').count(), 0);
+    assert.match(await p.textContent('.chapter:nth-of-type(7)'), /nog niet oefenen/);
     await fits('methode-indeling');
     await p.screenshot({ path: `${shotDir}methode-indeling.png`, fullPage: true });
 
