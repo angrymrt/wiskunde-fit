@@ -1093,9 +1093,14 @@ function puntKeuze() {
         g = INV.tan(bijP ? e / Math.sqrt(n) : Math.sqrt(n) / e),
         nm = (b) => 'ABCDEFGH'[idx(b)],
         [R, K, U, O] = [t.R, t.K, t.U, t.O].map(nm),
-        p3 = solidFacts(balkVorm('ABCDEFGH', dims)).pts,
-        P = p3[U].map((c, a) => c + ((p3[O][a] - c) * up) / ribbe);
+        feiten = solidFacts(balkVorm('ABCDEFGH', dims)),
+        p3 = feiten.pts,
+        P = p3[U].map((c, a) => c + ((p3[O][a] - c) * up) / ribbe),
+        // Een hoekpunt waarvan alle drie de ribben gestippeld zijn, ligt achter de balk. Een boogje daar
+        // wordt doorsneden door de getrokken lijnen en is slecht te lezen (#377).
+        verborgen = (x) => feiten.hidden.filter((r) => r.includes(x)).length >= 3;
       return (
+        !(!bijP && verborgen(K)) &&
         Math.max(...dims) / Math.min(...dims) <= 3 &&
         (vanaf === 'midden' ? ribbe % 2 === 0 : afstand < ribbe) &&
         Math.min(up, ribbe - up) >= Math.max(2, ribbe / 4) &&
