@@ -1,0 +1,10 @@
+{
+  "poging": [
+    {"soort":5,"uitkomst":"goed","duur":4,"hint":false,"aantal":1},
+    {"soort":93,"uitkomst":"fout","duur":266,"hint":true,"aantal":1},
+    {"soort":94,"uitkomst":"fout","duur":1307,"hint":false,"aantal":1}
+  ],
+  "valkuil": [
+    {"soort":93,"valkuil":"teken-omgedraaid","aantal":1}
+  ]
+}
