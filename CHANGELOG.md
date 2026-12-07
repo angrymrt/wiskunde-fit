@@ -2,6 +2,14 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.34.0
+
+### Nieuw
+
+- Bij Goniometrie in de ruimte bereken je nu ook een hoek naar een punt op een ribbe van een balk, zoals het midden van een ribbe.
+- Bij Goniometrie in de ruimte schrijf je een genummerde hoek, zoals ∠S₂ of ∠S₁₂, met drie letters. Daarbij is ∠ASD net zo goed als ∠DSA.
+- Kies je stof bij Getal & Ruimte havo 3, dan is paragraaf 6.6 nu helemaal te oefenen.
+
 ## 1.33.0
 
 ### Nieuw

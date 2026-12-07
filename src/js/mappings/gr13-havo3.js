@@ -168,13 +168,7 @@ export default {
           'Kiezen tussen sinus, cosinus en tangens',
           [312, 313, 314, 315, 316, 317, 318, 319],
         ],
-        [
-          '6.6',
-          'Hoeken en lengtes in ruimtefiguren',
-          [320, 321, 322, 323, 324],
-          'deels',
-          'Hoeken in andere ruimtefiguren dan een balk of piramide, zoals een prisma, kun je hier nog niet oefenen.',
-        ],
+        ['6.6', 'Hoeken en lengtes in ruimtefiguren', [320, 321, 322, 323, 324, 325, 326]],
       ],
     },
     {
