@@ -70,7 +70,7 @@ const answerOf = `(q) => {
   }
   // Zijn alle velden keuzelijsten, dan kiest het foute antwoord in de eerste een andere keuze.
   const fout = vals && q.fields.every((f) => f.sel)
-    ? [q.fields[0].sel.find((o) => o !== q.fields[0].a), ...vals.slice(1)]
+    ? [q.fields[0].sel.find((o) => o !== q.fields[0].a && !(q.fields[0].ook || []).includes(o)), ...vals.slice(1)]
     : null;
   return { mc: q.mc ? q.mc.a : null, vals, fout };
 }`;
@@ -4168,7 +4168,8 @@ const LIMITS = {
   // Het scherm Zo maken we de vragen groeit met elke vraagsoort. Hoofdstuk 4 van havo/vwo 1 (#269) bracht het op 20,9 kB: de grens ging van 20 naar 22 kB.
   // Met hoofdstuk 6 van havo 3 tot en met Goniometrie in de ruimte (#365) is het 22,2 kB: de grens ging van 22 naar 24 kB.
   scherm: { sent: 7, own: 24, why: 'een scherm in een eigen bestand' },
-  topic: { sent: 14, own: 40, why: 'de code van een onderwerp' },
+  // Goniometrie in de ruimte (#374) is met een punt op een ribbe en genummerde hoeken het grootste onderwerp: 14,3 kB verstuurd, dus de grens ging van 14 naar 15 kB.
+  topic: { sent: 15, own: 40, why: 'de code van een onderwerp' },
   // De figuren voor ruimtefiguren (src/js/ruimtefiguren.js en ruimte.js, #232) worden door vier onderwerpen gedeeld en
   // staan daarom in een eigen gedeeld bestand: 16,2 kB verstuurd en 46,3 kB zelf. Dat bestand laadt alleen bij die
   // onderwerpen, niet bij het eerste bezoek. De grens ging van 16 naar 17 en van 44 naar 48 kB.

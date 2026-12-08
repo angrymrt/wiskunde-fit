@@ -326,4 +326,6 @@ export default {
   322: 's322hoekInBalk',
   323: 's323piramide',
   324: 's324situatie',
+  325: 's325puntOpRibbe',
+  326: 's326genummerd',
 };

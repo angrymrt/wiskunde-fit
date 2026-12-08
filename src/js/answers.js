@@ -70,7 +70,8 @@ function vormFout(vorm, raw) {
   return null;
 }
 function checkField(f, raw) {
-  if (f.sel) return raw === f.a;
+  // Een keuzelijst kan meer goede keuzes hebben in ook, zoals ∠DSA naast ∠ASD.
+  if (f.sel) return raw === f.a || (f.ook || []).includes(raw);
   // Een berekening (#262): berekening.js vult BEREKENING in, en laadt met de onderwerpen die zo'n veld hebben.
   if (f.berekening) return !!BEREKENING.klopt && BEREKENING.klopt(f.berekening, raw);
   // Een uitdrukking (#304), zoals 12a^3b^6: uitdrukking.js vult UITDRUKKING in.

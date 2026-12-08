@@ -12,7 +12,7 @@ import { ri, pick, coin, shuffle, until, near, rd, d } from '../math.js';
 import { parseNum } from '../answers.js';
 import { H, needRound, trap } from './shared.js';
 import { T } from '../typeset.js';
-import { and } from '../figures.js';
+import { and, geo } from '../figures.js';
 
 const rad = (g) => (g * Math.PI) / 180;
 const deg = (x) => (x * 180) / Math.PI;
@@ -1045,6 +1045,490 @@ function s324situatie() {
   };
 }
 
+// ---------- 325 Een hoek naar een punt op een ribbe ----------
+
+// Een punt P op een ribbe, dat geen hoekpunt is, en een rechthoekige driehoek KRP met de rechte hoek bij R.
+// RK is een ribbe in richting i. P ligt in het zijvlak door R dat loodrecht op RK staat, op een ribbe van
+// dat zijvlak die niet door R gaat: van U, een buur van R, naar O, tegenover R. Zo staat RK loodrecht op
+// RP, en RP bereken je met Pythagoras in △RUP, die rechthoekig is bij U. ru is de richting van RU, up die
+// van UO. Alleen een zijvlak dat naar je toe gekeerd is, en een ribbe UO zonder maat in de figuur: anders
+// staan er twee maten bij dezelfde ribbe.
+const OP_RIBBE = [];
+for (const R of BIT)
+  for (const i of [0, 1, 2]) {
+    const [j, k] = [0, 1, 2].filter((a) => a !== i),
+      O = flip(R, j, k);
+    if (!zichtbaar([R, flip(R, j), O, flip(R, k)])) continue;
+    for (const [ru, up] of [
+      [j, k],
+      [k, j],
+    ]) {
+      const U = flip(R, ru);
+      if (!gemeten(U, O)) OP_RIBBE.push({ R, K: flip(R, i), i, U, O, ru, up });
+    }
+  }
+// De letter van het punt op de ribbe: P, of een andere als de balk al een P heeft.
+const puntLetter = (L) => [...'PMTX'].find((k) => !L.includes(k));
+// De lengte UP: vanaf U of O gegeven, of P is het midden van UO.
+const stukUP = (vanaf, afstand, ribbe) =>
+  vanaf === 'U' ? afstand : vanaf === 'O' ? ribbe - afstand : ribbe / 2;
+
+function puntKeuze() {
+  return until(
+    () => ({
+      L: pick(BALKEN),
+      dims: [ri(3, 10), ri(2, 8), ri(2, 8)],
+      t: pick(OP_RIBBE),
+      bijP: coin(),
+      vanaf: pick(['U', 'O', 'midden']),
+      afstand: ri(2, 7),
+    }),
+    // P ligt niet vlak bij een hoekpunt: allebei de stukken van de ribbe zijn minstens 2 cm en een kwart
+    // van de ribbe, zodat de letter P en de maat erbij niet tegen een andere letter aan staan.
+    ({ dims, t, bijP, vanaf, afstand }) => {
+      const ribbe = dims[t.up],
+        up = stukUP(vanaf, afstand, ribbe),
+        n = dims[t.ru] ** 2 + up ** 2,
+        e = dims[t.i],
+        g = INV.tan(bijP ? e / Math.sqrt(n) : Math.sqrt(n) / e),
+        nm = (b) => 'ABCDEFGH'[idx(b)],
+        [R, K, U, O] = [t.R, t.K, t.U, t.O].map(nm),
+        feiten = solidFacts(balkVorm('ABCDEFGH', dims)),
+        p3 = feiten.pts,
+        P = p3[U].map((c, a) => c + ((p3[O][a] - c) * up) / ribbe),
+        // Een hoekpunt waarvan alle drie de ribben gestippeld zijn, ligt achter de balk. Een boogje daar
+        // wordt doorsneden door de getrokken lijnen en is slecht te lezen (#377).
+        verborgen = (x) => feiten.hidden.filter((r) => r.includes(x)).length >= 3;
+      return (
+        !(!bijP && verborgen(K)) &&
+        Math.max(...dims) / Math.min(...dims) <= 3 &&
+        (vanaf === 'midden' ? ribbe % 2 === 0 : afstand < ribbe) &&
+        Math.min(up, ribbe - up) >= Math.max(2, ribbe / 4) &&
+        // Een ribbe naar achteren is in de tekening korter: ook daar staat P ver genoeg van een hoekpunt.
+        Math.min(up, ribbe - up) * (t.up === 1 ? Math.SQRT1_2 : 1) >=
+          0.15 * (Math.max(dims[0], dims[2]) + dims[1] / 2) &&
+        !Number.isInteger(rd(Math.sqrt(n), 6)) &&
+        g >= 20 &&
+        g <= 70 &&
+        !near(g, rd(g, 1), 1e-6) &&
+        leesbaar(balkVorm('ABCDEFGH', dims), { P: { p: P } }, [R + 'P', K + 'P'], {
+          at: bijP ? 'P' : K,
+          p: bijP ? K : R,
+          q: bijP ? R : 'P',
+        })
+      );
+    },
+  );
+}
+
+function s325puntOpRibbe() {
+  const { L, dims, t, bijP, vanaf, afstand } = puntKeuze(),
+    eh = 'cm',
+    nm = (b) => L[idx(b)],
+    p = puntLetter(L),
+    ord = L + p,
+    ln = (a, b) => opVolgorde([a, b], ord),
+    [R, K, U, O] = [t.R, t.K, t.U, t.O].map(nm),
+    ribbe = dims[t.up],
+    up = stukUP(vanaf, afstand, ribbe),
+    a = dims[t.ru],
+    e = dims[t.i],
+    n = rd(a * a + up * up, 4),
+    q = Math.sqrt(n),
+    r = bijP ? e / q : q / e,
+    g = INV.tan(r),
+    [RK, RP, KP, RU, UO, UP, OP] = [
+      ln(R, K),
+      ln(R, p),
+      ln(K, p),
+      ln(R, U),
+      ln(U, O),
+      ln(U, p),
+      ln(O, p),
+    ],
+    naam = bijP ? `${opVolgorde([K, R], L)[0]}${p}${opVolgorde([K, R], L)[1]}` : `${p}${K}${R}`,
+    X = bijP ? p : K,
+    tri = opVolgorde([R, K, p], ord),
+    rup = opVolgorde([R, U, p], ord),
+    zijvlak = rondom([t.R, t.U, t.O, flip(t.R, t.up)].map(nm), L),
+    wortel = `√${d(n)}`,
+    [ovN, aanN, ovT, aanT] = bijP ? [RK, RP, d(e), wortel] : [RP, RK, wortel, d(e)],
+    breuk = `{${ovT}/${aanT}}`,
+    met = (x) => INV.tan(bijP ? e / x : x / e),
+    // P in de ruimte: op UO, zo ver van U als UP.
+    P3 = (() => {
+      const p3 = solidFacts(balkVorm(L, dims)).pts;
+      return p3[U].map((c, k) => c + ((p3[O][k] - c) * up) / ribbe);
+    })(),
+    gegeven =
+      vanaf === 'U'
+        ? `${p} ligt op ${UO} met ${UP} = ${d(afstand)} ${eh}.`
+        : vanaf === 'O'
+          ? `${p} ligt op ${UO} met ${OP} = ${d(afstand)} ${eh}.`
+          : `${p} is het midden van ${UO}.`,
+    fields = [hoekVeld(naam, g)];
+  const fig = ruimteFig({
+    vorm: balkVorm(L, dims),
+    extra: {
+      [p]: { p: P3, zin: vanaf === 'midden' ? gegeven : `${p} ligt op ${UO}.` },
+    },
+    lijnen: [RP, KP],
+    maten: {
+      ...balkMaten(L, dims, eh),
+      ...(vanaf === 'U' ? { [UP]: `${d(afstand)} ${eh}` } : {}),
+      ...(vanaf === 'O' ? { [OP]: `${d(afstand)} ${eh}` } : {}),
+    },
+    boog: bijP ? { at: p, p: K, q: R } : { at: K, p: R, q: p },
+  });
+  const schets = goniTri({
+    L: tri,
+    recht: R,
+    maten: { [R + K]: e, [R + p]: q },
+    labels: { [R + K]: `${d(e)} ${eh}`, [R + p]: `${wortel} ${eh}` },
+    boog: { at: X, t: '' },
+    w: 260,
+    maxH: 200,
+  });
+  const steps = [
+    `∠${naam} ligt in △${tri}. Ribbe ${RK} staat loodrecht op zijvlak ${zijvlak}, en ${RP} ligt in dat zijvlak. Dus △${tri} is rechthoekig bij ${R}.`,
+    H(`${T(`Schets △${tri}.`)}<br>${schets}`),
+    `Van ∠${naam} is ${ovN} de overstaande zijde en ${aanN} de aanliggende zijde.`,
+    kies('tan', `∠${naam}`),
+    `${RP} ligt in zijvlak ${zijvlak}: die bereken je eerst met Pythagoras in △${rup}.`,
+    ...(vanaf === 'O'
+      ? [`${UP} = ${UO} - ${OP} = ${d(ribbe)} - ${d(afstand)} = ${d(up)}`]
+      : vanaf === 'midden'
+        ? [`${p} is het midden van ${UO}, dus ${UP} = ${d(ribbe)} : 2 = ${d(up)}`]
+        : []),
+    `△${rup} is rechthoekig bij ${U}, dus ${RP}^2 = ${RU}^2 + ${UP}^2`,
+    `${RP}^2 = ${d(a)}^2 + ${d(up)}^2 = ${d(a * a)} + ${d(rd(up * up, 4))} = ${d(n)}`,
+    `${RP} = ${wortel}`,
+    `tan(∠${naam}) = {${ovN}/${aanN}} = ${breuk} geeft ∠${naam} = tan⁻¹(${breuk}) ≈ ${af(g, 1)}°`,
+  ];
+  const traps = [
+    trap(
+      'hele-ribbe',
+      `Je hebt de hele ribbe ${UO} gebruikt. In △${rup} is ${UP} een rechthoekszijde, en die is maar een deel van ${UO}.`,
+      als(0, met(Math.hypot(a, ribbe)), fields[0]),
+    ),
+    vanaf === 'O' &&
+      trap(
+        'verkeerd-deel-van-ribbe',
+        `Je hebt ${OP} gebruikt in plaats van ${UP}. In △${rup} ligt ${UP} tegen de rechte hoek bij ${U}: ${UP} = ${UO} − ${OP}.`,
+        als(0, met(Math.hypot(a, afstand)), fields[0]),
+      ),
+    trap(
+      'verkeerd-vlak',
+      `Je hebt ribbe ${RU} gebruikt in plaats van ${RP}. ∠${naam} ligt in △${tri}, en daar is ${RP} een zijde. Bereken ${RP} eerst met Pythagoras.`,
+      als(0, met(a), fields[0]),
+    ),
+    trap(
+      'pythagoras-afgetrokken',
+      `Je hebt bij Pythagoras afgetrokken. ${RP} is de schuine zijde van △${rup}, dus tel je de kwadraten op: ${RP}² = ${RU}² + ${UP}².`,
+      als(0, met(Math.sqrt(Math.abs(a * a - up * up))), fields[0]),
+    ),
+    trap(
+      'wortel-vergeten',
+      `Je hebt ${RP}² in de breuk gezet in plaats van ${RP}. Laat de wortel staan: ${RP} = ${wortel}.`,
+      als(0, met(n), fields[0]),
+    ),
+    trap(
+      'te-vroeg-afgerond',
+      VROEG,
+      als(0, met(rd(q, 1)), fields[0]),
+      als(0, met(rd(q, 0)), fields[0]),
+      als(0, INV.tan(rd(r, 2)), fields[0]),
+    ),
+    trap(
+      'overstaand-aanliggend-verwisseld',
+      `Je hebt overstaand en aanliggend verwisseld. tan(∠${naam}) is de zijde tegenover ${X} gedeeld door de zijde die tegen ${X} aan ligt: ${ovN}/${aanN}.`,
+      als(0, INV.tan(1 / r), fields[0]),
+    ),
+    trap('tan-in-plaats-van-inverse', inverse('tan'), als(0, GON.tan(r), fields[0], true)),
+    trap('rekenmachine-in-radialen', RAD, als(0, RADINV.tan(r), fields[0])),
+    trap(
+      'sin-of-cos-zonder-schuine-zijde',
+      `De schuine zijde ${KP} doet hier niet mee: je kent de twee rechthoekszijden ${RK} en ${RP}. Dan gebruik je tan.`,
+      als(0, INV.sin(r), fields[0]),
+      als(0, INV.cos(r), fields[0]),
+    ),
+  ];
+  return {
+    q: T(
+      `Van balk ${balkNaam(L)} is ${L[0]}${L[1]} = ${dims[0]} cm, ${L[1]}${L[2]} = ${dims[1]} cm en ${L[0]}${L[4]} = ${dims[2]} cm. ${gegeven} Bereken ∠${naam}.${needRound(fields)}`,
+    ),
+    fig,
+    fields,
+    rek: 'tan',
+    hint: T(
+      `Zoek de rechthoekige driehoek waar ∠${naam} in ligt, en schets die. Bereken eerst ${RP} met de {{stelling-van-pythagoras|stelling van Pythagoras}}, en laat de wortel staan. Gebruik dan de {{tangens|tangens}}.`,
+    ),
+    steps,
+    traps: samen(traps),
+    // Anders gerekend: P met de coördinaten, vanaf het eindpunt dat de vraag noemt. Dan de rechte hoek bij R
+    // en de hoek bij X met het inproduct.
+    v: () => {
+      const p3 = solidFacts(balkVorm(L, dims)).pts,
+        [B, E] = vanaf === 'O' ? [p3[O], p3[U]] : [p3[U], p3[O]],
+        lang = len3(sub3(E, B)),
+        stap = vanaf === 'midden' ? lang / 2 : afstand,
+        Pv = B.map((c, k) => c + ((E[k] - c) / lang) * stap),
+        pt = { ...p3, [p]: Pv };
+      return (
+        opLijnstuk(Pv, p3[U], p3[O]) &&
+        near(hoek3(pt[R], pt[K], Pv), 90, 1e-9) &&
+        near(hoek3(pt[X], ...[...naam.replace(X, '')].map((k) => pt[k])), fields[0].a, 1e-9)
+      );
+    },
+  };
+}
+
+// ---------- 326 Een genummerde hoek met drie letters schrijven ----------
+
+// Vlakke figuren met genummerde hoeken, zoals in de methode: bij een hoekpunt met meer lijnstukken krijgt
+// elke hoek tussen twee buren een nummer, zoals ∠S_1 en ∠S_2. ∠S_12 is die twee samen. Een figuur heeft
+// punten, lijnstukken, een beschrijving en per genummerd hoekpunt de stralen op volgorde rond dat punt:
+// nummer m staat tussen straal m - 1 en straal m.
+const grd = (g) => (g * Math.PI) / 180;
+const op = (P, g, r) => [P[0] + r * Math.cos(grd(g)), P[1] + r * Math.sin(grd(g))];
+const sub2 = (p, q) => [p[0] - q[0], p[1] - q[1]];
+const hoek2 = (X, P, Q) => {
+  const u = sub2(P, X),
+    w = sub2(Q, X);
+  return deg(Math.acos((u[0] * w[0] + u[1] * w[1]) / (Math.hypot(...u) * Math.hypot(...w))));
+};
+const kruis2 = (u, w) => u[0] * w[1] - u[1] * w[0];
+// De kleinste hoek tussen twee buren bij een genummerd hoekpunt: kleiner is een nummer niet te lezen.
+const KLEINSTE = 28;
+
+// Een waaier: lijnstukken vanuit X naar punten op één lijn eronder, zoals een driehoek met lijnen uit de top.
+function waaier() {
+  const [X, rest] = pick([
+      ['S', 'ABCD'],
+      ['T', 'KLMN'],
+      ['M', 'PQRS'],
+      ['C', 'DEFG'],
+    ]),
+    k = ri(2, 3),
+    letters = [...rest.slice(0, k + 1)],
+    delen = Array.from({ length: k }, () => ri(KLEINSTE, 42)),
+    totaal = delen.reduce((s, x) => s + x, 0),
+    start = -90 - totaal / 2 + ri(-10, 10),
+    hoogte = 4,
+    pts = { [X]: [0, hoogte] };
+  let g = start;
+  letters.forEach((l, m) => {
+    if (m) g += delen[m - 1];
+    pts[l] = [hoogte * (Math.cos(grd(g)) / -Math.sin(grd(g))), 0];
+  });
+  const [eerste, laatste] = [letters[0], letters[k]],
+    midden = letters.slice(1, -1);
+  return {
+    pts,
+    segs: [eerste + laatste, ...letters.map((l) => X + l)],
+    hoeken: [{ at: X, stralen: letters }],
+    desc: `Driehoek ${X}${eerste}${laatste}. Op ${eerste}${laatste} ${midden.length > 1 ? 'liggen' : 'ligt'} ${and(midden)}, en ook ${and(midden.map((l) => X + l))} ${midden.length > 1 ? 'zijn' : 'is'} getekend.`,
+  };
+}
+
+// Een gestrekte hoek: X ligt op lijnstuk AB, en vanuit X lopen nog twee lijnstukken omhoog.
+function gestrekt() {
+  const [X, [A, C, D, B]] = pick([
+      ['S', 'ACDB'],
+      ['P', 'KLMN'],
+      ['M', 'EFGH'],
+    ]),
+    d1 = ri(40, 70),
+    d2 = ri(40, 70),
+    r = 4;
+  return {
+    pts: {
+      [A]: [-r, 0],
+      [X]: [0, 0],
+      [B]: [r, 0],
+      [C]: op([0, 0], 180 - d1, r),
+      [D]: op([0, 0], 180 - d1 - d2, r),
+    },
+    segs: [A + B, X + C, X + D],
+    hoeken: [{ at: X, stralen: [A, C, D, B] }],
+    desc: `Lijnstuk ${A}${B} met punt ${X} erop. Vanuit ${X} lopen ook ${X}${C} en ${X}${D} naar boven.`,
+    klopt: 180 - d1 - d2 >= 35,
+  };
+}
+
+// Een vierhoek met een diagonaal: bij beide eindpunten van de diagonaal twee genummerde hoeken.
+function vierhoek() {
+  const L = pick(['ABCD', 'PQRS', 'KLMN', 'EFGH']),
+    pts = Object.fromEntries(
+      [...L].map((l, m) => [l, op([0, 0], 225 + 90 * m + ri(-15, 15), ri(30, 50) / 10)]),
+    ),
+    s = ri(0, 1),
+    [X, Y] = [L[s], L[s + 2]],
+    buren = (k) => [L[(L.indexOf(k) + 3) % 4], L[(L.indexOf(k) + 1) % 4]];
+  return {
+    pts,
+    segs: [L[0] + L[1], L[1] + L[2], L[2] + L[3], L[3] + L[0], X + Y],
+    hoeken: [X, Y].map((k) => ({
+      at: k,
+      stralen: [buren(k)[0], k === X ? Y : X, buren(k)[1]],
+    })),
+    desc: `Vierhoek ${L} met de diagonaal ${X}${Y}.`,
+    rand: L,
+  };
+}
+
+// De hoeken tussen twee buren bij een genummerd hoekpunt, en of de figuur bol is: elke hoek groot genoeg,
+// en samen minder dan 180°.
+function figuurKlopt(fig) {
+  if (fig.klopt === false) return false;
+  const { pts } = fig;
+  // Een vierhoek moet bol zijn: rondom draait elke hoek dezelfde kant op.
+  if (fig.rand) {
+    const L = [...fig.rand],
+      ks = L.map((k, m) =>
+        kruis2(sub2(pts[L[(m + 1) % 4]], pts[k]), sub2(pts[L[(m + 2) % 4]], pts[L[(m + 1) % 4]])),
+      );
+    if (!ks.every((x) => x > 0)) return false;
+  }
+  return fig.hoeken.every(({ at, stralen }) => {
+    const delen = stralen.slice(1).map((s, m) => hoek2(pts[at], pts[stralen[m]], pts[s]));
+    return (
+      delen.every((x) => x >= KLEINSTE - 1e-9) && delen.reduce((t, x) => t + x, 0) <= 180 + 1e-9
+    );
+  });
+}
+
+// De plek van nummer m bij hoekpunt at, als verschuiving in pixels voor geo(): op de bissectrice, zo ver
+// dat het nummer de benen niet raakt. In pixels gaat y omlaag.
+function nummerPlek(pts, at, p, q) {
+  const een = (v) => [v[0] / Math.hypot(...v), v[1] / Math.hypot(...v)],
+    u = een(sub2(pts[p], pts[at])),
+    w = een(sub2(pts[q], pts[at])),
+    b = een([u[0] + w[0], u[1] + w[1]]),
+    half = grd(hoek2(pts[at], pts[p], pts[q]) / 2),
+    r = Math.min(38, Math.max(18, 10 / Math.sin(half)));
+  return [b[0] * r, -b[1] * r];
+}
+
+function s326genummerd() {
+  const fig = until(() => pick([waaier, gestrekt, vierhoek])(), figuurKlopt),
+    // De nummers lopen soms de andere kant op.
+    hoeken = fig.hoeken.map((h) => (coin() ? h : { ...h, stralen: [...h.stralen].reverse() })),
+    h = pick(hoeken),
+    X = h.at,
+    k = h.stralen.length - 1,
+    // Eén genummerde hoek, of twee buren samen, zoals ∠S_12.
+    samenNemen = ri(0, 3) === 0,
+    m0 = ri(1, samenNemen ? k - 1 : k),
+    m1 = samenNemen ? m0 + 1 : m0,
+    nr = samenNemen ? `${m0}${m1}` : `${m0}`,
+    [u, w] = [h.stralen[m0 - 1], h.stralen[m1]],
+    goed = `∠${u}${X}${w}`,
+    omgekeerd = `∠${w}${X}${u}`,
+    // Een andere hoek bij X: een buur, of bij twee samen één van de twee.
+    [au, aw] = samenNemen
+      ? [h.stralen[m0 - 1], h.stralen[m0]]
+      : m0 < k
+        ? [h.stralen[m0], h.stralen[m0 + 1]]
+        : [h.stralen[m0 - 2], h.stralen[m0 - 1]],
+    opties = [
+      goed,
+      omgekeerd,
+      `∠${au}${X}${aw}`,
+      `∠${aw}${X}${au}`,
+      `∠${X}${u}${w}`,
+      `∠${w}${u}${X}`,
+    ].sort((p, q) => p.localeCompare(q)),
+    nummers = hoeken.flatMap(({ at, stralen }) =>
+      stralen.slice(1).map((s, m) => ({
+        at,
+        t: m + 1,
+        off: nummerPlek(fig.pts, at, stralen[m], s),
+      })),
+    ),
+    // Bij S staat nummer 1 tussen SA en SB, nummer 2 tussen SB en SC, en nummer 3 tussen SC en SD.
+    nummerZin = ({ at, stralen }) => {
+      const delen = stralen
+        .slice(1)
+        .map((s, m) => `nummer ${m + 1} tussen ${at}${stralen[m]} en ${at}${s}`);
+      return `Bij ${at} staat ${delen.slice(0, -1).join(', ')}, en ${delen[delen.length - 1]}.`;
+    },
+    fields = [
+      {
+        sel: opties,
+        a: goed,
+        ook: [omgekeerd],
+        pre: `∠${X}_${nr} =`,
+        label: `hoek ${X} ${nr} met drie letters`,
+      },
+    ];
+  return {
+    q: T(
+      `In de figuur staan genummerde hoeken. Schrijf ∠${X}_${nr} met drie letters.${samenNemen ? ` ∠${X}_${nr} is ∠${X}_${m0} en ∠${X}_${m1} samen.` : ''}`,
+    ),
+    fig: geo({
+      pts: fig.pts,
+      segs: fig.segs,
+      nums: nummers,
+      w: 300,
+      maxH: 230,
+      desc: `${fig.desc} ${hoeken.map(nummerZin).join(' ')}`,
+    }),
+    rek: false,
+    fields,
+    hint: T(
+      `Het hoekpunt staat in het midden van de drie letters. De andere twee letters zijn de eindpunten van de benen: de lijnstukken waar de hoek tussen ligt.${samenNemen ? ` ∠${X}_${nr} is ∠${X}_${m0} en ∠${X}_${m1} samen.` : ''}`,
+    ),
+    steps: [
+      samenNemen
+        ? `∠${X}_${nr} is ∠${X}_${m0} en ∠${X}_${m1} samen. Die hoek ligt tussen ${X}${u} en ${X}${w}.`
+        : `Het nummer ${m0} staat bij ${X}, tussen ${X}${u} en ${X}${w}.`,
+      `${X} is het hoekpunt, dus ${X} staat in het midden: ∠${X}_${nr} = ${goed}. Je mag ook ${omgekeerd} schrijven.`,
+    ],
+    traps: [
+      {
+        id: 'hoekpunt-niet-in-het-midden',
+        f: (v) => opties.includes(v[0]) && v[0][2] !== X,
+        m: `Het hoekpunt staat in het midden van de drie letters. ∠${X}_${nr} heeft zijn hoekpunt bij ${X}, dus ${X} staat in het midden.`,
+      },
+      {
+        id: 'verkeerde-benen',
+        f: (v) => opties.includes(v[0]) && v[0][2] === X && v[0] !== goed && v[0] !== omgekeerd,
+        m: samenNemen
+          ? `${X} staat goed in het midden, maar dat is maar een deel van ∠${X}_${nr}. Die hoek is ∠${X}_${m0} en ∠${X}_${m1} samen: neem de twee buitenste lijnstukken.`
+          : `${X} staat goed in het midden, maar dat is een andere hoek. Kijk tussen welke twee lijnstukken het nummer ${m0} staat.`,
+      },
+    ],
+    // Anders gerekend: met de plek van elk nummer in de figuur. De hoek met de letters van het antwoord moet
+    // precies de gevraagde nummers bevatten, en zo groot zijn als die samen.
+    v: () => {
+      const P = fig.pts,
+        f = fields[0],
+        [a, b] = [f.a[1], f.a[3]],
+        ua = sub2(P[a], P[X]),
+        ub = sub2(P[b], P[X]),
+        binnen = (off) => {
+          const n = [off[0], -off[1]];
+          return kruis2(ua, n) * kruis2(ua, ub) > 0 && kruis2(n, ub) * kruis2(ua, ub) > 0;
+        },
+        bij = nummers.filter((x) => x.at === X),
+        erin = bij.filter((x) => binnen(x.off)).map((x) => x.t),
+        som = bij
+          .filter((x) => erin.includes(x.t))
+          .reduce((t, x) => {
+            const s = h.stralen;
+            return t + hoek2(P[X], P[s[x.t - 1]], P[s[x.t]]);
+          }, 0);
+      return (
+        f.a[2] === X &&
+        f.ook[0] === `∠${b}${X}${a}` &&
+        erin.join('') === nr &&
+        near(hoek2(P[X], P[a], P[b]), som, 1e-9)
+      );
+    },
+  };
+}
+
 // Alle driehoeken in een diagonaalvlak, ook als de diagonaal van het zijvlak gestippeld is: voor de
 // situaties, waar de schets in de uitwerking staat.
 const DIAG_ALLE = [];
@@ -1086,6 +1570,8 @@ export default {
     [322, 'Een hoek in een balk berekenen', s322hoekInBalk],
     [323, 'Een hoek in een piramide berekenen', s323piramide],
     [324, 'Goniometrie in de ruimte in situaties', s324situatie],
+    [325, 'Een hoek naar een punt op een ribbe', s325puntOpRibbe],
+    [326, 'Een genummerde hoek met drie letters schrijven', s326genummerd],
   ],
   learn: [
     {
@@ -1094,6 +1580,7 @@ export default {
         'In een ruimtefiguur komen bij een hoekpunt drie of meer lijnen samen. Daarom noem je een hoek met drie letters, zoals ∠FAG. De middelste letter is het hoekpunt. De andere twee letters zijn de eindpunten van de benen: hier AF en AG.',
         'AG is een {{=ruimtediagonaal|ruimtediagonaal}}: die loopt dwars door de balk, van een hoekpunt naar het hoekpunt dat er het verst vanaf ligt. Een {{=diagonaalvlak|diagonaalvlak}} is een rechthoek binnen in de balk, door twee ribben die schuin tegenover elkaar liggen, zoals ADGF.',
         'Een hoek ligt in het vlak waar zijn twee benen allebei in liggen. Bij ∠FAG is dat diagonaalvlak ADGF.',
+        'In een vlakke figuur staat bij een hoek soms een nummer, zoals ∠S_1 en ∠S_2. ∠S_12 is ∠S_1 en ∠S_2 samen. Zo’n hoek schrijf je ook met drie letters: S in het midden, en de eindpunten van de twee benen eromheen. Ligt ∠S_2 tussen SB en SC, dan is ∠S_2 = ∠BSC. ∠CSB is dezelfde hoek.',
       ],
       ex: {
         q:
@@ -1117,6 +1604,7 @@ export default {
         '2. Zoek de rechte hoek. Een ribbe die loodrecht op een zijvlak staat, staat loodrecht op elk lijnstuk in dat zijvlak dat door zijn eindpunt gaat. Zo ligt de rechte hoek van de driehoek bij het hoekpunt waar die ribbe het zijvlak raakt. Bij ∠FAG is dat F: ribbe FG staat loodrecht op zijvlak ABFE, dus △AFG is rechthoekig bij F. De twee rechthoekszijden zijn AF en FG, en AG is de schuine zijde.',
         '3. Bereken de lengte die je mist met de {{stelling-van-pythagoras|stelling van Pythagoras}}. Laat de wortel staan, zoals √45.',
         '4. Schrijf de verhouding op met de wortel erin, en reken pas dan de hoek uit met de Rekenhulp.',
+        'Zo werkt het ook met een punt P op een ribbe. Ligt P op EF, dan ligt AP in zijvlak ABFE, en staat ribbe AD loodrecht op AP. AP bereken je met Pythagoras in △AEP. Let op welk stuk van EF je nodig hebt: EP of PF.',
       ],
       ex: {
         q:

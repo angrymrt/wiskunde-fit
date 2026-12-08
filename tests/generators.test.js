@@ -202,7 +202,19 @@ function assertSound(q) {
           : typed(isDrawing(q) ? (i === 1 ? f.a + 7 : f.a) : f.a + 7 * 10 ** -(f.round ?? 0)),
   );
   // Zijn alle velden keuzelijsten, dan kiest het foute antwoord in de eerste een andere keuze.
-  if (q.fields.every((f) => f.sel)) wrong[0] = q.fields[0].sel.find((o) => o !== q.fields[0].a);
+  if (q.fields.every((f) => f.sel))
+    wrong[0] = q.fields[0].sel.find((o) => o !== q.fields[0].a && !q.fields[0].ook?.includes(o));
+  // Een andere goede keuze in een keuzelijst is ook goed, en valt in geen valkuil.
+  q.fields.forEach((f, i) => {
+    for (const o of f.ook || []) {
+      assert.ok(f.sel.includes(o), `goede keuze ${o} staat niet in de lijst: ${q.q}`);
+      const r = [...right];
+      r[i] = o;
+      assert.ok(checkAnswer(q, r).ok, `goede keuze afgekeurd (${o}): ${q.q}`);
+      assert.ok(checkAnswer(stored(q), r).ok, `bewaard goede keuze afgekeurd (${o}): ${q.q}`);
+      assertNoTrap(q, r);
+    }
+  });
   assert.ok(!checkAnswer(q, wrong).ok, `fout antwoord goedgekeurd: ${q.q}`);
   assert.ok(checkAnswer(stored(q), right).ok, `bewaard goed antwoord afgekeurd: ${q.q}`);
   assert.ok(!checkAnswer(stored(q), wrong).ok, `bewaard fout antwoord goedgekeurd: ${q.q}`);
