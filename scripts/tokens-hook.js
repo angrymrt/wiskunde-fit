@@ -81,7 +81,12 @@ async function main() {
       JSON.parse(
         execFileSync(
           'gh',
-          ['api', `repos/{owner}/{repo}/issues/${n}/sub_issues`, '--jq', '[.[].number]'],
+          [
+            'api',
+            `repos/{owner}/{repo}/issues/${n}/sub_issues?per_page=100`,
+            '--jq',
+            '[.[].number]',
+          ],
           { encoding: 'utf8', cwd: invoer.cwd || undefined },
         ),
       ),
