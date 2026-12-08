@@ -19,6 +19,7 @@ import {
   vormFout,
   vormTraps,
   VORMEN,
+  toonVorm,
 } from '../src/js/answers.js';
 import { cleanProgress } from '../src/js/progress.js';
 import { VALKUIL_ID } from '../src/js/tel.js';
@@ -40,7 +41,10 @@ function typed(x, vorm) {
     const a = Math.abs(n),
       heel = Math.floor(a / den);
     if (vorm === 'gemengd' && heel) return `${n < 0 ? '-' : ''}${heel} ${a % den}/${den}`;
-    return `${n}/${den}`;
+    // Ook zonder vorm vereenvoudigd (#41): 0,35 is 7/20, niet 14/40.
+    let g = a;
+    for (let r = den; r;) [g, r] = [r, g % r];
+    return den === g ? String(n / g) : `${n / g}/${den / g}`;
   }
   return String(x).replace('.', ',');
 }
@@ -1115,8 +1119,13 @@ test('een veld met een vorm keurt alleen de goede vorm van een breuk goed (#244)
   assert.ok(goed(-1.5, 'onecht', '-3/2') && !goed(-1.5, 'onecht', '-1 1/2'));
   // Een foute waarde blijft fout, ook in de goede vorm.
   assert.ok(!goed(3.5, 'vereenvoudigd', '5/2'));
-  // Zonder vorm verandert er niets: 14/4 en 3,5 zijn goed, zoals altijd.
-  for (const raw of ['14/4', '3,5', '7/2', '3 1/2']) assert.ok(checkField({ a: 3.5 }, raw), raw);
+  // Zonder vorm (#41) mag een kommagetal, maar een breuk moet vereenvoudigd zijn.
+  for (const raw of ['3,5', '7/2', '3 1/2', '-7/2'])
+    assert.ok(checkField({ a: raw[0] === '-' ? -3.5 : 3.5 }, raw), raw);
+  for (const raw of ['14/4', '2 6/4', '2 3/2', '0 7/2'])
+    assert.ok(!checkField({ a: 3.5 }, raw), raw);
+  for (const raw of ['4', '4,0']) assert.ok(checkField({ a: 4 }, raw), raw);
+  for (const raw of ['8/2', '4/1']) assert.ok(!checkField({ a: 4 }, raw), raw);
 
   // Elke vormfout heeft een eigen valkuil. Een kommagetal is fout, want de vraag vraagt om een breuk.
   const cases = [
@@ -1175,8 +1184,56 @@ test('een veld met een vorm keurt alleen de goede vorm van een breuk goed (#244)
   // Bij een heel getal als antwoord noemt de melding over de komma geen breuk.
   assert.match(vormTraps([veld(4, 'vereenvoudigd')])[0].m, /zonder komma/);
   assert.match(vormTraps([veld(3.5, 'vereenvoudigd')])[0].m, /als breuk/);
-  // Een vraag zonder vorm krijgt deze valkuilen niet.
-  assert.deepEqual(vormTraps([{ a: 3.5 }]), []);
+  // Zonder vorm (#41) geeft een breuk die niet vereenvoudigd is dezelfde valkuilen, maar een
+  // kommagetal is goed en valt in geen valkuil.
+  for (const [a, raw, id] of [
+    [3.5, '14/4', 'breuk-niet-vereenvoudigd'],
+    [-3.5, '−14/4', 'breuk-niet-vereenvoudigd'],
+    [3.5, '1 10/4', 'breuk-niet-vereenvoudigd'],
+    [3.5, '2 3/2', 'gemengd-getal-te-grote-breuk'],
+    [4, '8/2', 'heel-getal-als-breuk'],
+    [4, '4/1', 'heel-getal-als-breuk'],
+    [0.5, '0 1/2', 'nul-helen'],
+    [3.5, '3,5', null],
+    [3.5, '7/2', null],
+    [3.5, '3 1/2', null],
+    [3.5, '10/4', null],
+  ]) {
+    const vrij = { fields: [{ a }], traps: vormTraps([{ a }]) };
+    assert.equal(findTrap(vrij, [raw])?.id ?? null, id, raw);
+  }
+  // Ook bij afronden en een schatting geeft een goede waarde in een breuk die niet vereenvoudigd is
+  // de melding (uit de review van #41).
+  for (const [f, raw, id] of [
+    [{ a: 3.75, round: 1 }, '38/10', 'breuk-niet-vereenvoudigd'],
+    [{ a: 3.75, round: 1 }, '19/5', null],
+    [{ a: 1000, marge: 100 }, '2100/2', 'heel-getal-als-breuk'],
+    [{ a: 1000, marge: 100 }, '1050', null],
+  ]) {
+    const q = { fields: [f], traps: vormTraps([f]) };
+    assert.equal(findTrap(q, [raw])?.id ?? null, id, raw);
+    assert.equal(checkField(f, raw), !id, raw);
+  }
+  // De uitslag toont het goede antwoord als breuk als je een breuk typte, ook zonder vorm.
+  assert.equal(fmtAns(3.5, toonVorm({ a: 3.5 }, '14/4')), fmtAns(3.5, 'vereenvoudigd'));
+  assert.equal(fmtAns(3.5, toonVorm({ a: 3.5 }, '3,6')), '3,5');
+  assert.equal(fmtAns(3.5, toonVorm({ a: 3.5 })), '3,5');
+  assert.equal(toonVorm({ a: 3.5, vorm: 'onecht' }, '3,5'), 'onecht');
+  // Ook bij afronden: bij 38/10 en 3,75 op 1 decimaal toont de uitslag 3 4/5 en niet 3,8.
+  assert.equal(toonVorm({ a: 3.75, round: 1 }, '38/10'), 'vereenvoudigd');
+  assert.notEqual(fmtAns(3.8, 'vereenvoudigd'), '3,8');
+  // Een foute waarde in een breuk toont het antwoord zoals altijd, niet als ≈ 1 41/100 (review van #41).
+  assert.equal(toonVorm({ a: Math.SQRT2, round: 2 }, '3/2'), undefined);
+  assert.equal(toonVorm({ a: 2 / 3, round: 2 }, '2/3'), undefined);
+  assert.equal(toonVorm({ a: 3.5 }, '5/2'), undefined);
+  // Een keuzelijst, een berekening en een uitdrukking hebben geen vorm.
+  assert.deepEqual(vormTraps([{ a: 'A', sel: ['A', 'B'] }]), []);
+  // Een tekenvraag en meerkeuze krijgen geen valkuilen voor de vorm (makeQuestion).
+  for (const skill of TOPICS.flatMap((s) => s.skills).filter((k) => k.gen)) {
+    const q = makeQuestion(skill, 1);
+    if (q.mc || isDrawing(q))
+      assert.ok(!(q.traps ?? []).some((t) => t.id === 'breuk-niet-vereenvoudigd'), skill.name);
+  }
   // Een bewaarde proeftoets (JSON) kijkt de vorm nog na.
   assert.ok(!checkAnswer(JSON.parse(JSON.stringify(q)), ['7/2']).ok);
 });

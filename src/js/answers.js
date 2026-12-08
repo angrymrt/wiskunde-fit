@@ -42,7 +42,13 @@ function parseNum(s) {
 // - gemengd: vereenvoudigd, met de helen eruit gehaald: 3 1/2, niet 7/2.
 // - onecht: vereenvoudigd, met de helen binnen de breuk: 7/2, niet 3 1/2.
 // Een kommagetal is bij elke vorm fout, ook 3,5 bij 7/2: de vraag vraagt om een breuk.
+// Een getalveld zonder vorm krijgt de vorm vrij (#41): een kommagetal mag daar, maar typt de
+// leerling een breuk, dan moet die vereenvoudigd zijn, net als bij vereenvoudigd. Zo leert de
+// leerling dat vereenvoudigen erbij hoort, zoals het boek afspreekt.
 const VORMEN = ['vereenvoudigd', 'gemengd', 'onecht'];
+// De vorm van een veld, of null bij een veld waarin je geen getal typt.
+const vormVan = (f) =>
+  f.vorm ?? (f.sel || f.teken || f.berekening || f.uitdrukking ? null : 'vrij');
 // Leest de vorm van wat de leerling typte: een heel getal, een breuk (t/n) of een gemengd getal
 // (heel t/n), of een kommagetal. Geeft null als het geen getal is.
 function leesVorm(raw) {
@@ -59,7 +65,7 @@ function leesVorm(raw) {
 function vormFout(vorm, raw) {
   const b = leesVorm(raw);
   if (!b || b.soort === 'heel') return null;
-  if (b.soort === 'komma') return 'kommagetal-bij-breuk';
+  if (b.soort === 'komma') return vorm === 'vrij' ? null : 'kommagetal-bij-breuk';
   if (!b.n) return null;
   if (b.soort === 'gemengd' && !b.heel) return 'nul-helen';
   if (b.t % b.n === 0) return 'heel-getal-als-breuk';
@@ -69,7 +75,8 @@ function vormFout(vorm, raw) {
   if (b.soort === 'breuk' && b.t > b.n && vorm === 'gemengd') return 'helen-niet-eruit';
   return null;
 }
-function checkField(f, raw) {
+// Met metVorm false kijkt het alleen naar de waarde, zodat 14/4 bij 7/2 hoort (vormTraps).
+function checkField(f, raw, metVorm = true) {
   // Een keuzelijst kan meer goede keuzes hebben in ook, zoals ∠DSA naast ∠ASD.
   if (f.sel) return raw === f.a || (f.ook || []).includes(raw);
   // Een berekening (#262): berekening.js vult BEREKENING in, en laadt met de onderwerpen die zo'n veld hebben.
@@ -78,7 +85,7 @@ function checkField(f, raw) {
   if (f.uitdrukking) return !!UITDRUKKING.klopt && UITDRUKKING.klopt(f, raw);
   const v = parseNum(raw);
   if (Number.isNaN(v)) return false;
-  if (f.vorm && vormFout(f.vorm, raw)) return false;
+  if (metVorm && vormFout(vormVan(f), raw)) return false;
   // Bij een schatting (#269) is elk getal goed dat hoogstens de marge van de precieze uitkomst afligt.
   if (f.marge != null) return Math.abs(v - f.a) <= f.marge + 1e-9;
   // Bij afronden is alleen het goed afgeronde getal goed: bij 3,75 en 1 decimaal is 3,8 goed en
@@ -153,20 +160,20 @@ function roundTraps(fields = []) {
 // 3 1/2 zijn hetzelfde getal. Hij valt alleen als elk veld de goede waarde heeft, zodat "Je antwoord
 // klopt" ook echt klopt, en als minstens één veld deze vormfout heeft.
 function vormTraps(fields = []) {
-  if (!fields.some((f) => f.vorm)) return [];
+  if (!fields.some(vormVan)) return [];
   // In een groep hoort elk getal bij een antwoord van de groep dat nog niet is gebruikt, net als bij
   // het nakijken (matchFields). Het koppelen gaat op de waarde, zonder op de vorm te letten, zodat
   // 14/4 bij 7/2 hoort. Twee keer 14/4 bij 7/2 en 5/2 valt dus niet in een valkuil.
-  const zonderVorm = fields.map(({ vorm, ...f }) => f);
   const fout = (v, raw, i, to) => {
     const g = fields[to[i]];
     if (checkField(g, raw[i] ?? '')) return null;
-    return g.vorm && Number.isFinite(v[i]) && near(v[i], g.a) ? vormFout(g.vorm, raw[i]) : null;
+    // Goed als je niet op de vorm let, ook bij afronden of een schatting: 38/10 bij 3,75 op 1 decimaal.
+    return vormVan(g) && checkField(g, raw[i] ?? '', false) ? vormFout(vormVan(g), raw[i]) : null;
   };
   const trap = (id, m) => ({
     id,
     f: (v, raw = []) => {
-      const to = matchFields(zonderVorm, raw);
+      const to = matchFields(fields, raw, false);
       return (
         fields.every((f, i) => fout(v, raw, i, to) || checkField(fields[to[i]], raw[i] ?? '')) &&
         fields.some((f, i) => fout(v, raw, i, to) === id)
@@ -238,7 +245,7 @@ const orders = (a) =>
   a.length < 2
     ? [a]
     : a.flatMap((x, i) => orders([...a.slice(0, i), ...a.slice(i + 1)]).map((p) => [x, ...p]));
-function matchFields(fields, vals = []) {
+function matchFields(fields, vals = [], metVorm = true) {
   const to = fields.map((f, i) => i),
     groups = new Map();
   fields.forEach((f, i) => {
@@ -248,7 +255,7 @@ function matchFields(fields, vals = []) {
     let best = idx,
       most = -1;
     for (const p of orders(idx)) {
-      const n = idx.filter((i, k) => checkField(fields[p[k]], vals[i] ?? '')).length;
+      const n = idx.filter((i, k) => checkField(fields[p[k]], vals[i] ?? '', metVorm)).length;
       if (n > most) {
         best = p;
         most = n;
@@ -304,6 +311,11 @@ function findTrap(q, vals) {
 // Daar zoekt het de kleinste noemer tot 1000, zodat ook 19/24 of 3/14 een breuk blijft.
 const NOEMERS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 16],
   ALLE_NOEMERS = Array.from({ length: 999 }, (_, i) => i + 2);
+// De vorm waarin de uitslag het goede antwoord toont: die van het veld, of vereenvoudigd als de
+// leerling in een veld zonder vorm een breuk typte met de goede waarde (#41). Zo zie je bij 14/4
+// dat het om vereenvoudigen ging, en niet 3,5. Bij een foute waarde blijft het zoals altijd.
+const toonVorm = (f, raw = '') =>
+  f.vorm ?? (/\//.test(raw ?? '') && checkField(f, raw, false) ? 'vereenvoudigd' : undefined);
 function fmtAns(a, vorm) {
   if (Number.isInteger(a) || (!vorm && isNice(a, 4))) return d(a);
   for (const den of vorm ? ALLE_NOEMERS : NOEMERS) {
@@ -317,6 +329,7 @@ function fmtAns(a, vorm) {
 
 export {
   fmtAns,
+  toonVorm,
   parseNum,
   checkField,
   checkAnswer,
