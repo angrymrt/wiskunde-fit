@@ -57,7 +57,10 @@ const answerOf = `(q) => {
       if (Math.abs(x * n - k) >= 1e-7) continue;
       const t = Math.abs(k);
       if (vorm === 'gemengd' && t > n) return (k < 0 ? '-' : '') + Math.floor(t / n) + ' ' + (t % n) + '/' + n;
-      return k + '/' + n;
+      // Ook zonder vorm vereenvoudigd (#41): 0,35 is 7/20, niet 14/40.
+      let g = t;
+      for (let r = n; r; ) [g, r] = [r, g % r];
+      return n === g ? String(k / g) : k / g + '/' + n / g;
     }
     return String(x).replace('.', ',');
   };
@@ -3727,6 +3730,28 @@ test('de knop wisselt tussen licht en donker en volgt anders het apparaat', asyn
     const button = await d.locator('.theme').boundingBox();
     assert.ok(button.x > nav.x + nav.width, 'rechts van het menu');
     await dark.close();
+  } finally {
+    await browser.close();
+  }
+});
+
+test('een breuk die niet vereenvoudigd is, is fout met een eigen melding (#41)', async () => {
+  const browser = await launch();
+  try {
+    const p = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+    // Vergelijking met breuken, zonder vorm: het antwoord is 1,5.
+    await p.goto(at('/lineaire-vergelijkingen/oefenen?soort=21&seed=c'));
+    const antwoord = () =>
+      p.evaluate(() => wiskundefit.state.prac['lineaire-vergelijkingen'].q.fields[0].a);
+    assert.equal(await antwoord(), 1.5);
+    await p.fill('#pf0', '6/4');
+    await p.click('#pform [type="submit"]');
+    await p.waitForSelector('#pfb.bad');
+    assert.match(await p.textContent('#pfb'), /je kunt de breuk nog vereenvoudigen/);
+    // Vereenvoudigd of als kommagetal is goed.
+    await p.fill('#pf0', '1,5');
+    await p.click('#pform [type="submit"]');
+    await p.waitForSelector('#pfb.good');
   } finally {
     await browser.close();
   }

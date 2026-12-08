@@ -2,6 +2,12 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.34.1
+
+### Verbeterd
+
+- Typ je een breuk als antwoord, dan moet die zo ver mogelijk vereenvoudigd zijn, zoals op een toets. 6/4 is dus fout als het antwoord 1 1/2 is, en 8/2 als het antwoord 4 is. Je krijgt dan een melding, zodat je het nog een keer kunt proberen. Een kommagetal mag nog steeds, als de vraag niet om een breuk vraagt.
+
 ## 1.34.0
 
 ### Nieuw
