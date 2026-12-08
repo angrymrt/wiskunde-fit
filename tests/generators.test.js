@@ -19,6 +19,7 @@ import {
   vormFout,
   vormTraps,
   VORMEN,
+  toonVorm,
 } from '../src/js/answers.js';
 import { cleanProgress } from '../src/js/progress.js';
 import { VALKUIL_ID } from '../src/js/tel.js';
@@ -1201,6 +1202,23 @@ test('een veld met een vorm keurt alleen de goede vorm van een breuk goed (#244)
     const vrij = { fields: [{ a }], traps: vormTraps([{ a }]) };
     assert.equal(findTrap(vrij, [raw])?.id ?? null, id, raw);
   }
+  // Ook bij afronden en een schatting geeft een goede waarde in een breuk die niet vereenvoudigd is
+  // de melding (uit de review van #41).
+  for (const [f, raw, id] of [
+    [{ a: 3.75, round: 1 }, '38/10', 'breuk-niet-vereenvoudigd'],
+    [{ a: 3.75, round: 1 }, '19/5', null],
+    [{ a: 1000, marge: 100 }, '2100/2', 'heel-getal-als-breuk'],
+    [{ a: 1000, marge: 100 }, '1050', null],
+  ]) {
+    const q = { fields: [f], traps: vormTraps([f]) };
+    assert.equal(findTrap(q, [raw])?.id ?? null, id, raw);
+    assert.equal(checkField(f, raw), !id, raw);
+  }
+  // De uitslag toont het goede antwoord als breuk als je een breuk typte, ook zonder vorm.
+  assert.equal(fmtAns(3.5, toonVorm({ a: 3.5 }, '14/4')), fmtAns(3.5, 'vereenvoudigd'));
+  assert.equal(fmtAns(3.5, toonVorm({ a: 3.5 }, '3,6')), '3,5');
+  assert.equal(fmtAns(3.5, toonVorm({ a: 3.5 })), '3,5');
+  assert.equal(toonVorm({ a: 3.5, vorm: 'onecht' }, '3,5'), 'onecht');
   // Een keuzelijst, een berekening en een uitdrukking hebben geen vorm.
   assert.deepEqual(vormTraps([{ a: 'A', sel: ['A', 'B'] }]), []);
   // Een tekenvraag en meerkeuze krijgen geen valkuilen voor de vorm (makeQuestion).

@@ -167,9 +167,8 @@ function vormTraps(fields = []) {
   const fout = (v, raw, i, to) => {
     const g = fields[to[i]];
     if (checkField(g, raw[i] ?? '')) return null;
-    return vormVan(g) && Number.isFinite(v[i]) && near(v[i], g.a)
-      ? vormFout(vormVan(g), raw[i])
-      : null;
+    // Goed als je niet op de vorm let, ook bij afronden of een schatting: 38/10 bij 3,75 op 1 decimaal.
+    return vormVan(g) && checkField(g, raw[i] ?? '', false) ? vormFout(vormVan(g), raw[i]) : null;
   };
   const trap = (id, m) => ({
     id,
@@ -312,6 +311,10 @@ function findTrap(q, vals) {
 // Daar zoekt het de kleinste noemer tot 1000, zodat ook 19/24 of 3/14 een breuk blijft.
 const NOEMERS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 16],
   ALLE_NOEMERS = Array.from({ length: 999 }, (_, i) => i + 2);
+// De vorm waarin de uitslag het goede antwoord toont: die van het veld, of vereenvoudigd als de
+// leerling in een veld zonder vorm een breuk typte (#41). Zo zie je bij 14/4 dat het om
+// vereenvoudigen ging, en niet 3,5.
+const toonVorm = (f, raw = '') => f.vorm ?? (/\//.test(raw ?? '') ? 'vereenvoudigd' : undefined);
 function fmtAns(a, vorm) {
   if (Number.isInteger(a) || (!vorm && isNice(a, 4))) return d(a);
   for (const den of vorm ? ALLE_NOEMERS : NOEMERS) {
@@ -325,6 +328,7 @@ function fmtAns(a, vorm) {
 
 export {
   fmtAns,
+  toonVorm,
   parseNum,
   checkField,
   checkAnswer,

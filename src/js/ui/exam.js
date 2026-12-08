@@ -9,6 +9,7 @@ import {
   matchFields,
   parseNum,
   schatGrenzen,
+  toonVorm,
 } from '../answers.js';
 import { drawnResult } from '../figures.js';
 import { ICONEN } from '../iconen.js';
@@ -172,10 +173,12 @@ function schatting(f) {
     `${group(d(lo))} tot en met ${group(d(hi))}${f.post ? ' ' + f.post : ''} (uitkomst ${ap(f.a, 2)})`,
   );
 }
-const rightField = (f) =>
+// Typte de leerling een breuk in een veld zonder vorm, dan staat het goede antwoord ook als
+// breuk (toonVorm in answers.js, #41).
+const rightField = (f, raw = '') =>
   f.marge != null
     ? schatting(f)
-    : `${f.sel ? esc(f.a) : f.uitdrukking ? (f.toon ?? esc(f.a)) : f.berekening ? T(f.a) : (f.round != null ? '≈ ' : '') + T(f.round != null ? d(rd(f.a, f.round)) : fmtAns(f.a, f.vorm))}${f.post ? ' ' + T(f.post) : ''}`;
+    : `${f.sel ? esc(f.a) : f.uitdrukking ? (f.toon ?? esc(f.a)) : f.berekening ? T(f.a) : (f.round != null ? '≈ ' : '') + T(f.round != null ? d(rd(f.a, f.round)) : fmtAns(f.a, toonVorm(f, raw)))}${f.post ? ' ' + T(f.post) : ''}`;
 function answerRows({ q, vals, c }) {
   if (q.mc)
     return [[null, filled(vals[0]) ? q.mc.opts[vals[0]] : typed(''), c.each[0], q.mc.opts[q.mc.a]]];
@@ -205,7 +208,7 @@ function answerRows({ q, vals, c }) {
     label(f, i),
     `${typed(f.uitdrukking ? stappenOpEenRij(vals[i]) : vals[i])}${f.post && filled(vals[i]) ? ' ' + T(f.post) : ''}`,
     c.each[i],
-    rightField(q.fields[to[i]]),
+    rightField(q.fields[to[i]], vals[i]),
   ]);
 }
 function answersHTML(x) {
