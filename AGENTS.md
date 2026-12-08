@@ -113,7 +113,7 @@ In PowerShell zet je `$env:GH_TOKEN = node scripts/review-token.js`, na `$env:RE
 
 Zo gaat het hoogstens drie rondes heen en weer. Zijn er na de derde ronde nog bevindingen, leg ze dan voor aan de eigenaar. Die besluit of de pull request zo samen mag. Voeg pas samen als de tests slagen en elke opmerking is verwerkt of beantwoord.
 
-Na het samenvoegen komen de tokens van de issues van de pull request op het projectbord. In Claude Code doet de hook in `.claude/settings.json` dat zelf na `gh pr merge` (`scripts/tokens-hook.js`, met alle sessies uit de map van het logboek). Werk je zonder die hook, doe het dan met de hand: `node scripts/tokens.js --per-issue --bord --issue=N <sessie.jsonl> [...]`, met alle sessies die aan het issue hebben gewerkt, want het overschrijft wat er stond.
+Na het samenvoegen komen de tokens van de issues van de pull request en hun sub-issues op het projectbord. In Claude Code doet de hook in `.claude/settings.json` dat zelf na `gh pr merge` (`scripts/tokens-hook.js`, met alle sessies uit de map van het logboek). Werk je zonder die hook, doe het dan met de hand: `node scripts/tokens.js --per-issue --bord --issue=N <sessie.jsonl> [...]`, met alle sessies die aan het issue hebben gewerkt, want het overschrijft wat er stond.
 
 ### Een stack van pull requests
 

@@ -2,7 +2,7 @@
 // en welke issues, zonder gh.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { prNummer, issuesVan } from '../scripts/tokens-hook.js';
+import { prNummer, issuesVan, metSubIssues } from '../scripts/tokens-hook.js';
 
 test('het nummer van de pull request uit gh pr merge', () => {
   assert.equal(prNummer('gh pr merge 205 --squash --delete-branch'), 205);
@@ -26,4 +26,13 @@ test('de issues van een pull request', () => {
   assert.deepEqual(issuesVan({ number: 9, title: 'Iets', body: 'Zie ook #12 en (#13)' }), []);
   // Het nummer van de pull request zelf is geen issue.
   assert.deepEqual(issuesVan({ number: 9, title: 'Iets (#9)', body: '' }), []);
+});
+
+test('de sub-issues van de issues komen erbij', () => {
+  const subs = { 102: [359, 360, 361], 206: [] };
+  const subIssues = (n) => subs[n] ?? [];
+  assert.deepEqual(metSubIssues([102], subIssues), [102, 359, 360, 361]);
+  // Een sub-issue dat de pull request zelf ook noemt, komt er één keer in.
+  assert.deepEqual(metSubIssues([360, 102, 206], subIssues), [102, 206, 359, 360, 361]);
+  assert.deepEqual(metSubIssues([], subIssues), []);
 });

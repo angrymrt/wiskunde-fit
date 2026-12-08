@@ -22,6 +22,16 @@ const melding = (tekst) => {
   process.exit(0);
 };
 
+// De issues samen met hun sub-issues (#378). De delen van een stack voegen we samen met een git push,
+// dus daar draait deze hook niet. De laatste pull request noemt alleen het issue van het hoofdstuk,
+// en via dat issue komen de delen dan toch op het bord. Eén niveau diep is genoeg. subIssues(n) geeft
+// de nummers van de sub-issues van issue n.
+export function metSubIssues(issues, subIssues) {
+  const nummers = new Set(issues);
+  for (const n of issues) for (const s of subIssues(n)) nummers.add(s);
+  return [...nummers].sort((a, b) => a - b);
+}
+
 // Het nummer van de pull request, uit `gh pr merge 205 --squash`.
 export function prNummer(commando) {
   // Alleen als gh pr merge zelf het commando is, niet als de tekst ervan in een commitbericht staat.
@@ -66,7 +76,21 @@ async function main() {
       ),
     );
     if (pr.state !== 'MERGED') return;
-    const issues = issuesVan(pr);
+    const genoemd = issuesVan(pr);
+    const issues = metSubIssues(genoemd, (n) =>
+      JSON.parse(
+        execFileSync(
+          'gh',
+          [
+            'api',
+            `repos/{owner}/{repo}/issues/${n}/sub_issues?per_page=100`,
+            '--jq',
+            '[.[].number]',
+          ],
+          { encoding: 'utf8', cwd: invoer.cwd || undefined },
+        ),
+      ),
+    );
     if (!issues.length)
       return melding(
         `Tokens: pull request #${nummer} noemt geen issue, dus niets op het bord gezet.`,
