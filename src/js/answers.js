@@ -312,9 +312,10 @@ function findTrap(q, vals) {
 const NOEMERS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 16],
   ALLE_NOEMERS = Array.from({ length: 999 }, (_, i) => i + 2);
 // De vorm waarin de uitslag het goede antwoord toont: die van het veld, of vereenvoudigd als de
-// leerling in een veld zonder vorm een breuk typte (#41). Zo zie je bij 14/4 dat het om
-// vereenvoudigen ging, en niet 3,5.
-const toonVorm = (f, raw = '') => f.vorm ?? (/\//.test(raw ?? '') ? 'vereenvoudigd' : undefined);
+// leerling in een veld zonder vorm een breuk typte met de goede waarde (#41). Zo zie je bij 14/4
+// dat het om vereenvoudigen ging, en niet 3,5. Bij een foute waarde blijft het zoals altijd.
+const toonVorm = (f, raw = '') =>
+  f.vorm ?? (/\//.test(raw ?? '') && checkField(f, raw, false) ? 'vereenvoudigd' : undefined);
 function fmtAns(a, vorm) {
   if (Number.isInteger(a) || (!vorm && isNice(a, 4))) return d(a);
   for (const den of vorm ? ALLE_NOEMERS : NOEMERS) {

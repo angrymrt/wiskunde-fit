@@ -1222,6 +1222,10 @@ test('een veld met een vorm keurt alleen de goede vorm van een breuk goed (#244)
   // Ook bij afronden: bij 38/10 en 3,75 op 1 decimaal toont de uitslag 3 4/5 en niet 3,8.
   assert.equal(toonVorm({ a: 3.75, round: 1 }, '38/10'), 'vereenvoudigd');
   assert.notEqual(fmtAns(3.8, 'vereenvoudigd'), '3,8');
+  // Een foute waarde in een breuk toont het antwoord zoals altijd, niet als ≈ 1 41/100 (review van #41).
+  assert.equal(toonVorm({ a: Math.SQRT2, round: 2 }, '3/2'), undefined);
+  assert.equal(toonVorm({ a: 2 / 3, round: 2 }, '2/3'), undefined);
+  assert.equal(toonVorm({ a: 3.5 }, '5/2'), undefined);
   // Een keuzelijst, een berekening en een uitdrukking hebben geen vorm.
   assert.deepEqual(vormTraps([{ a: 'A', sel: ['A', 'B'] }]), []);
   // Een tekenvraag en meerkeuze krijgen geen valkuilen voor de vorm (makeQuestion).
