@@ -512,8 +512,12 @@ test('een exponent met haakjes: een berekening met alleen getallen (#326)', () =
       raw,
     );
   }
-  // Een andere fout houdt de gewone melding.
-  assert.equal(UITDRUKKING.waaromOnleesbaar('2a^4 · (6a^3'), '');
+  // Ook zonder haakjes, als het lezen bij de exponent stopt (uit de review van #326).
+  for (const raw of ['a^41', 'a^-2', 'a^(4 : 0)'])
+    assert.match(UITDRUKKING.waaromOnleesbaar(raw), /Na \^/, raw);
+  // Een andere fout houdt de gewone melding, ook als er een exponent met haakjes in staat.
+  for (const raw of ['2a^4 · (6a^3', 'a^(4 + 3', 'a^(7) · (b', 'a^'])
+    assert.equal(UITDRUKKING.waaromOnleesbaar(raw), '', raw);
   assert.equal(UITDRUKKING.waaromOnleesbaar('a^7'), '');
   // Bij stappen gaat het om de stap die niet te lezen is.
   assert.match(UITDRUKKING.waaromOnleesbaar('a^4 · a^3\na^(x)\na^7'), /Na \^/);

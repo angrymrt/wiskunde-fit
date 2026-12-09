@@ -13,6 +13,8 @@ import { esc, wortel } from './typeset.js';
 // Rekenen, exact. Een getal is een breuk { n, d } met d > 0. Wordt een getal te groot om precies te
 // rekenen, of deelt de leerling door 0, dan is de uitdrukking niet te lezen.
 const KAPOT = new Error('uitdrukking');
+// Niet te lezen omdat de exponent niet mag, zoals bij a^x of a^(1/2) (#326).
+const EXPONENT_KAPOT = new Error('exponent');
 const veilig = (x) => {
   if (!Number.isSafeInteger(x)) throw KAPOT;
   return x;
@@ -262,21 +264,29 @@ function boom(ts) {
     // Tussen haakjes mag ook een berekening met alleen getallen staan, zoals a^(4 + 3) of a^(4 · 3),
     // als tussenstap bij machten herleiden (#326). Die moet een heel getal tot en met 40 opleveren. In
     // eb staat de berekening zelf, zodat de wiskundezetting en de schermlezer hem laten zien.
+    // Is de exponent zelf het probleem, zoals bij a^x, a^41 of a^(1/2), dan stopt het lezen met
+    // EXPONENT_KAPOT, zodat de melding zegt wat na ^ mag. Een haakje dat niet dicht is, blijft KAPOT.
     if (is('(') && !(ts[i + 1]?.vorm === 'heel' && ts[i + 2]?.w === ')')) {
       i++;
       const eb = som();
       neem(')');
-      if (metLetter(eb) || is('^')) throw KAPOT;
-      const q = getalVan(waarde(eb));
-      if (!q || q.d !== 1 || q.n < 0 || q.n > 40) throw KAPOT;
+      if (metLetter(eb) || is('^')) throw EXPONENT_KAPOT;
+      let q;
+      try {
+        q = getalVan(waarde(eb));
+      } catch (e) {
+        if (e !== KAPOT) throw e;
+      }
+      if (!q || q.d !== 1 || q.n < 0 || q.n > 40) throw EXPONENT_KAPOT;
       return { k: 'macht', a, e: q.n, eb };
     }
     const haak = is('(');
     if (haak) i++;
     const e = ts[i++];
-    if (e?.k !== 'getal' || e.vorm !== 'heel' || +e.tekst > 40) throw KAPOT;
+    if (!e) throw KAPOT;
+    if (e.k !== 'getal' || e.vorm !== 'heel' || +e.tekst > 40) throw EXPONENT_KAPOT;
     if (haak) neem(')');
-    if (is('^')) throw KAPOT;
+    if (is('^')) throw EXPONENT_KAPOT;
     return { k: 'macht', a, e: +e.tekst };
   }
   const factorHier = () =>
@@ -363,9 +373,15 @@ function waarde(n, waarden) {
 // Leest wat de leerling typte. Geeft { boom, w } met de boom en de waarde, of null als het niet te lezen
 // is. Wat al eens gelezen is, staat in een geheugen, want de valkuilen lezen hetzelfde antwoord vaak.
 const geheugen = new Map();
+// Wat niet te lezen was omdat de exponent niet mag (EXPONENT_KAPOT), voor waaromOnleesbaar (#326).
+const exponentFout = new Set();
 function lees(raw) {
   const s = normaal(raw);
   if (geheugen.has(s)) return geheugen.get(s);
+  if (geheugen.size > 500) {
+    geheugen.clear();
+    exponentFout.clear();
+  }
   let r = null;
   try {
     const ts = s && tekens(s);
@@ -375,9 +391,9 @@ function lees(raw) {
     }
   } catch (e) {
     // Bij heel diepe haakjes loopt de stack vol: ook dan is het niet te lezen.
-    if (e !== KAPOT && !(e instanceof RangeError)) throw e;
+    if (e === EXPONENT_KAPOT) exponentFout.add(s);
+    else if (e !== KAPOT && !(e instanceof RangeError)) throw e;
   }
-  if (geheugen.size > 500) geheugen.clear();
   geheugen.set(s, r);
   return r;
 }
@@ -860,11 +876,11 @@ UITDRUKKING.welkeOnleesbaar = (raw) => {
     k = lijst.findIndex((s) => !lees(s));
   return lijst.length > 1 && k >= 0 ? `Stap ${k + 1} kan ik niet lezen. ` : '';
 };
-// Staat er in de stap die niet te lezen is na ^ een letter of iets tussen haakjes, dan zegt de melding
-// wat een exponent mag zijn (#326), en anders '' (dan geldt onleesbaar).
+// Stopt het lezen van de eerste stap die niet te lezen is bij de exponent, zoals bij a^x, a^41 of
+// a^(1/2), dan zegt de melding wat na ^ mag (#326), en anders '' (dan geldt onleesbaar).
 UITDRUKKING.waaromOnleesbaar = (raw) => {
   const s = stappen(raw).find((x) => !lees(x));
-  return s && /\^ *[(a-z]/.test(normaal(s))
+  return s && exponentFout.has(normaal(s))
     ? 'Na ^ kan ik alleen een heel getal lezen, zoals a^7, of een berekening met alleen getallen tussen haakjes, zoals a^(4 + 3).'
     : '';
 };
