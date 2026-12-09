@@ -2,6 +2,7 @@
 import { nz, pick, coin, near, sg, Q, qv, qAdd, qMul, fr, dlin, until } from '../math.js';
 import { F, quad, coef, vertexForm, factorForm } from './shared.js';
 import { T } from '../typeset.js';
+import { UF, metUitdrukking, invullen } from '../uitdrukking.js';
 
 const NAMES = ['f', 'g', 'h'];
 // Een melding na een valkuil is gewone tekst, dus met een echt minteken.
@@ -40,6 +41,51 @@ function roots(zero) {
   );
   return r && coin() ? [s, r] : [r, s];
 }
+
+// Het antwoord zoals een leerling het typt: x^2 - 4x + 3, en met een breuk 1/2x^2 - 3/2x. Een term met
+// coëfficiënt 0 valt weg.
+function typ(abc) {
+  const delen = abc
+    .map((k, i) => ({ q: Q(k), l: ['x^2', 'x', ''][i] }))
+    .filter(({ q }) => q.n !== 0)
+    .map(({ q, l }, i) => {
+      const n = Math.abs(q.n),
+        getal = q.d !== 1 ? `${n}/${q.d}` : n === 1 && l ? '' : `${n}`;
+      return i ? `${q.n < 0 ? '-' : '+'} ${getal}${l}` : `${q.n < 0 ? '-' : ''}${getal}${l}`;
+    });
+  return delen.join(' ');
+}
+// De valkuilen met een fout antwoord, als a, b en c. Een fout antwoord dat gelijk is aan het goede
+// antwoord of aan een eerdere valkuil valt weg: zo is een valkuil nooit het goede antwoord, en heeft
+// elk fout antwoord één melding.
+function valkuilen(goed, lijst) {
+  const gezien = [goed.map(qv)],
+    uit = [];
+  for (const { id, abc, m } of lijst) {
+    const w = abc.map(qv);
+    if (gezien.some((g) => g.every((x, i) => near(x, w[i])))) continue;
+    gezien.push(w);
+    uit.push({ id, als: typ(abc), m });
+  }
+  return uit;
+}
+// v vult getallen voor x in in de opgave (a, de nulpunten of p en q, zoals de generator ze koos) en in
+// het antwoord dat de leerling zou typen, en vergelijkt. Een veelterm van graad 2 die op vijf plekken
+// gelijk is, is overal gelijk.
+const klopt = (opgave, antwoord) =>
+  [-3, -1, 0, 2, 5].every((x) => near(opgave(x), invullen(antwoord, { x })));
+// Maakt de vraag: een veld voor ax² + bx + c.
+const vraag = ({ n, f, abc, opgave, hint, steps, traps }) => {
+  const antwoord = typ(abc);
+  return metUitdrukking({
+    q: T(`Schrijf ${n}(x) = ${f} in de vorm ax^2 + bx + c.`),
+    fields: [UF(T(`${n}(x) =`), antwoord, { letters: 'x' })],
+    hint,
+    steps,
+    traps: valkuilen(abc, traps),
+    v: () => klopt(opgave, antwoord),
+  });
+};
 
 function s34ade() {
   const a = pick(A_FORM),
@@ -112,13 +158,13 @@ function s34expand() {
   if (C)
     traps.push({
       id: 'teken-product',
-      f: (v) => near(v[2], -C),
-      m: 'Let op het teken van c. Min maal min is plus, en min maal plus is min.',
+      abc: [abc[0], abc[1], qMul(abc[2], -1)],
+      m: 'Let op het teken van de laatste term. Min maal min is plus, en min maal plus is min.',
     });
   if (qv(A) !== 1)
     traps.push({
       id: 'haakjes-vergeten',
-      f: (v) => near(v[1], -(u + w)) && near(v[2], u * w),
+      abc: [A, Q(-(u + w)), Q(u * w)],
       m: minus(
         `Denk aan de haakjes: vermenigvuldig elke term tussen de haakjes met ${fr(A).replace(/[{}]/g, '')}.`,
       ),
@@ -126,25 +172,20 @@ function s34expand() {
   if (u && B !== 0)
     traps.push({
       id: 'middelste-termen-vergeten',
-      f: (v) => near(v[1], 0),
+      abc: [A, Q(0), abc[2]],
       m: 'Vermenigvuldig elke term van de eerste haakjes met elke term van de tweede. Dan krijg je ook twee termen met x.',
     });
-  steps.push(`Dus a = ${fr(A)}, b = ${fr(abc[1])} en c = ${fr(abc[2])}.`);
-  return {
-    q: T(`Schrijf ${n}(x) = ${f} in de vorm ax^2 + bx + c. Wat zijn a, b en c?`),
-    fields: [F('a =', abc[0]), F('b =', abc[1]), F('c =', abc[2])],
-    compact: true,
+  return vraag({
+    n,
+    f,
+    abc,
+    opgave: (x) => qv(a) * (x - u) * (x - w),
     hint: T(
-      'Werk eerst de twee haakjes weg: elke {{term|term}} keer elke term. Vermenigvuldig daarna alle termen met het getal vooraan.',
+      'Werk eerst de twee haakjes weg: elke {{term|term}} keer elke term. Neem de termen met x samen en vermenigvuldig daarna alle termen met het getal vooraan.',
     ),
     steps,
     traps,
-    // De formule in de vraag en ax² + bx + c geven bij elke x hetzelfde.
-    v: () =>
-      [-3, -1, 0, 2, 5].every((x) =>
-        near(qv(a) * (x - u) * (x - w), qv(abc[0]) * x * x + B * x + C),
-      ),
-  };
+  });
 }
 
 function s35expand() {
@@ -166,11 +207,10 @@ function s35expand() {
     if (q) steps.push(`= ${quad([A, abc[1], qMul(A, p * p)])}${qp}`);
     steps.push(`= ${quad(abc)}`);
   }
-  steps.push(`Dus a = ${fr(A)}, b = ${fr(abc[1])} en c = ${fr(abc[2])}.`);
   const traps = [
     {
       id: 'kwadraat-per-term',
-      f: (v) => near(v[1], 0) && near(v[2], qv(A) * p * p + q),
+      abc: [A, Q(0), qAdd(qMul(A, p * p), q)],
       m: minus(
         `(${L})² is niet x² + ${p * p}. Schrijf het kwadraat als (${L})(${L}) en werk de haakjes weg.`,
       ),
@@ -179,25 +219,22 @@ function s35expand() {
   if (qv(A) !== 1)
     traps.push({
       id: 'haakjes-vergeten',
-      f: (v) => near(v[1], -2 * p) && near(v[2], p * p + q),
+      abc: [A, Q(-2 * p), Q(p * p + q)],
       m: minus(
         `Denk aan de haakjes: vermenigvuldig elke term tussen de haakjes met ${fr(A).replace(/[{}]/g, '')}.`,
       ),
     });
-  return {
-    q: T(`Schrijf ${n}(x) = ${f} in de vorm ax^2 + bx + c. Wat zijn a, b en c?`),
-    fields: [F('a =', abc[0]), F('b =', abc[1]), F('c =', abc[2])],
-    compact: true,
+  return vraag({
+    n,
+    f,
+    abc,
+    opgave: (x) => qv(a) * (x - p) ** 2 + q,
     hint: T(
       `Schrijf het kwadraat als twee gelijke haakjes: (${L})^2 = (${L})(${L}). Werk die weg, en vermenigvuldig daarna met het getal vooraan.`,
     ),
     steps,
     traps,
-    v: () =>
-      [-3, -1, 0, 2, 5].every((x) =>
-        near(qv(a) * (x - p) ** 2 + q, qv(abc[0]) * x * x + qv(abc[1]) * x + qv(abc[2])),
-      ),
-  };
+  });
 }
 
 export default {

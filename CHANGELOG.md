@@ -2,6 +2,12 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.34.3
+
+### Verbeterd
+
+- Bij Haakjes wegwerken typ je nu het hele antwoord zelf, zoals 3x^2 - 12x + 7, in plaats van de getallen a, b en c los in te vullen. Je kunt je uitwerking er ook onder schrijven. Een gedeelde link naar zo'n vraag toont nu een andere vraag dan voor deze versie.
+
 ## 1.34.2
 
 ### Verbeterd
