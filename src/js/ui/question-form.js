@@ -51,7 +51,10 @@ function unreadable(q, vals) {
     (f, i) => f.uitdrukking && !leeg(i) && !UITDRUKKING.lees?.(vals[i]),
   );
   if (nietTeLezen >= 0)
-    return (UITDRUKKING.welkeOnleesbaar?.(vals[nietTeLezen]) ?? '') + UITDRUKKING.onleesbaar;
+    return (
+      (UITDRUKKING.welkeOnleesbaar?.(vals[nietTeLezen]) ?? '') +
+      (UITDRUKKING.waaromOnleesbaar?.(vals[nietTeLezen]) || UITDRUKKING.onleesbaar)
+    );
   return q.fields.some(
     (f, i) =>
       !f.sel &&
