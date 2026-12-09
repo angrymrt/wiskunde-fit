@@ -2,6 +2,12 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.34.2
+
+### Verbeterd
+
+- Schrijf je bij Machten herleiden tussenstappen op, dan mag je de exponenten nu tussen haakjes optellen of vermenigvuldigen, zoals a^(4 + 3) of a^(4 · 3). Je antwoord schrijf je nog steeds als a^7.
+
 ## 1.34.1
 
 ### Verbeterd

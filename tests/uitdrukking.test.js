@@ -489,3 +489,47 @@ test('de Rekenhulp heeft bij een uitdrukking altijd de toets Leeg (#304)', async
       letters,
     );
 });
+
+test('een exponent met haakjes: een berekening met alleen getallen (#326)', () => {
+  // Wordt een heel getal: hetzelfde als die macht.
+  for (const [raw, e] of [
+    ['a^(4 + 3)', 7],
+    ['a^(4 · 3)', 12],
+    ['a^(4*3)', 12],
+    ['a^(8 : 2)', 4],
+    ['a^(2^2)', 4],
+    ['(2a)^(2 + 1)', 3],
+  ])
+    assert.equal(lees(raw)?.boom.e, e, raw);
+  // a^(7) blijft gewoon a^7.
+  assert.equal(lees('a^(7)').boom.eb, undefined);
+  // Een letter, geen heel getal, onder 0 of boven 40: niet te lezen, met een melding over de exponent.
+  for (const raw of ['a^(x + 1)', 'a^(1/2)', 'a^(2 - 5)', 'a^(20 + 21)', 'a^(4 + 3)^2', 'a^x']) {
+    assert.equal(lees(raw), null, raw);
+    assert.match(
+      UITDRUKKING.waaromOnleesbaar(raw),
+      /Na \^ kan ik alleen een heel getal lezen/,
+      raw,
+    );
+  }
+  // Een andere fout houdt de gewone melding.
+  assert.equal(UITDRUKKING.waaromOnleesbaar('2a^4 · (6a^3'), '');
+  assert.equal(UITDRUKKING.waaromOnleesbaar('a^7'), '');
+  // Bij stappen gaat het om de stap die niet te lezen is.
+  assert.match(UITDRUKKING.waaromOnleesbaar('a^4 · a^3\na^(x)\na^7'), /Na \^/);
+
+  // Als tussenstap mag het, als antwoord is de macht nog niet uitgerekend.
+  for (const raw of ['a^4 · a^3 = a^(4 + 3) = a^7', 'a^4 · a^3\na^(4 + 3)\na^7'])
+    assert.ok(oordeel(veld('a^7'), raw).goed, raw);
+  assert.ok(oordeel(veld('a^12'), '(a^4)^3 = a^(4 · 3) = a^12').goed);
+  allemaal('a^7', ['a^(4 + 3)', '1a^(4 + 3)'], 'macht-niet-uitgerekend');
+
+  // Zo lees ik het en de schermlezer tonen de berekening.
+  assert.equal(UITDRUKKING.html('a^(4 + 3)'), '<span class="v">a</span><sup>(4 + 3)</sup>');
+  assert.equal(UITDRUKKING.html('a^(4*3)'), '<span class="v">a</span><sup>(4 · 3)</sup>');
+  assert.equal(
+    UITDRUKKING.zeg('a^(4 + 3)'),
+    'a tot de macht haakje openen 4 plus 3 haakje sluiten',
+  );
+  assert.equal(U('a^4 · a^3 = a^(4 + 3)'), `${U('a^4 · a^3')} = ${UITDRUKKING.html('a^(4 + 3)')}`);
+});

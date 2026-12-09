@@ -222,10 +222,13 @@ function tekens(s) {
 // Letters, haakjes en wortels achter elkaar zijn keer, zoals in 12a^3b^6 of 2(x + 3). Een getal mag
 // alleen vooraan zo'n rij staan: a2 is niet te lezen. Wat achter / of : staat, is zo'n rij, dus 2a/3c is
 // 2a/(3c). Een min vooraan, na een rekenteken of na ( hoort bij wat erachter staat: -x^2 is −(x²).
-// Achter √ staat een getal, een letter of iets tussen haakjes; achter ^ een heel getal tot en met 40.
-// De boom heeft knopen { k: 'getal' }, { k: 'letter', w }, { k: 'wortel', a }, { k: 'macht', a, e },
+// Achter √ staat een getal, een letter of iets tussen haakjes; achter ^ een heel getal tot en met 40, of
+// een berekening met getallen tussen haakjes die zo'n getal oplevert.
+// De boom heeft knopen { k: 'getal' }, { k: 'letter', w }, { k: 'wortel', a }, { k: 'macht', a, e, eb },
 // { k: 'haakjes', a }, { k: 'min', a } en { k: '*' | '/' | '+' | '-', a, b }. Bij * staat in x of
 // het maalteken er stond, en bij / in op of het / of : was.
+const metLetter = (n) =>
+  n.k === 'letter' || ['a', 'b', 'eb'].some((d) => typeof n[d] === 'object' && metLetter(n[d]));
 function boom(ts) {
   let i = 0;
   const is = (w) => ts[i]?.k === 'teken' && ts[i].w === w;
@@ -256,6 +259,18 @@ function boom(ts) {
     const a = basis();
     if (!is('^')) return a;
     i++;
+    // Tussen haakjes mag ook een berekening met alleen getallen staan, zoals a^(4 + 3) of a^(4 · 3),
+    // als tussenstap bij machten herleiden (#326). Die moet een heel getal tot en met 40 opleveren. In
+    // eb staat de berekening zelf, zodat de wiskundezetting en de schermlezer hem laten zien.
+    if (is('(') && !(ts[i + 1]?.vorm === 'heel' && ts[i + 2]?.w === ')')) {
+      i++;
+      const eb = som();
+      neem(')');
+      if (metLetter(eb) || is('^')) throw KAPOT;
+      const q = getalVan(waarde(eb));
+      if (!q || q.d !== 1 || q.n < 0 || q.n > 40) throw KAPOT;
+      return { k: 'macht', a, e: q.n, eb };
+    }
     const haak = is('(');
     if (haak) i++;
     const e = ts[i++];
@@ -475,7 +490,8 @@ function termFout(n, enige) {
     if (f.k === 'haakjes' || (f.k === 'macht' && f.a.k === 'haakjes')) return 'nog-haakjes';
     if (f.k === 'min') return 'min-niet-vooraan';
     if (f.k === '/') return f.op === ':' ? 'deelteken' : 'breuk-in-breuk';
-    if (f.k === 'macht' && (f.a.k !== 'letter' || !f.e)) return 'macht-niet-uitgerekend';
+    // Een exponent die nog een berekening is, zoals in a^(4 + 3), is ook niet uitgerekend.
+    if (f.k === 'macht' && (f.a.k !== 'letter' || !f.e || f.eb)) return 'macht-niet-uitgerekend';
     const l = f.k === 'macht' ? f.a.w : f.k === 'letter' ? f.w : null;
     if (l) {
       if (letters[l]) return 'letters-niet-samen';
@@ -674,7 +690,7 @@ function html(n) {
       // Het getekende wortelteken uit typeset.js (#325).
       return wortel(html(zonderHaakjes(n.a)));
     case 'macht':
-      return `${html(n.a)}<sup>${n.e}</sup>`;
+      return `${html(n.a)}<sup>${n.eb ? `(${html(n.eb)})` : n.e}</sup>`;
     case 'haakjes':
       return `(${html(n.a)})`;
     case 'min':
@@ -721,6 +737,7 @@ function zeg(n) {
     case 'wortel':
       return n.a.k === 'getal' ? `wortel ${zeg(n.a)}` : `wortel van ${zeg(zonderHaakjes(n.a))}`;
     case 'macht':
+      if (n.eb) return `${zeg(n.a)} tot de macht ${zeg({ k: 'haakjes', a: n.eb })}`;
       return `${zeg(n.a)} ${n.e === 2 ? 'kwadraat' : `tot de macht ${n.e}`}`;
     case 'haakjes':
       return `haakje openen ${zeg(n.a)} haakje sluiten`;
@@ -842,6 +859,14 @@ UITDRUKKING.welkeOnleesbaar = (raw) => {
   const lijst = stappen(raw),
     k = lijst.findIndex((s) => !lees(s));
   return lijst.length > 1 && k >= 0 ? `Stap ${k + 1} kan ik niet lezen. ` : '';
+};
+// Staat er in de stap die niet te lezen is na ^ een letter of iets tussen haakjes, dan zegt de melding
+// wat een exponent mag zijn (#326), en anders '' (dan geldt onleesbaar).
+UITDRUKKING.waaromOnleesbaar = (raw) => {
+  const s = stappen(raw).find((x) => !lees(x));
+  return s && /\^ *[(a-z]/.test(normaal(s))
+    ? 'Na ^ kan ik alleen een heel getal lezen, zoals a^7, of een berekening met alleen getallen tussen haakjes, zoals a^(4 + 3).'
+    : '';
 };
 UITDRUKKING.onleesbaar =
   'Deze uitdrukking kan ik niet lezen. Kijk of elk haakje dicht is. Een macht typ je als a^3, een wortel als √5 en een breuk als 2a/(3c).';
