@@ -899,6 +899,10 @@ sub {
 .fig .tn {
   font-size: 13px;
 }
+/* Teller en noemer van een breuk onder de getallenlijn van intervalLijn. */
+.fig .tb {
+  font-size: 10.5px;
+}
 .figbox {
   display: flex;
   justify-content: center;

@@ -290,6 +290,12 @@ export const WOORDEN = {
       'Een stuk van de getallenlijn zonder gaten, zoals alle getallen tussen −1 en 3. Op de getallenlijn kleur je het, met een open bolletje bij een grens die niet meedoet.',
     onderwerp: 'ongelijkheden-en-grafieken',
   },
+  'kwadratische-ongelijkheid': {
+    naam: 'kwadratische ongelijkheid',
+    uitleg:
+      'Een ongelijkheid waarin x² voorkomt, zoals x² − 4x < x + 6. Je lost hem op met de bijbehorende vergelijking en een schets.',
+    onderwerp: 'kwadratische-ongelijkheden',
+  },
   'kwadratische-vergelijking': {
     naam: 'kwadratische vergelijking',
     uitleg:

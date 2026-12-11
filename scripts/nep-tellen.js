@@ -86,8 +86,9 @@ function nepTellen({ weken = 8, seed = 2026, tot = new Date() } = {}) {
         ),
       );
       rows.push({ tel: 'poging', soort: s.id, uitkomst, duur, hint });
-      // Bij een fout antwoord raakt de leerling soms een bekende valkuil.
-      if (uitkomst === 'fout' && s.valkuilen.length && r.random() < 0.45) {
+      // Bij een fout antwoord raakt de leerling vaak een bekende valkuil. Vaak genoeg, zodat ook met
+      // veel vraagsoorten de populairste valkuilen boven MINIMUM_VALKUIL in cijfers.js komen.
+      if (uitkomst === 'fout' && s.valkuilen.length && r.random() < 0.6) {
         const v = r.weighted(s.valkuilen, (x) => x.vaak);
         rows.push({ tel: 'valkuil', soort: s.id, valkuil: v.id });
       }

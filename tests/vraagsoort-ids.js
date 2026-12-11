@@ -355,4 +355,10 @@ export default {
   358: 's358lijnSchets',
   359: 's359hulplijn',
   360: 's360oplossing',
+  361: 's361ontbinden',
+  362: 's362abc',
+  363: 's363getal',
+  364: 's364buitenHaakjes',
+  365: 's365situatie',
+  366: 's366zonderSchets',
 };

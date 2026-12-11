@@ -1,5 +1,5 @@
 // Onderwerp: De abc-formule. Vraaggeneratoren staan bovenaan, de uitleg en de lijst met vraagsoorten onderaan.
-import { ri, nz, pick, coin, gcd, Q, near, rd, isNice, d, fr, until } from '../math.js';
+import { ri, nz, pick, coin, gcd, Q, near, isNice, d, fr, until } from '../math.js';
 import {
   F,
   orFields,
@@ -19,6 +19,7 @@ import {
   formule,
   abcRegels,
   zonderTeken,
+  oplosTraps,
 } from './shared.js';
 import { T } from '../typeset.js';
 
@@ -85,71 +86,6 @@ function naarLinks({ L, R, oL, oR }, abc) {
   const netjes = rij([0, 1, 2].filter((i) => abc[i]).map((i) => [abc[i], i]));
   if (rij(samen) !== netjes) out.push(`${rij(samen)} = 0`);
   out.push(`${netjes} = 0`);
-  return out;
-}
-// --- Valkuilen bij het oplossen ---
-
-// De oplossingen met een andere D, zoals een leerling die D fout uitrekent: (−b ± √D)/(2a).
-const rootsOfD = (a, b, D) =>
-  D > 0 ? [(-b - Math.sqrt(D)) / (2 * a), (-b + Math.sqrt(D)) / (2 * a)] : null;
-// De valkuilen bij de oplossingen van ax² + bx + c = 0. right zijn de goede oplossingen, form de
-// vergelijking zoals in de vraag als die herschreven moet worden.
-function oplosTraps(abc, right, form) {
-  const [a, b, c] = abc,
-    D = b * b - 4 * a * c,
-    w = Math.sqrt(D),
-    sets = [
-      [
-        'teken-b',
-        [(b + w) / (2 * a), (b - w) / (2 * a)],
-        `Let op het teken van b. In de abc-formule staat −b: bij b = ${mn(b)} begint de teller met ${mn(-b)}.`,
-      ],
-      [
-        'alleen-wortel-gedeeld',
-        [-b + w / (2 * a), -b - w / (2 * a)],
-        'Deel de hele teller door 2a, niet alleen de wortel. Op de Rekenhulp zet je haakjes om de teller.',
-      ],
-      [
-        'noemer-a',
-        [(-b + w) / a, (-b - w) / a],
-        `De noemer is 2a, dus 2 · ${mn(a)} = ${mn(2 * a)}.`,
-      ],
-    ];
-  if (b < 0)
-    sets.push([
-      'kwadraat-teken',
-      rootsOfD(a, b, -b * b - 4 * a * c),
-      `Een negatief getal in het kwadraat is positief: (${mn(b)})² = ${mn(b * b)}. Zet het tussen haakjes.`,
-    ]);
-  if (a * c)
-    sets.push([
-      'teken-4ac',
-      rootsOfD(a, b, b * b + 4 * a * c),
-      `Let op de tekens in D = b² − 4ac: −4 · ${mn(a)} · ${mn(c)} = ${mn(-4 * a * c)}.`,
-    ]);
-  if (form)
-    sets.push([
-      'teken-bij-overbrengen',
-      rootsOf(zonderTeken(form)),
-      'Let op het teken bij het overbrengen. Breng je een term naar het linkerlid, dan krijgt die het andere teken.',
-    ]);
-  const out = [];
-  for (const [id, wrong, m] of sets) {
-    if (!wrong || wrong.some((x) => !Number.isFinite(x)) || Math.abs(wrong[0] - wrong[1]) < 0.02)
-      continue;
-    // Het goede antwoord, ook afgerond, mag nooit in de valkuil vallen, en een eerdere valkuil
-    // geeft dan al een melding.
-    if (
-      zelfde(right, wrong) ||
-      zelfde(
-        right.map((x) => rd(x, 2)),
-        wrong,
-      )
-    )
-      continue;
-    if (out.some((t) => t.f(wrong))) continue;
-    out.push({ id, f: (v) => zelfde(v, wrong), m });
-  }
   return out;
 }
 
