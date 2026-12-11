@@ -1414,6 +1414,58 @@
     "333": {
       "aantal": 2048,
       "exact": true
+    },
+    "337": {
+      "aantal": 110190,
+      "exact": true
+    },
+    "338": {
+      "aantal": 118110,
+      "exact": true
+    },
+    "339": {
+      "aantal": 370408,
+      "ondergrens": true,
+      "exact": false
+    },
+    "340": {
+      "aantal": 2868,
+      "exact": true
+    },
+    "341": {
+      "aantal": 115590,
+      "exact": true
+    },
+    "342": {
+      "aantal": 1928,
+      "exact": true
+    },
+    "345": {
+      "aantal": 384803,
+      "exact": true
+    },
+    "346": {
+      "aantal": 24,
+      "ondergrens": true,
+      "exact": false
+    },
+    "347": {
+      "aantal": 571105,
+      "ondergrens": true,
+      "exact": false
+    },
+    "348": {
+      "aantal": 180344,
+      "ondergrens": true,
+      "exact": false
+    },
+    "349": {
+      "aantal": 475,
+      "exact": true
+    },
+    "350": {
+      "aantal": 6354,
+      "exact": true
     }
   }
 }

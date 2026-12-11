@@ -16,12 +16,14 @@ import opstellen from './lineaire-formule-opstellen.js';
 import snijpunten from './snijpunten-van-lijnen.js';
 import kwadratisch from './kwadratische-functies.js';
 import topSnijpunten from './top-en-snijpunten-van-een-parabool.js';
+import parabolenEnLijnen from './snijpunten-van-een-parabool-en-een-lijn.js';
 import verschuiven from './parabolen-verschuiven.js';
 import vergelijkingen from './lineaire-vergelijkingen.js';
 import ongelijkheden from './lineaire-ongelijkheden.js';
 import tweeVariabelen from './vergelijkingen-met-twee-variabelen.js';
 import kwVergelijkingen from './kwadratische-vergelijkingen.js';
 import abcFormule from './de-abc-formule.js';
+import handigsteMethode from './kwadratische-vergelijkingen-kiezen.js';
 import ontbinden from './ontbinden-in-factoren.js';
 import haakjes from './haakjes-wegwerken.js';
 import herleiden from './herleiden.js';
@@ -114,7 +116,7 @@ const DOMAINS = [
     slug: 'formules-en-grafieken',
     name: 'Formules en grafieken',
     intro:
-      'Een formule zegt hoe twee hoeveelheden samenhangen, en een grafiek laat dat zien. Hier lees je grafieken bij een verhaal af, reken je met formules, teken je rechte lijnen en stel je zelf een formule op. Ook bereken je waar twee lijnen elkaar snijden, en werk je met parabolen: de top, de snijpunten met de assen en verschuiven.',
+      'Een formule zegt hoe twee hoeveelheden samenhangen, en een grafiek laat dat zien. Hier lees je grafieken bij een verhaal af, reken je met formules, teken je rechte lijnen en stel je zelf een formule op. Ook bereken je waar twee lijnen elkaar snijden, en werk je met parabolen: de top, de snijpunten met de assen en met een lijn, en verschuiven.',
     description:
       'Formules en grafieken oefenen: lineaire formules, snijpunten, de top van een parabool en verschuiven. Gratis met uitleg, hints en uitwerkingen.',
     color: 'blue',
@@ -131,6 +133,7 @@ const DOMAINS = [
       snijpunten,
       kwadratisch,
       topSnijpunten,
+      parabolenEnLijnen,
       verschuiven,
     ],
   },
@@ -142,7 +145,14 @@ const DOMAINS = [
     description:
       'Vergelijkingen en ongelijkheden oplossen oefenen, ook met haakjes, twee variabelen en kwadraten. Gratis met uitleg, hints en uitwerkingen.',
     color: 'forest',
-    topics: [vergelijkingen, ongelijkheden, tweeVariabelen, kwVergelijkingen, abcFormule],
+    topics: [
+      vergelijkingen,
+      ongelijkheden,
+      tweeVariabelen,
+      kwVergelijkingen,
+      abcFormule,
+      handigsteMethode,
+    ],
   },
   {
     slug: 'meetkunde',
@@ -199,11 +209,13 @@ const PREREQUISITES = new Map([
   [snijpunten, [vergelijkingen, lijnen]],
   [kwadratisch, [rekenen]],
   [topSnijpunten, [kwadratisch, kwVergelijkingen]],
+  [parabolenEnLijnen, [topSnijpunten, kwVergelijkingen, snijpunten]],
   [verschuiven, [topSnijpunten]],
   [ongelijkheden, [vergelijkingen, snijpunten]],
   [tweeVariabelen, [lijnen]],
   [kwVergelijkingen, [ontbinden, vergelijkingen]],
   [abcFormule, [kwVergelijkingen, wortels]],
+  [handigsteMethode, [abcFormule, kwVergelijkingen]],
   [haakjes, [kwadratisch]],
   [herleiden, [haakjes]],
   [machten, [herleiden]],
