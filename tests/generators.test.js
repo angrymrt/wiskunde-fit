@@ -154,6 +154,8 @@ function assertSound(q) {
   }
   assert.ok(q.fields.length > 0, `geen invoervelden: ${q.q}`);
   for (const f of q.fields) {
+    // Het scherm zet pre zelf door T: HTML erin verschijnt als tekst.
+    assert.ok(!/<[a-z]/.test(f.pre ?? ''), `HTML in pre van een veld: ${q.q}`);
     if (!f.sel && !f.teken && !f.berekening && !f.uitdrukking)
       assert.ok(Number.isFinite(f.a), `geen getal: ${q.q}`);
     if (f.vorm != null) assert.ok(VORMEN.includes(f.vorm), `onbekende vorm ${f.vorm}: ${q.q}`);

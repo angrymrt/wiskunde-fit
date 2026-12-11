@@ -79,7 +79,7 @@ const vraag = ({ n, f, abc, opgave, hint, steps, traps }) => {
   const antwoord = typ(abc);
   return metUitdrukking({
     q: T(`Schrijf ${n}(x) = ${f} in de vorm ax^2 + bx + c.`),
-    fields: [UF(T(`${n}(x) =`), antwoord, { letters: 'x' })],
+    fields: [UF(`${n}(x) =`, antwoord, { letters: 'x' })],
     hint,
     steps,
     traps: valkuilen(abc, traps),
