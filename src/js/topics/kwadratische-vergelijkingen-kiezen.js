@@ -1,39 +1,39 @@
 // Onderwerp: De handigste manier. Vraaggeneratoren staan bovenaan, de uitleg en de lijst met vraagsoorten onderaan.
-import { ri, nz, pick, coin, gcd, Q, near, rd, isNice, d, fr, until } from '../math.js';
-import { F, orFields, quad, byFactor, close, intRoots, solveSteps, scaleText } from './shared.js';
+import { ri, nz, pick, coin, gcd, Q, near, rd, isNice, d, until } from '../math.js';
+import {
+  F,
+  orFields,
+  quad,
+  byFactor,
+  close,
+  intRoots,
+  solveSteps,
+  scaleText,
+  mn,
+  rootsOf,
+  zelfde,
+  term,
+  rij,
+  lijst,
+  abcRegel,
+  dRegel,
+  teller,
+  formule,
+  abcRegels,
+  zonderTeken,
+} from './shared.js';
 import { geo } from '../figures.js';
 import { T } from '../typeset.js';
 
-// Een getal in een melding na een valkuil: gewone tekst, dus met een echt minteken.
-const mn = (x) => d(x).replace('-', '−');
 // De grootste gemeenschappelijke deler van a, b en c.
 const ggd3 = ([a, b, c]) => gcd(gcd(a, b), c);
 // De waarde van ax² + bx + c bij x = s.
 const at = ([a, b, c], s) => a * s * s + b * s + c;
-// Of de ingevulde getallen precies deze getallen zijn, in welke volgorde ook. Een getal dat niet mooi
-// uitkomt, mag afgerond zijn (close in shared.js).
-const zelfde = (v, w) => {
-  const a = [...v].sort((p, q) => p - q),
-    b = [...w].sort((p, q) => p - q);
-  return a.length === b.length && a.every((x, i) => close(x, b[i]));
-};
 // Een vergelijking als gewone tekst, voor een schermlezer: x² en een echt minteken.
 const plat = (s) => s.replace(/\^2/g, '²').replace(/\*/g, ' · ').replace(/-/g, '−');
 
 // --- Termen en vergelijkingen als tekst ---
 
-// Eén term als tekst, zoals -6x of 8. i is de plek in [a, b, c].
-const term = (c, i) => quad([0, 1, 2].map((j) => (j === i ? c : 0)));
-// Termen achter elkaar, zoals 2x^2 + 3x - 1 - x^2 + 4x. ts is een lijst [getal, plek in [a, b, c]].
-const rij = (ts) =>
-  ts
-    .map(([c, i], k) => {
-      const t = term(Math.abs(c), i);
-      return k ? `${c < 0 ? '-' : '+'} ${t}` : `${c < 0 ? '-' : ''}${t}`;
-    })
-    .join(' ');
-const lijst = (xs) =>
-  xs.length > 1 ? `${xs.slice(0, -1).join(', ')} en ${xs[xs.length - 1]}` : xs[0];
 // De volgorde van de termen in een lid, als plekken in [a, b, c]: [0, 1, 2] is ax² + bx + c.
 const ORDERS = [
   [0, 1, 2],
@@ -84,9 +84,6 @@ function naarLinks({ L, R, oL, oR }, abc) {
   out.push(`${netjes} = 0`);
   return out;
 }
-// Wat je krijgt als je bij het overbrengen het teken vergeet: L + R in plaats van L − R.
-const zonderTeken = ({ L, R }) => L.map((x, i) => x + R[i]);
-
 // --- De drie methoden ---
 
 const KW = 'x² = c',
@@ -115,50 +112,6 @@ function methodeV(f) {
 }
 
 // --- De abc-formule, zoals in De abc-formule ---
-
-const abcRegel = ([a, b, c]) => `a = ${a}, b = ${b} en c = ${c}`;
-// D = b² − 4ac zoals in het boek, met haakjes om een negatieve b: D = (-5)^2 - 4*2*-3 = 25 + 24 = 49.
-function dRegel([a, b, c]) {
-  const q = 4 * a * c,
-    sq = b < 0 ? `(${b})^2` : `${b}^2`,
-    mid = b && c ? ` = ${b * b} ${q > 0 ? '-' : '+'} ${Math.abs(q)}` : '';
-  return `D = ${sq} - 4*${a}*${c}${mid} = ${b * b - q}`;
-}
-// De teller van de abc-formule: -b + w of -b - w, met w de wortel of het getal.
-const teller = (b, s, w) => (b ? `${-b} ${s} ${w}` : s === '+' ? w : `-${w}`);
-const formule = (b, w, noemer) =>
-  ['+', '-'].map((s) => `x = {${teller(b, s, w)}/${noemer}}`).join(' ∨ ');
-// Een breuk zoals hij uit de formule komt, nog niet vereenvoudigd: -{8/4}.
-const ruw = (n, m) => (n ? `${n * m < 0 ? '-' : ''}{${Math.abs(n)}/${Math.abs(m)}}` : '0');
-// De regels vanaf D tot de oplossingen. Is D een kwadraat, dan exact; anders benaderd op twee
-// decimalen, met de wortel tot de laatste regel.
-function abcRegels([a, b, c]) {
-  const D = b * b - 4 * a * c,
-    s = Math.round(Math.sqrt(D)),
-    out = [formule(b, `√${D}`, `2*${a}`)];
-  if (s * s === D) {
-    const ns = [-b + s, -b - s];
-    if (b) out.push(formule(b, String(s), 2 * a));
-    const ruwe = ns.map((n) => `x = ${ruw(n, 2 * a)}`).join(' ∨ '),
-      af = ns.map((n) => `x = ${fr(Q(n, 2 * a))}`).join(' ∨ ');
-    if (ruwe !== af) out.push(ruwe);
-    out.push(af);
-  } else {
-    out.push(formule(b, `√${D}`, 2 * a));
-    out.push(
-      ['+', '-']
-        .map((t) => `x ≈ ${d(rd((-b + (t === '+' ? 1 : -1) * Math.sqrt(D)) / (2 * a), 2))}`)
-        .join(' ∨ '),
-    );
-  }
-  return out;
-}
-// De oplossingen van ax² + bx + c = 0 van klein naar groot, of null als er geen twee zijn.
-function rootsOf([a, b, c]) {
-  const D = b * b - 4 * a * c;
-  if (!a || D <= 0) return null;
-  return [(-b - Math.sqrt(D)) / (2 * a), (-b + Math.sqrt(D)) / (2 * a)].sort((p, q) => p - q);
-}
 
 // --- Oplossen met de handigste manier ---
 
@@ -600,13 +553,13 @@ function s346kiezen() {
     velden = [0, 1, 2];
   return {
     q: T(
-      'Welke methode is het handigst om deze vergelijkingen op te lossen? Je hoeft ze niet op te lossen.',
+      'Welke manier is het handigst om deze vergelijkingen op te lossen? Je hoeft ze niet op te lossen.',
     ),
     fields: es.map((e, i) => ({
       sel: METHODEN,
       a: ms[i],
       pre: e.tekst,
-      label: `Methode bij ${plat(e.tekst)}`,
+      label: `Manier bij ${plat(e.tekst)}`,
       br: i > 0,
     })),
     hint: 'Stel jezelf drie vragen, in deze volgorde. Kun je herleiden tot x² = c? Lukt ontbinden in factoren? Zo niet, gebruik dan de abc-formule.',
@@ -644,9 +597,7 @@ function s347oplossen() {
     })),
   ];
   return {
-    q: T(
-      `Los op: ${e.tekst}. Kies eerst de handigste manier. Rond zo nodig af op twee decimalen.`,
-    ),
+    q: T(`Los op: ${e.tekst}. Kies eerst de handigste manier. Rond zo nodig af op twee decimalen.`),
     fields: [
       { sel: METHODEN, a: methode, pre: 'De handigste manier is', label: 'Handigste manier' },
       ...fields,
@@ -1197,7 +1148,7 @@ export default {
   slug: 'de-handigste-manier',
   title: 'De handigste manier',
   intro:
-    'Een kwadratische vergelijking los je op door te herleiden tot x^2 = c, door te ontbinden in factoren of met de abc-formule. Hier leer je kiezen welke methode het handigst is, een vergelijking eerst vereenvoudigen en een vergelijking opstellen bij een rechthoek die je in stukken verdeelt.',
+    'Een kwadratische vergelijking los je op door te herleiden tot x^2 = c, door te ontbinden in factoren of met de abc-formule. Hier leer je kiezen welke manier het handigst is, een vergelijking eerst vereenvoudigen en een vergelijking opstellen bij een rechthoek die je in stukken verdeelt.',
   description:
     'De handigste manier kiezen bij kwadratische vergelijkingen: x² = c, ontbinden of de abc-formule. Ook vereenvoudigen en opstellen. Havo 3, gratis.',
   videos: {},
@@ -1267,15 +1218,13 @@ export default {
         ),
       ],
       ex: {
-        q: T('Los op: {1/2}x^2 + x = 12'),
+        q: T('Los op: {1/3}x^2 - x - 6 = 0'),
         steps: [
-          'Vermenigvuldig alle termen met 2.',
-          'x^2 + 2x = 24',
-          'Breng 24 naar het linkerlid. Daarbij verandert 24 in -24.',
-          'x^2 + 2x - 24 = 0',
-          '(x - 4)(x + 6) = 0',
-          'x - 4 = 0 ∨ x + 6 = 0',
-          'x = 4 ∨ x = -6',
+          'Vermenigvuldig alle termen met 3.',
+          'x^2 - 3x - 18 = 0',
+          '(x - 6)(x + 3) = 0',
+          'x - 6 = 0 ∨ x + 3 = 0',
+          'x = 6 ∨ x = -3',
         ],
       },
       watch: T(

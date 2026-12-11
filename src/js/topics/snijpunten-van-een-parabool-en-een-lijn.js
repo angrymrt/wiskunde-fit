@@ -12,6 +12,8 @@ import {
   scaleText,
   intRoots,
   fillQuad,
+  term,
+  lijst,
 } from './shared.js';
 import { graph } from '../figures.js';
 import { T } from '../typeset.js';
@@ -38,10 +40,6 @@ const punt = (P, x, y) => `${P}(${d(x)}, ${d(y)})`;
 
 // --- De stappen ---
 
-// Eén term als tekst, zoals -6x of 8. i is de plek in [a, b, c].
-const term = (c, i) => quad([0, 1, 2].map((j) => (j === i ? c : 0)));
-const lijst = (xs) =>
-  xs.length > 1 ? `${xs.slice(0, -1).join(', ')} en ${xs[xs.length - 1]}` : xs[0];
 // L − R, met de getallen netjes afgerond.
 const verschil = (L, R) => L.map((c, i) => rd(c - R[i], 6));
 // De termen van het rechterlid naar het linkerlid, zoals bij Kwadratische vergelijkingen. L en R zijn

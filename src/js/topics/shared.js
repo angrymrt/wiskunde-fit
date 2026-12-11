@@ -575,7 +575,89 @@ const parabolaFig = (abc, top, pts) =>
     ],
   });
 
+// --- Hulpen voor kwadratische vergelijkingen, gedeeld door de abc-formule, de snijpunten en kiezen ---
+
+// De oplossingen van ax² + bx + c = 0 van klein naar groot, of null als er geen twee zijn.
+function rootsOf([a, b, c]) {
+  const D = b * b - 4 * a * c;
+  if (!a || D <= 0) return null;
+  return [(-b - Math.sqrt(D)) / (2 * a), (-b + Math.sqrt(D)) / (2 * a)].sort((p, q) => p - q);
+}
+// Of de ingevulde getallen precies deze getallen zijn, in welke volgorde ook. Een getal dat niet mooi
+// uitkomt, mag afgerond zijn (close in shared.js).
+const zelfde = (v, w) => {
+  const a = [...v].sort((p, q) => p - q),
+    b = [...w].sort((p, q) => p - q);
+  return a.length === b.length && a.every((x, i) => close(x, b[i]));
+};
+
+// Eén term als tekst, zoals -6x of 8. i is de plek in [a, b, c].
+const term = (c, i) => quad([0, 1, 2].map((j) => (j === i ? c : 0)));
+// Termen achter elkaar, zoals 2x^2 + 3x - 1 - x^2 + 4x. ts is een lijst [getal, plek in [a, b, c]].
+const rij = (ts) =>
+  ts
+    .map(([c, i], k) => {
+      const t = term(Math.abs(c), i);
+      return k ? `${c < 0 ? '-' : '+'} ${t}` : `${c < 0 ? '-' : ''}${t}`;
+    })
+    .join(' ');
+const lijst = (xs) =>
+  xs.length > 1 ? `${xs.slice(0, -1).join(', ')} en ${xs[xs.length - 1]}` : xs[0];
+const abcRegel = ([a, b, c]) => `a = ${a}, b = ${b} en c = ${c}`;
+// D = b² − 4ac zoals in het boek, met haakjes om een negatieve b: D = (-5)^2 - 4*2*-3 = 25 + 24 = 49.
+function dRegel([a, b, c]) {
+  const q = 4 * a * c,
+    sq = b < 0 ? `(${b})^2` : `${b}^2`,
+    mid = b && c ? ` = ${b * b} ${q > 0 ? '-' : '+'} ${Math.abs(q)}` : '';
+  return `D = ${sq} - 4*${a}*${c}${mid} = ${b * b - q}`;
+}
+// De teller van de abc-formule: -b + w of -b - w, met w de wortel of het getal.
+const teller = (b, s, w) => (b ? `${-b} ${s} ${w}` : s === '+' ? w : `-${w}`);
+const formule = (b, w, noemer) =>
+  ['+', '-'].map((s) => `x = {${teller(b, s, w)}/${noemer}}`).join(' ∨ ');
+// Een breuk zoals hij uit de formule komt, nog niet vereenvoudigd: -{8/4}.
+const ruw = (n, m) => (n ? `${n * m < 0 ? '-' : ''}{${Math.abs(n)}/${Math.abs(m)}}` : '0');
+// De regels vanaf D tot de oplossingen. Is D een kwadraat, dan exact; anders benaderd op twee
+// decimalen, met de wortel tot de laatste regel.
+function abcRegels([a, b, c]) {
+  const D = b * b - 4 * a * c,
+    s = Math.round(Math.sqrt(D)),
+    out = [formule(b, `√${D}`, `2*${a}`)];
+  if (s * s === D) {
+    const ns = [-b + s, -b - s];
+    if (b) out.push(formule(b, String(s), 2 * a));
+    const ruwe = ns.map((n) => `x = ${ruw(n, 2 * a)}`).join(' ∨ '),
+      af = ns.map((n) => `x = ${fr(Q(n, 2 * a))}`).join(' ∨ ');
+    if (ruwe !== af) out.push(ruwe);
+    out.push(af);
+  } else {
+    out.push(formule(b, `√${D}`, 2 * a));
+    out.push(
+      ['+', '-']
+        .map((t) => `x ≈ ${d(rd((-b + (t === '+' ? 1 : -1) * Math.sqrt(D)) / (2 * a), 2))}`)
+        .join(' ∨ '),
+    );
+  }
+  return out;
+}
+
+// Wat je krijgt als je bij het overbrengen het teken vergeet: L + R in plaats van L − R.
+const zonderTeken = ({ L, R }) => L.map((x, i) => x + R[i]);
+
 export {
+  mn,
+  rootsOf,
+  zelfde,
+  term,
+  rij,
+  lijst,
+  abcRegel,
+  dRegel,
+  teller,
+  formule,
+  ruw,
+  abcRegels,
+  zonderTeken,
   HOEK,
   groot,
   reeks,
