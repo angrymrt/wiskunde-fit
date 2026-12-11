@@ -2,6 +2,19 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.35.0
+
+### Nieuw
+
+- Hoofdstuk 7 van havo 3, Kwadratische vergelijkingen en ongelijkheden, staat erin, met 33 nieuwe vraagsoorten in vijf nieuwe onderwerpen.
+- De abc-formule: a, b en c aflezen, de discriminant berekenen, oplossen met de formule, oplossingen benaderen, het aantal oplossingen bepalen en een vergelijking met een parameter.
+- Snijpunten van een parabool en een lijn: de x-coördinaten en de punten zelf, de snijpunten van twee parabolen, alle snijpunten in een figuur, de lengte van een lijnstuk en snijpunten in een verhaal.
+- De handigste manier: herleiden tot x² = c, kiezen tussen ontbinden, de wortel nemen en de abc-formule, eerst vereenvoudigen, en een vergelijking opstellen bij een oppervlakte of een rechthoek.
+- Ongelijkheden en grafieken: de notatie bij een getallenlijn, f(x) > 0 en f(x) > g(x) aflezen in een rooster of bij een schets, f(x) > c met een hulplijn en controleren of een getal een oplossing is.
+- Kwadratische ongelijkheden: oplossen met ontbinden of met de abc-formule, tegen een getal of de x-as, met x buiten haakjes, in een situatie en zonder schets.
+- Kies je stof bij Getal & Ruimte havo 3, dan staat hoofdstuk 7 erbij.
+- Bij Formules en grafieken komt bij Top en snijpunten van een parabool een onderwerp bij.
+
 ## 1.34.3
 
 ### Verbeterd
