@@ -4127,7 +4127,7 @@ const LIMITS = {
   // Machten herleiden (#306) maakte er 248: 8,6 kB, dus de grens ging van 8,5 naar 9.
   // Hoofdstuk 4 van havo/vwo 1 (#269) bracht het op 277 vraagsoorten, en er komen er nog elf: 9,3 kB na laag 2, dus de grens ging van 9 naar 10.
   // Met Goniometrie in de ruimte (#365) zijn het 324 vraagsoorten: Cijfers is 10,1 kB, dus de grens ging van 10 naar 10,5.
-  // Hoofdstuk 7 van havo 3 (#103) voegt 30 vraagsoorten toe: Cijfers is 10,9 kB, dus de grens ging van 10,5 naar 11.
+  // Hoofdstuk 7 van havo 3 (#103) voegt 33 vraagsoorten toe: Cijfers is 10,9 kB, dus de grens ging van 10,5 naar 11.
   page: { sent: 11, why: 'een vooraf gebouwde pagina' },
   // Alleen Zo maken we de vragen: alle 184 vraagsoorten en drie roosters staan erin (10,1 kB, dus de grens ging van 10 naar 10,5).
   // Rekenen met breuken (#244) voegde er zes toe (nu 200 vraagsoorten): 10,6 kB, dus de grens ging van 10,5 naar 11.
@@ -4136,7 +4136,7 @@ const LIMITS = {
   // Hoofdstuk 6 van havo 3 (#102): met Hellingen en Tangens zijn het 304 vraagsoorten, 13,2 kB, dus de grens ging van 13 naar 13,5.
   // Met Sinus en cosinus (#363) erbij zijn het 311 vraagsoorten; de grens blijft 13,5.
   // Met Goniometrische verhoudingen (#364) en Goniometrie in de ruimte (#365) zijn het 324 vraagsoorten, 13,6 kB, dus de grens ging van 13,5 naar 14.
-  // Hoofdstuk 7 van havo 3 (#103) voegt 30 vraagsoorten toe (354): 14,5 kB, dus de grens ging van 14 naar 15.
+  // Hoofdstuk 7 van havo 3 (#103) voegt 33 vraagsoorten toe (359 in totaal): 14,5 kB, dus de grens ging van 14 naar 15.
   lijst: {
     sent: 15,
     why: 'de pagina met alle vraagsoorten; groeit met elke vraagsoort (H5 havo 3, #101)',
