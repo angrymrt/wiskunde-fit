@@ -23,7 +23,7 @@ import ongelijkheden from './lineaire-ongelijkheden.js';
 import tweeVariabelen from './vergelijkingen-met-twee-variabelen.js';
 import kwVergelijkingen from './kwadratische-vergelijkingen.js';
 import abcFormule from './de-abc-formule.js';
-import handigsteMethode from './kwadratische-vergelijkingen-kiezen.js';
+import handigsteMethode from './de-handigste-manier.js';
 import ongelijkhedenGrafieken from './ongelijkheden-en-grafieken.js';
 import kwOngelijkheden from './kwadratische-ongelijkheden.js';
 import ontbinden from './ontbinden-in-factoren.js';

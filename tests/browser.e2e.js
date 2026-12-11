@@ -456,7 +456,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     // Mijn stof: uit welk boek de stof komt, en een half gekozen onderwerp staat half aangevinkt.
     await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-3'));
     assert.deepEqual(await current(), ['Mijn stof true']);
-    assert.equal(await p.locator('.chapter details').count(), 3, 'ingeklapte hoofdstukken');
+    assert.equal(await p.locator('.chapter details').count(), 2, 'ingeklapte hoofdstukken');
     await p.click('[data-act="chapter"][data-id="1"]');
     // Het vinkje telt pas als de hoofdstukken er zijn (#206).
     await p.waitForFunction(() => (wiskundefit.prog.stof || []).length > 0);
@@ -1483,8 +1483,8 @@ test('een leerling kiest stof uit het boek en oefent die', { timeout: 120_000 },
       /Pythagoras .* nog niet oefenen/,
     );
     assert.equal(await p.locator('[data-act="chapter"][data-id="6"]').count(), 1);
-    assert.equal(await p.locator('[data-act="chapter"][data-id="7"]').count(), 0);
-    assert.match(await p.textContent('.chapter:nth-of-type(7)'), /nog niet oefenen/);
+    assert.equal(await p.locator('[data-act="chapter"][data-id="7"]').count(), 1);
+    assert.match(await p.textContent('.chapter:nth-of-type(8)'), /nog niet oefenen/);
     await fits('methode-indeling');
     await p.screenshot({ path: `${shotDir}methode-indeling.png`, fullPage: true });
 
@@ -4127,7 +4127,8 @@ const LIMITS = {
   // Machten herleiden (#306) maakte er 248: 8,6 kB, dus de grens ging van 8,5 naar 9.
   // Hoofdstuk 4 van havo/vwo 1 (#269) bracht het op 277 vraagsoorten, en er komen er nog elf: 9,3 kB na laag 2, dus de grens ging van 9 naar 10.
   // Met Goniometrie in de ruimte (#365) zijn het 324 vraagsoorten: Cijfers is 10,1 kB, dus de grens ging van 10 naar 10,5.
-  page: { sent: 10.5, why: 'een vooraf gebouwde pagina' },
+  // Hoofdstuk 7 van havo 3 (#103) voegt 30 vraagsoorten toe: Cijfers is 10,9 kB, dus de grens ging van 10,5 naar 11.
+  page: { sent: 11, why: 'een vooraf gebouwde pagina' },
   // Alleen Zo maken we de vragen: alle 184 vraagsoorten en drie roosters staan erin (10,1 kB, dus de grens ging van 10 naar 10,5).
   // Rekenen met breuken (#244) voegde er zes toe (nu 200 vraagsoorten): 10,6 kB, dus de grens ging van 10,5 naar 11.
   // De puzzels (#262) voegden er vijf toe (nu 220 vraagsoorten): 11,1 kB, dus de grens ging van 11 naar 11,5.
@@ -4135,8 +4136,9 @@ const LIMITS = {
   // Hoofdstuk 6 van havo 3 (#102): met Hellingen en Tangens zijn het 304 vraagsoorten, 13,2 kB, dus de grens ging van 13 naar 13,5.
   // Met Sinus en cosinus (#363) erbij zijn het 311 vraagsoorten; de grens blijft 13,5.
   // Met Goniometrische verhoudingen (#364) en Goniometrie in de ruimte (#365) zijn het 324 vraagsoorten, 13,6 kB, dus de grens ging van 13,5 naar 14.
+  // Hoofdstuk 7 van havo 3 (#103) voegt 30 vraagsoorten toe (354): 14,5 kB, dus de grens ging van 14 naar 15.
   lijst: {
-    sent: 14,
+    sent: 15,
     why: 'de pagina met alle vraagsoorten; groeit met elke vraagsoort (H5 havo 3, #101)',
   },
   shell: { sent: 2.5, why: 'een schil of de 404-pagina' },
@@ -4182,7 +4184,8 @@ const LIMITS = {
   // drie woorden was het net boven 80,0 kB onverpakt, dus de grens ging van 80 naar 82 kB.
   // Met Goniometrie in de ruimte (#365), het vijfde onderwerp en twee woorden erbij, is het 33,1 kB verstuurd,
   // dus de grens ging van 33 naar 34.
-  start: { sent: 34, own: 82, why: 'de code bij het eerste bezoek' },
+  // Hoofdstuk 7 van havo 3 (#103) voegt vier woorden toe (discriminant, parameter, interval en kwadratische ongelijkheid): 82,2 kB, dus de grens ging van 82 naar 83 kB.
+  start: { sent: 34, own: 83, why: 'de code bij het eerste bezoek' },
   // De tellen voor de pagina Cijfers (src/js/cijfers-data.js). Dit bestand groeit met elke week aan
   // tellen en valt niet onder de code bij het eerste bezoek. Wordt het te groot, dan moet de build de
   // cijfers beperken of in delen splitsen. Nu is het 5,4 kB zelf en 1,0 kB verstuurd (vier dagen

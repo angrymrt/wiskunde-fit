@@ -760,9 +760,7 @@ export default {
         T(
           'Een {{=kwadratische-ongelijkheid|kwadratische ongelijkheid}} is een {{ongelijkheid|ongelijkheid}} waarin x^2 voorkomt, zoals x^2 - 4x < x + 6. Noem het linkerlid f(x) en het rechterlid g(x). Dan zoek je waar de grafiek van f onder de grafiek van g ligt.',
         ),
-        T(
-          'Zet je = in plaats van < of >, dan krijg je de bijbehorende vergelijking. De oplossingen daarvan zijn de grenzen: daar snijden de grafieken elkaar.',
-        ),
+        'Zet je = in plaats van < of >, dan krijg je de bijbehorende vergelijking. De oplossingen daarvan zijn de grenzen: daar snijden de grafieken elkaar.',
       ],
       how: [
         'Los de bijbehorende vergelijking op.',
