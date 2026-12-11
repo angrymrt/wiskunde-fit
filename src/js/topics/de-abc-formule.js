@@ -748,21 +748,21 @@ export default {
       t: 'Benaderen',
       p: [
         T(
-          'Is D geen kwadraat, zoals 17, dan komt √D niet mooi uit. Laat de wortel dan eerst staan. Rond pas in de laatste regel af, met het teken ≈.',
+          'Is D geen kwadraat, zoals 28, dan komt √D niet mooi uit. Laat de wortel dan eerst staan. Rond pas in de laatste regel af, met het teken ≈.',
         ),
       ],
       ex: {
-        q: T('Los op: x^2 - 3x - 2 = 0. Rond af op twee decimalen.'),
+        q: T('Los op: x^2 + 4x - 3 = 0. Rond af op twee decimalen.'),
         steps: [
-          'a = 1, b = -3 en c = -2',
-          'D = (-3)^2 - 4*1*-2 = 9 + 8 = 17',
-          'x = {3 + √17/2*1} ∨ x = {3 - √17/2*1}',
-          'x = {3 + √17/2} ∨ x = {3 - √17/2}',
-          'x ≈ 3,56 ∨ x ≈ -0,56',
+          'a = 1, b = 4 en c = -3',
+          'D = 4^2 - 4*1*-3 = 16 + 12 = 28',
+          'x = {-4 + √28/2*1} ∨ x = {-4 - √28/2*1}',
+          'x = {-4 + √28/2} ∨ x = {-4 - √28/2}',
+          'x ≈ 0,65 ∨ x ≈ -4,65',
         ],
       },
       watch: T(
-        'Op de Rekenhulp zet je haakjes om de teller: (3 + √17) : 2. Anders deel je alleen √17 door 2.',
+        'Op de Rekenhulp zet je haakjes om de teller: (-4 + √28) : 2. Anders deel je alleen √28 door 2.',
       ),
     },
     {
@@ -789,23 +789,23 @@ export default {
       t: 'Een parameter',
       p: [
         T(
-          "In x^2 + 6x + p = 0 staat een letter p. Zo'n letter heet een {{=parameter|parameter}}. Voor elke waarde van p is het een andere vergelijking, met een eigen D.",
+          "In x^2 - 4x + p = 0 staat een letter p. Zo'n letter heet een {{=parameter|parameter}}. Voor elke waarde van p is het een andere vergelijking, met een eigen D.",
         ),
         T(
           'Wil je weten voor welke p er twee, één of geen oplossingen zijn? Druk D dan uit in p en los D > 0, D = 0 of D < 0 op.',
         ),
       ],
       ex: {
-        q: T('Voor welke p heeft 2x^2 + 6x + p = 0 twee oplossingen?'),
+        q: T('Voor welke p heeft 5x^2 + 10x + p = 0 twee oplossingen?'),
         steps: [
-          'a = 2, b = 6 en c = p',
-          'D = 6^2 - 4*2*p = 36 - 8p',
+          'a = 5, b = 10 en c = p',
+          'D = 10^2 - 4*5*p = 100 - 20p',
           'Twee oplossingen, dus D > 0.',
-          '36 - 8p > 0',
-          '-8p > -36',
-          'Delen door -8, dus > klapt om.',
-          'p < 4,5',
-          'Dus voor p < 4,5 heeft de vergelijking twee oplossingen.',
+          '100 - 20p > 0',
+          '-20p > -100',
+          'Delen door -20, dus > klapt om.',
+          'p < 5',
+          'Dus voor p < 5 heeft de vergelijking twee oplossingen.',
         ],
       },
       watch: 'Deel je door een negatief getal, dan klapt het ongelijkheidsteken om.',
