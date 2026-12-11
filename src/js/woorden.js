@@ -284,6 +284,12 @@ export const WOORDEN = {
       'Een uitdrukking die zegt dat iets groter of kleiner is dan iets anders, met < of >. Bij x + 3 > 5 zijn er veel getallen die kloppen.',
     onderwerp: 'lineaire-ongelijkheden',
   },
+  interval: {
+    naam: 'interval',
+    uitleg:
+      'Een stuk van de getallenlijn zonder gaten, zoals alle getallen tussen −1 en 3. Op de getallenlijn kleur je het, met een open bolletje bij een grens die niet meedoet.',
+    onderwerp: 'ongelijkheden-en-grafieken',
+  },
   'kwadratische-vergelijking': {
     naam: 'kwadratische vergelijking',
     uitleg:

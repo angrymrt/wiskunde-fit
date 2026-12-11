@@ -347,4 +347,12 @@ export default {
   348: 's348vereenvoudigen',
   349: 's349opstellen',
   350: 's350oplossen',
+  353: 's353notatie',
+  354: 's354getallenlijn',
+  355: 's355nulRooster',
+  356: 's356nulSchets',
+  357: 's357lijnRooster',
+  358: 's358lijnSchets',
+  359: 's359hulplijn',
+  360: 's360oplossing',
 };

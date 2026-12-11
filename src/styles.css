@@ -797,6 +797,18 @@ sub {
 .fig .dot {
   fill: var(--ink);
 }
+/* De grens van een interval op een getallenlijn, zie intervalLijn() in figures.js. Een open bolletje
+   heeft de kleur van de achtergrond: die grens doet niet mee. */
+.fig .open {
+  fill: var(--sheet);
+  stroke: var(--pink);
+  stroke-width: 2;
+}
+.fig .dicht {
+  fill: var(--pink);
+  stroke: var(--pink);
+  stroke-width: 2;
+}
 .fig .sf {
   fill: var(--blue-soft);
   stroke: none;

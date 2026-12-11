@@ -24,6 +24,7 @@ import tweeVariabelen from './vergelijkingen-met-twee-variabelen.js';
 import kwVergelijkingen from './kwadratische-vergelijkingen.js';
 import abcFormule from './de-abc-formule.js';
 import handigsteMethode from './kwadratische-vergelijkingen-kiezen.js';
+import ongelijkhedenGrafieken from './ongelijkheden-en-grafieken.js';
 import ontbinden from './ontbinden-in-factoren.js';
 import haakjes from './haakjes-wegwerken.js';
 import herleiden from './herleiden.js';
@@ -152,6 +153,7 @@ const DOMAINS = [
       kwVergelijkingen,
       abcFormule,
       handigsteMethode,
+      ongelijkhedenGrafieken,
     ],
   },
   {
@@ -216,6 +218,7 @@ const PREREQUISITES = new Map([
   [kwVergelijkingen, [ontbinden, vergelijkingen]],
   [abcFormule, [kwVergelijkingen, wortels]],
   [handigsteMethode, [abcFormule, kwVergelijkingen]],
+  [ongelijkhedenGrafieken, [ongelijkheden, parabolenEnLijnen]],
   [haakjes, [kwadratisch]],
   [herleiden, [haakjes]],
   [machten, [herleiden]],
