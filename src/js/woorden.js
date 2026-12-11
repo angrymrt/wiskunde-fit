@@ -290,6 +290,18 @@ export const WOORDEN = {
       "Een vergelijking waarin x² voorkomt, zoals x² + 2x = 15. Zo'n vergelijking heeft vaak twee oplossingen.",
     onderwerp: 'kwadratische-vergelijkingen',
   },
+  discriminant: {
+    naam: 'discriminant',
+    uitleg:
+      'Het getal D = b² − 4ac bij de vergelijking ax² + bx + c = 0. Aan D zie je hoeveel oplossingen er zijn: twee als D groter is dan 0, één als D = 0 en geen als D kleiner is dan 0.',
+    onderwerp: 'de-abc-formule',
+  },
+  parameter: {
+    naam: 'parameter',
+    uitleg:
+      'Een letter in een vergelijking die voor een vast getal staat, zoals p in x² + 6x + p = 0. Voor elke waarde van de parameter krijg je een andere vergelijking.',
+    onderwerp: 'de-abc-formule',
+  },
   herleiden: {
     naam: 'herleiden',
     uitleg:

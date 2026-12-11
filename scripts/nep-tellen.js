@@ -92,8 +92,9 @@ function nepTellen({ weken = 8, seed = 2026, tot = new Date() } = {}) {
         rows.push({ tel: 'valkuil', soort: s.id, valkuil: v.id });
       }
     }
-    // Zo nu en dan een proeftoets van tien vragen.
-    const toetsen = Math.round(pogingen / 60);
+    // Zo nu en dan een proeftoets van tien vragen. Genoeg, zodat ook met veel vraagsoorten de
+    // populairste vaak genoeg in een proeftoets staan voor Vaakst leeg gelaten (MINIMUM in cijfers.js).
+    const toetsen = Math.round(pogingen / 40);
     for (let t = 0; t < toetsen; t++) {
       rows.push({ tel: 'proeftoets' });
       for (let q = 0; q < 10; q++) {

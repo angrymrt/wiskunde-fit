@@ -328,4 +328,11 @@ export default {
   324: 's324situatie',
   325: 's325puntOpRibbe',
   326: 's326genummerd',
+  327: 's327abc',
+  328: 's328discriminant',
+  329: 's329exact',
+  330: 's330benaderen',
+  331: 's331aantal',
+  332: 's332parameter',
+  333: 's333gegeven',
 };

@@ -21,6 +21,7 @@ import vergelijkingen from './lineaire-vergelijkingen.js';
 import ongelijkheden from './lineaire-ongelijkheden.js';
 import tweeVariabelen from './vergelijkingen-met-twee-variabelen.js';
 import kwVergelijkingen from './kwadratische-vergelijkingen.js';
+import abcFormule from './de-abc-formule.js';
 import ontbinden from './ontbinden-in-factoren.js';
 import haakjes from './haakjes-wegwerken.js';
 import herleiden from './herleiden.js';
@@ -141,7 +142,7 @@ const DOMAINS = [
     description:
       'Vergelijkingen en ongelijkheden oplossen oefenen, ook met haakjes, twee variabelen en kwadraten. Gratis met uitleg, hints en uitwerkingen.',
     color: 'forest',
-    topics: [vergelijkingen, ongelijkheden, tweeVariabelen, kwVergelijkingen],
+    topics: [vergelijkingen, ongelijkheden, tweeVariabelen, kwVergelijkingen, abcFormule],
   },
   {
     slug: 'meetkunde',
@@ -202,6 +203,7 @@ const PREREQUISITES = new Map([
   [ongelijkheden, [vergelijkingen, snijpunten]],
   [tweeVariabelen, [lijnen]],
   [kwVergelijkingen, [ontbinden, vergelijkingen]],
+  [abcFormule, [kwVergelijkingen, wortels]],
   [haakjes, [kwadratisch]],
   [herleiden, [haakjes]],
   [machten, [herleiden]],

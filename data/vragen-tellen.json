@@ -1382,6 +1382,38 @@
       "aantal": 2014749,
       "ondergrens": true,
       "exact": false
+    },
+    "327": {
+      "aantal": 1468816,
+      "ondergrens": true,
+      "exact": false
+    },
+    "328": {
+      "aantal": 4744,
+      "exact": true
+    },
+    "329": {
+      "aantal": 497592,
+      "ondergrens": true,
+      "exact": false
+    },
+    "330": {
+      "aantal": 511504,
+      "ondergrens": true,
+      "exact": false
+    },
+    "331": {
+      "aantal": 554077,
+      "ondergrens": true,
+      "exact": false
+    },
+    "332": {
+      "aantal": 269,
+      "exact": true
+    },
+    "333": {
+      "aantal": 2048,
+      "exact": true
     }
   }
 }
