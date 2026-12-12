@@ -324,7 +324,7 @@ test(
       await p.waitForSelector('button.term');
       // Een term die in dit onderwerp wordt uitgelegd, is gewone tekst. Alleen termen uit andere
       // onderwerpen krijgen een popup.
-      assert.equal(await p.locator('button.term[data-term="evenwijdig"]').count(), 0);
+      assert.equal(await p.locator('button.term[data-term="constant-verband"]').count(), 0);
       const knop = p.locator('button.term[data-term="richtingscoefficient"]');
       assert.equal(await knop.getAttribute('aria-expanded'), 'false');
       await knop.click();
