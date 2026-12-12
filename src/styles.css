@@ -3009,7 +3009,7 @@ html.rh-open body {
 .rh-reken .rh-breed {
   grid-column: span 3;
 }
-/* Het tabblad Stappen (#393) is er alleen bij een vraag met tussenstappen. Zonder telt het niet mee voor de hoogte. */
+/* Het tabblad Stappen (#32) is er niet bij elke vraag. Zonder telt het niet mee voor de hoogte. */
 .rh-tab[hidden],
 .rh-pan[hidden] {
   display: none;
@@ -3068,14 +3068,17 @@ html.rh-open body {
 .rh-stapzien .uitdr-stap {
   grid-column: 2;
 }
+/* De toetsen vullen de hoogte die de andere tabbladen al hebben, zodat het paneel niet hoger wordt als het tabblad
+   Stappen laadt. */
 .rh-staptoetsen {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
+  grid-template-rows: repeat(4, minmax(32px, 1fr));
   gap: 4px;
 }
 .rh-staptoetsen .rh-toets {
   min-width: 0;
-  min-height: 38px;
+  min-height: 0;
   font-size: 1.1rem;
 }
 .rh-staptoetsen .rh-toets.fn {
@@ -3315,10 +3318,8 @@ button.rh-neem[disabled] {
     grid-template-rows: repeat(4, minmax(28px, 1fr));
   }
   .rh-staptoetsen {
+    grid-template-rows: repeat(4, minmax(26px, 1fr));
     gap: 3px;
-  }
-  .rh-staptoetsen .rh-toets {
-    min-height: 28px;
   }
   .rh-stapvak {
     height: 3.4em;

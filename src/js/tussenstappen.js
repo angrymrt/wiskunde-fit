@@ -1,32 +1,17 @@
-// Tussenstappen bij een vergelijking (#393). Bij een vraag waarin de leerling zelf een vergelijking herleidt of
-// oplost, heeft de Rekenhulp een tabblad Stappen met een vak voor de tussenstappen, met een vergelijking per
-// regel, zoals x^2 - 6x + 5 = 0, (x - 1)(x - 5) = 0 en x = 1 of x = 5. Het vak is niet verplicht en telt niet
-// mee voor goed of fout. Met Neem over zet de leerling de laatste regel in de antwoordvelden (overnemen). Is het antwoord fout, dan zegt de site in welke regel het misging: de eerste regel die aantoonbaar
-// andere oplossingen heeft dan de vergelijking uit de vraag. Een regel die de site niet zeker kan beoordelen,
-// zoals D = 25, a = 1, een regel met een ongelijkheid of tekst die hij niet kan lezen, rekent hij nooit fout.
+// Het nakijken van tussenstappen bij een vergelijking (#393). Bij een vraag waarin de leerling zelf een
+// vergelijking herleidt of oplost, schrijft hij in het tabblad Stappen van de Rekenhulp een vergelijking per regel,
+// zoals x^2 - 6x + 5 = 0, (x - 1)(x - 5) = 0 en x = 1 of x = 5. Dat telt niet mee voor goed of fout. Is het antwoord
+// fout, dan zegt de site in welke regel het misging: de eerste regel die aantoonbaar andere oplossingen heeft dan de
+// vergelijking uit de vraag. Een regel die de site niet zeker kan beoordelen, zoals D = 25, a = 1, een regel met een
+// ongelijkheid of tekst die hij niet kan lezen, rekent hij nooit fout.
 //
-// Dit bestand laadt alleen met de onderwerpen die zo'n vak hebben, want die importeren TS. Het vult STAPPEN in
-// math.js in, dat de Rekenhulp, het nakijken in main.js en de proeftoets gebruiken. Geen DOM: de tests
-// draaien het in Node.
-import { parseNum } from './answers.js';
+// Het vak zelf, Zo lees ik het en Neem over staan in stappen.js, want die horen bij elke vraag (#32). Dit bestand
+// laadt alleen met de onderwerpen die tussenstappen nakijken, want die importeren TS. Het vult STAPPEN in math.js in,
+// dat het nakijken in main.js en de proeftoets gebruiken. Geen DOM: de tests draaien het in Node.
 import { STAPPEN } from './math.js';
-import { esc } from './typeset.js';
-import {
-  leesUitdrukking as lees,
-  uitdrukkingHTML as html,
-  uitdrukkingZeg as zeg,
-} from './uitdrukking.js';
+import { OF, regelHTML, regels, vreemd } from './stappen.js';
+import { leesUitdrukking as lees } from './uitdrukking.js';
 
-// De regels in het vak, zonder lege regels. Anders dan bij een uitdrukking (#319) knipt = een regel niet in
-// stappen: elke regel is één vergelijking.
-const regels = (raw) =>
-  String(raw ?? '')
-    .split('\n')
-    .map((r) => r.trim())
-    .filter(Boolean);
-
-// Een regel bestaat uit delen met of ertussen: x - 1 = 0 of x - 5 = 0, ook met ∨ of v.
-const OF = /\s*∨\s*|\s+(?:of|v|V)\s+/;
 // De delen van een regel om na te kijken. Een ± maakt van een deel twee delen, zoals bij x = (6 ± √16)/2.
 // Twee keer ± in één deel kan de site niet lezen.
 function delen(regel) {
@@ -39,16 +24,6 @@ function delen(regel) {
   }
   return uit;
 }
-// Of er in een deel een andere letter staat dan de onbekende, zoals D, a of T. Dat kijkt de site niet na.
-// Een hoofdletter telt als andere letter, ook X: zo is T = 25 bij de onbekende t geen vergelijking in t.
-const vreemd = (d, x) =>
-  /[a-z]/i.test(
-    d
-      .replace(/wortel|sqrt/gi, '')
-      .split(x)
-      .join(''),
-  );
-
 // Eén kant als veelterm in de onbekende, met gewone getallen: c[k] hoort bij x^k. Null als de kant niet te
 // lezen is, er een andere letter in staat of de onbekende in een noemer.
 function veelterm(s, x) {
@@ -150,48 +125,6 @@ function lezing(regel, doel) {
     : 'fout';
 }
 
-// Een regel zoals de site hem leest, in wiskundezetting, met ∨ tussen de delen. Een kant die de site niet
-// kan lezen of met een andere letter, blijft gewone tekst. Veilig als HTML: html maakt het uit de boom.
-function regelHTML(regel, x) {
-  return regel
-    .split(OF)
-    .map((d) =>
-      d
-        .split(/(=|≈)/)
-        .map((s) => {
-          if (s === '=' || s === '≈') return ` ${s} `;
-          const r = !vreemd(s, x) && lees(s);
-          return r ? html(r.boom) : esc(s.trim()).replace(/-/g, '−');
-        })
-        .join(''),
-    )
-    .join(' ∨ ');
-}
-// Hoe een schermlezer een regel voorleest, zodat je hoort hoe de site hem leest.
-function regelZeg(regel, x) {
-  return regel
-    .split(OF)
-    .map((d) =>
-      d
-        .split(/=|≈/)
-        .map((s) => {
-          const r = !vreemd(s, x) && lees(s);
-          return r ? zeg(r.boom) : s.trim();
-        })
-        .join(' is '),
-    )
-    .join(' of ');
-}
-
-// Wat onder het vak staat ("Zo lees ik het"): elke regel zoals de site hem leest. Het zichtbare deel is voor een schermlezer
-// verborgen; die hoort de laatste regel in woorden, want daar typt de leerling.
-function zien(raw, x = 'x') {
-  const lijst = regels(raw);
-  if (!lijst.length) return '';
-  const rijen = lijst.map((r) => `<span class="uitdr-stap">${regelHTML(r, x)}</span>`).join('');
-  return `<span aria-hidden="true"><span class="muted">Zo lees ik het:</span> ${rijen}</span><span class="sr">Zo lees ik regel ${lijst.length}: ${esc(regelZeg(lijst[lijst.length - 1], x))}.</span>`;
-}
-
 // Waar het misging, voor de feedback bij een fout antwoord, of '' als er geen regel aantoonbaar fout is. De
 // tussenstappen staan in de waarden van de vraag na die van de velden (zie readVals in ui/question-form.js).
 // Alleen voor een fout antwoord: bij een goed antwoord klaagt de site niet over de tussenstappen.
@@ -202,89 +135,6 @@ function misgegaan(q, vals = []) {
     k = lijst.findIndex((r) => oordeel(r, doel) === 'fout');
   if (k < 0) return '';
   return `In je tussenstappen ging het mis in regel ${k + 1}: ${regelHTML(lijst[k], doel.x)}. Die vergelijking heeft andere oplossingen dan de vergelijking uit de vraag. `;
-}
-
-// Neem over in het tabblad Stappen van de Rekenhulp (#393): zet wat er op de laatste regel staat in de
-// antwoordvelden, letterlijk. De site rekent niets uit, schrijft niets om en rondt niets af: x = 1 of x = −4
-// zet 1 en −4 in de velden voor x. Een deel is naam = getal, en de naam moet die van een veld zijn: wat vlak
-// voor de laatste = in de tekst voor het veld staat (stapNaam in ui/question-form.js), zoals x of x^2. velden
-// zijn de antwoordvelden van de vraag, in volgorde: { naam, waarde, punt }, met naam '' bij een veld zonder
-// naam, zoals een keuzelijst of een coördinaat (punt). Geeft { vul: [[veld, tekst], ...] }, of { reden }
-// in gewone taal als de regel niet bij de velden past. Dan vult de site niets in.
-// Hoofdletters tellen: T kan de temperatuur zijn en t de tijd.
-const naamVan = (s) =>
-  String(s ?? '')
-    .replace(/\s+/g, '')
-    .replace(/²/g, '^2');
-const toonNaam = (s) => s.trim().replace(/-/g, '−');
-function overnemen(raw, velden, x = 'x') {
-  const regel = regels(raw).pop();
-  if (!regel) return { reden: 'Er staat nog niets in je tussenstappen.' };
-  const nogGeen = `De laatste regel is nog geen oplossing. Overnemen kan met een regel zoals ${x} = 3, of ${x} = 1 of ${x} = 5.`;
-  if (regel.includes('±'))
-    return {
-      reden: `Op de laatste regel staat ±. Schrijf de twee oplossingen apart, zoals ${x} = 1 of ${x} = 5.`,
-    };
-  if (/[<>≤≥]/.test(regel))
-    return {
-      reden: `Op de laatste regel staat een ongelijkheid. Overnemen kan alleen met oplossingen, zoals ${x} = 1 of ${x} = 5.`,
-    };
-  const per = new Map();
-  for (const deel of regel.split(OF)) {
-    const kanten = deel.split(/=|≈/);
-    if (kanten.length !== 2) return { reden: nogGeen };
-    const [L, R] = kanten.map((k) => k.trim());
-    const naam = naamVan(L);
-    // Een naam is een of twee letters, eventueel met een kwadraat, zoals x, t, AB of x^2.
-    if (!/^[a-z]{1,2}(\^2)?$/i.test(naam) ||!R || /[a-z]/i.test(R)) return { reden: nogGeen };
-    if (Number.isNaN(parseNum(R)))
-      return {
-        reden: `Op de laatste regel staat ${toonNaam(L)} = ${R}. Dat is nog geen getal. Reken het eerst uit, dan kun je het overnemen.`,
-      };
-    if (!per.has(naam)) per.set(naam, { L: toonNaam(L), waarden: [] });
-    per.get(naam).waarden.push(R);
-  }
-  const vul = [],
-    al = []; // Oplossingen die al in een veld staan.
-  for (const [naam, { L, waarden }] of per) {
-    const plekken = velden.flatMap((v, i) => (v.naam && naamVan(v.naam) === naam ? [i] : []));
-    if (!plekken.length) {
-      const metX = velden.some((v) => naamVan(v.naam) === x);
-      // Een andere kleine letter is waarschijnlijk de onbekende met een andere naam. D = 25 is wat anders.
-      if (/^[a-z]$/.test(naam) && naam !== x && metX)
-        return { reden: `In deze vraag heet de onbekende ${x}, niet ${L}.` };
-      if (naam === x && velden.some((v) => v.punt))
-        return {
-          reden: `Deze vraag vraagt om punten, met een ${x}- en een y-coördinaat. Welke ${x} bij welk punt hoort, vul je zelf in.`,
-        };
-      return { reden: `Er is geen antwoordveld voor ${L}. Vul je antwoord zelf in.` };
-    }
-    // Dezelfde oplossing telt één keer, ook anders geschreven, zoals 1 en 1,0.
-    let nieuw = waarden.filter(
-      (w, k) => waarden.findIndex((v) => parseNum(v) === parseNum(w)) === k,
-    );
-    if (nieuw.length > plekken.length)
-      return {
-        reden: `Op de laatste regel staan ${nieuw.length} oplossingen voor ${L}, maar er ${plekken.length === 1 ? 'is één veld' : `zijn ${plekken.length} velden`} voor ${L}.`,
-      };
-    // Minder getallen dan velden, zoals één oplossing bij twee velden: dan in de lege velden, behalve wat er al
-    // staat. Zo vult twee keer Neem over niet twee velden met hetzelfde getal.
-    let doel = plekken;
-    if (nieuw.length < plekken.length) {
-      const staat = plekken.map((i) => parseNum(velden[i].waarde ?? ''));
-      al.push(...nieuw.filter((w) => staat.includes(parseNum(w))).map((w) => `${L} = ${w}`));
-      nieuw = nieuw.filter((w) => !staat.includes(parseNum(w)));
-      doel = plekken.filter((i) => !String(velden[i].waarde ?? '').trim());
-      if (doel.length < nieuw.length)
-        return {
-          reden: `De velden voor ${L} zijn al ingevuld. Maak eerst een veld leeg, of zet alle oplossingen op de laatste regel.`,
-        };
-    }
-    nieuw.forEach((w, k) => vul.push([doel[k], w]));
-  }
-  if (!vul.length)
-    return { reden: `${al.join(' en ')} ${al.length === 1 ? 'staat' : 'staan'} er al.` };
-  return { vul: vul.sort((a, b) => a[0] - b[0]) };
 }
 
 // Voor een generator: de gegevens voor het vak, in de vraag als tussenstappen. vgl zijn de vergelijkingen uit
@@ -301,14 +151,5 @@ function TS(vgl, x = 'x') {
 }
 
 STAPPEN.melding = misgegaan;
-STAPPEN.zien = zien;
-STAPPEN.overnemen = overnemen;
 
-export {
-  TS,
-  oordeel as stapOordeel,
-  misgegaan as stappenMelding,
-  zien as stappenZien,
-  overnemen as stappenOvernemen,
-  regels,
-};
+export { TS, oordeel as stapOordeel, misgegaan as stappenMelding };

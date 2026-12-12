@@ -3,20 +3,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STAPPEN } from '../src/js/math.js';
-import {
-  TS,
-  stapOordeel as oordeel,
-  stappenMelding as melding,
-  stappenZien as zien,
-  stappenOvernemen as overnemen,
-} from '../src/js/tussenstappen.js';
+import { TS, stapOordeel as oordeel, stappenMelding as melding } from '../src/js/tussenstappen.js';
+import { zien, overnemen, zonderEenheid } from '../src/js/stappen.js';
 import { TOPICS, makeQuestion } from '../src/js/topics/index.js';
 import { checkAnswer, fillState } from '../src/js/answers.js';
-import { fieldsHTML, rekNiveau, stapNaam } from '../src/js/ui/question-form.js';
+import {
+  fieldsHTML,
+  rekNiveau,
+  rekenhulpHTML,
+  stapNaam,
+  stapToetsen as stapTab,
+} from '../src/js/ui/question-form.js';
 import { toets, uitdrukkingToetsen, uitdrukkingTyp } from '../src/js/ui/rekenhulp.js';
 import { stapToetsenHTML as stapToetsen } from '../src/js/ui/rekenhulp-stappen.js';
 
-const stapToetsenHTML = (x) => stapToetsen(x, toets);
+const stapToetsenHTML = (letters, of = true) => stapToetsen(letters, of, toets);
 
 const allemaal = (doel, lijst, verwacht) => {
   for (const r of lijst)
@@ -254,7 +255,15 @@ test('het formulier heeft een verborgen bron en een knop naar het tabblad Stappe
   // Het vak zelf staat in de Rekenhulp. In het formulier staat wat erin staat, veilig als HTML.
   assert.match(
     h,
-    /<input type="hidden" id="pst" data-stappen="x" data-namen="x\|x" value="x = 1\nx = &quot;2&quot; &lt;b&gt;">/,
+    /<input type="hidden" id="pst" data-stappen="x" value="x = 1\nx = &quot;2&quot; &lt;b&gt;">/,
+  );
+  // Het formulier zegt welke letters het tabblad Stappen krijgt, dat ± en of erbij horen, en hoe de velden heten.
+  assert.match(
+    rekenhulpHTML(
+      TOPICS.flatMap((t) => t.skills).find((s) => s.id === 337),
+      q,
+    ).attrs,
+    / data-stap="x" data-stap-of data-namen="x\|x"$/,
   );
   assert.doesNotMatch(h, /<textarea/);
   assert.match(h, /<button class="btn quiet stappen-knop" type="button" data-act="stappen">/);
@@ -310,6 +319,18 @@ test('het tabblad Stappen heeft de toetsen die het vak nodig heeft, in vier rije
   // Bij een andere onbekende staat die letter er.
   assert.match(stapToetsenHTML('t'), /data-k="S:t"/);
   assert.doesNotMatch(stapToetsenHTML('t'), /data-k="S:x"/);
+  // Zonder ± en of, en zonder letters of met vier: ook dan vier rijen van zeven, met Leeg op de rest van de onderste.
+  for (const [letters, span] of [
+    ['', 5],
+    ['AB', 3],
+    ['abcd', 1],
+  ]) {
+    const z = stapToetsenHTML(letters, false);
+    assert.doesNotMatch(z, /S:OF|S:±/);
+    assert.equal([...z.matchAll(/data-k="S:/g)].length, 23 + letters.length + 1, letters);
+    if (span > 1) assert.match(z, new RegExp(`span ${span}"[^>]*data-k="S:LEEG"`), letters);
+    for (const l of letters) assert.match(z, new RegExp(`data-k="S:${l}"`));
+  }
   // Het toetsenbord bij een uitdrukking heeft geen = en of meer.
   assert.doesNotMatch(uitdrukkingToetsen('x'), /V:=|V:OF/);
   assert.equal(uitdrukkingTyp('x^2 - 6x + 5', '='), 'x^2 - 6x + 5 = ');
@@ -475,4 +496,177 @@ test('de naam van een veld voor Neem over komt uit de tekst ervoor', () => {
   assert.equal(stapNaam({ pre: 'Dus de plaat is' }), '');
   assert.equal(stapNaam({ pre: 'x =', sel: ['a', 'b'] }), '');
   assert.equal(stapNaam({}), '');
+});
+
+// Het tabblad Stappen bij elke vraag (#32): de velden van een gewone vraag zoals de Rekenhulp ze aan Neem over geeft.
+const veld = (o = {}) => ({ naam: '', waarde: '', soort: 'getal', eenheid: '', ...o });
+const los = (regel, velden, doel = 0) => overnemen(regel, velden, { x: null, doel });
+
+test('Neem over bij een getalveld zonder naam: wat na de laatste = staat, letterlijk', () => {
+  const v = [veld()];
+  assert.deepEqual(los('50 : 100 · 20 = 10', v).vul, [[0, '10']]);
+  assert.deepEqual(los('12,5', v).vul, [[0, '12,5']]);
+  assert.deepEqual(los('3 · 4 = 12\n\n12 + 5 = 17 ', v).vul, [[0, '17']]);
+  // Niets uitrekenen of afronden: wat er staat, komt in het veld.
+  assert.deepEqual(los('2 : 3 ≈ 0,667', v).vul, [[0, '0,667']]);
+  assert.deepEqual(los('−4', v).vul, [[0, '−4']]);
+  // Wat nog geen getal is, vult het niet in.
+  assert.match(
+    los('3 · 4 + 5', v).reden,
+    /Op de laatste regel staat 3 · 4 \+ 5\. Dat is nog geen getal/,
+  );
+  assert.match(los('12 = 3 · 4', v).reden, /Na de laatste = staat 3 · 4\. Dat is nog geen getal/);
+  assert.match(los('eerst de haakjes', v).reden, /nog geen getal/);
+  assert.match(los('12 =', v).reden, /Na de laatste = staat nog niets/);
+  assert.match(los('', v).reden, /nog niets/);
+  // Een ongelijkheid of ± is geen getal.
+  assert.match(
+    los('3 < 4', v).reden,
+    /ongelijkheid. Overnemen kan alleen met een getal of een berekening/,
+  );
+  assert.match(los('5 ± 2', v).reden, /±. Reken het eerst uit/);
+});
+
+test('Neem over bij een breuk: de breuk zoals hij er staat', () => {
+  const v = [veld()];
+  assert.deepEqual(los('1/2 + 1/4 = 3/4', v).vul, [[0, '3/4']]);
+  assert.deepEqual(los('7/4 = 1 3/4', v).vul, [[0, '1 3/4']]);
+  // Ook een breuk die nog niet vereenvoudigd is: dat zegt Controleer.
+  assert.deepEqual(los('2/4', v).vul, [[0, '2/4']]);
+});
+
+test('Neem over bij een veld met een eenheid erachter', () => {
+  const v = [veld({ eenheid: 'cm' })];
+  assert.deepEqual(los('3 · 4 = 12', v).vul, [[0, '12']]);
+  // De eenheid staat al achter het veld.
+  assert.deepEqual(los('3 · 4 = 12 cm', v).vul, [[0, '12']]);
+  assert.match(los('3 · 4 = 12 m', v).reden, /12 m\. Dat is nog geen getal/);
+  assert.deepEqual(los('AB = 5 cm', [veld({ naam: 'AB', eenheid: 'cm breed.' })]).vul, [[0, '5']]);
+  assert.equal(zonderEenheid('12 cm²', 'cm2'), '12');
+  assert.equal(zonderEenheid('12 cm^2', 'cm2'), '12');
+  assert.equal(zonderEenheid('€ 12,50', 'euro'), '12,50');
+  assert.equal(zonderEenheid('35°', 'graden'), '35');
+  assert.equal(zonderEenheid('12 cm', ''), '12 cm');
+  assert.equal(zonderEenheid('12 cm', ', 0)'), '12 cm');
+});
+
+test('Neem over bij meer velden: in het gekozen veld, of met een naam in het veld met die naam', () => {
+  const v = [veld(), veld({ waarde: '8' }), veld()];
+  // Het gekozen veld, ook als daar al iets staat: de leerling koos het zelf, zoals bij het tabblad Rekenen.
+  assert.deepEqual(los('2 + 3 = 5', v, 2).vul, [[2, '5']]);
+  assert.deepEqual(los('2 + 3 = 5', v, 1).vul, [[1, '5']]);
+  // Zonder gekozen veld het eerste lege veld.
+  assert.deepEqual(los('2 + 3 = 5', v, -1).vul, [[0, '5']]);
+  // Met namen: in het veld met die naam, niet in het gekozen veld.
+  const xy = [veld({ naam: 'x' }), veld({ naam: 'y' })];
+  assert.deepEqual(los('y = 7', xy, 0).vul, [[1, '7']]);
+  assert.deepEqual(los('y = 14/2 = 7', xy, 0).vul, [[1, '7']]);
+  assert.deepEqual(los('x = 2 of y = 7', xy, 0).vul, [
+    [0, '2'],
+    [1, '7'],
+  ]);
+  // Een berekening zonder letter mag in het gekozen veld.
+  assert.deepEqual(los('14 : 2 = 7', xy, 1).vul, [[1, '7']]);
+  // Maar een regel over een letter van de vraag nog niet: 3x = 15 is geen antwoord voor x.
+  assert.match(
+    los('3x = 15', xy, 0).reden,
+    /nog geen antwoord. Overnemen kan met een regel zoals x = 3/,
+  );
+  assert.match(los('z = 4', xy, 0).reden, /geen antwoordveld voor z/);
+  assert.match(los('x = 1 of x = 2', xy, 0).reden, /2 oplossingen voor x, maar er is één veld/);
+  // AB² = 25 hoort niet in het veld voor AB.
+  const ab = [veld({ naam: 'AB' })];
+  assert.match(los('AB^2 = 9 + 16 = 25', ab).reden, /geen antwoordveld voor AB\^2/);
+  assert.deepEqual(los('AB = √25 = 5', ab).vul, [[0, '5']]);
+  // Een veld kan ook een woord als naam hebben, zoals lengte. Een woord telt niet als letter van de vraag.
+  const lengte = [veld({ naam: 'lengte', waarde: '6' }), veld({ naam: 'lengte' })];
+  assert.deepEqual(los('lengte = 2 · 4 = 8', lengte, 0).vul, [[1, '8']]);
+  assert.deepEqual(los('2 · 4 = 8', lengte, 0).vul, [[0, '8']]);
+  assert.deepEqual(
+    los('eerst de lengte, dan 8', lengte, 1).reden?.includes('nog geen getal'),
+    true,
+  );
+  // Zonder namen bij de velden mag een regel met een letter wel, als die letter niet bij de vraag hoort.
+  assert.deepEqual(los('korting = 20% van 50 = 10', [veld()]).vul, [[0, '10']]);
+  assert.match(los('a = 3 of a = 4', [veld()]).reden, /geen antwoordveld voor a/);
+});
+
+test('Neem over vult een keuzelijst of een tekening nooit, en een veld voor een berekening alleen met een berekening', () => {
+  const keuze = [veld({ soort: 'keuze' })];
+  assert.match(los('12', keuze).reden, /geen veld om iets in te zetten/);
+  assert.match(los('x = 3', [veld({ soort: 'keuze', naam: '' })], 0).reden, /geen veld/);
+  // Een keuzelijst en een getalveld: het getalveld, ook als de keuzelijst gekozen is.
+  const gemengd = [veld({ soort: 'keuze' }), veld()];
+  assert.deepEqual(los('3 · 4 = 12', gemengd, 0).vul, [[1, '12']]);
+  // Een veld voor een berekening: de hele regel zonder =, of wat na de laatste = staat. Letterlijk, met * en :.
+  const ber = [veld({ soort: 'berekening' })];
+  assert.deepEqual(los('4 * (5 - -2)', ber).vul, [[0, '4 * (5 - -2)']]);
+  assert.deepEqual(los('28 = 4 · 7', ber).vul, [[0, '4 · 7']]);
+  assert.match(los('vier keer zeven', ber).reden, /geen berekening die in dit veld past/);
+});
+
+test('Zo lees ik het maakt van gewone tekst niets vreemds', () => {
+  // Een regel die de site niet helemaal kan lezen, staat er als tekst, zonder ∨ en zonder wiskundezetting.
+  const h = zien('ik denk 3 of 4\n20% van 50 = 10\nAB^2 = 3^2 + 4^2\n3 · 4 = 12', '');
+  assert.equal((h.match(/uitdr-stap/g) ?? []).length, 4);
+  assert.match(h, /<span class="uitdr-stap">ik denk 3 of 4<\/span>/);
+  assert.match(h, /<span class="uitdr-stap">20% van 50 = 10<\/span>/);
+  assert.match(h, /<span class="uitdr-stap">AB\^2 = 3\^2 \+ 4\^2<\/span>/);
+  assert.doesNotMatch(h, /∨/);
+  assert.match(h, /Zo lees ik regel 4: 3 keer 4 is 12\./);
+  // Met de letters van de vraag leest het die wel.
+  assert.match(zien('a^2 + b^2 = 25', 'ab'), /<sup>2<\/sup>/);
+  assert.match(zien('a^2 + b^2 = 25', ''), /a\^2 \+ b\^2 = 25/);
+  // Wat de leerling typte komt nooit als HTML in het vak.
+  assert.doesNotMatch(zien('<b>vet</b> of <i>x</i>', 'x'), /<b>|<i>/);
+});
+
+test('het tabblad Stappen staat bij elke vraag met een Rekenhulp, behalve bij een veld voor een uitdrukking', () => {
+  const skills = TOPICS.flatMap((t) => t.skills);
+  const zonder = new Set();
+  for (const skill of skills)
+    for (const seed of [1, 2, 3]) {
+      const q = makeQuestion(skill, seed);
+      const rek = rekenhulpHTML(skill, q);
+      const s = stapTab(q);
+      const uitdr = q.fields?.some((f) => f.uitdrukking);
+      assert.equal(!s, !!uitdr, `${skill.id} seed ${seed}`);
+      // Zonder Rekenhulp (rek: false) is er ook geen tabblad.
+      if (rek.attrs)
+        assert.equal(/ data-stap="/.test(rek.attrs), !uitdr, `${skill.id} seed ${seed}`);
+      if (!s) {
+        zonder.add(skill.id);
+        continue;
+      }
+      // Hoogstens vier letters; de toetsen tonen er met ± en of twee, zodat ze in vier rijen passen.
+      assert.match(s.letters, /^[a-z]{0,4}$/i, `${skill.id}`);
+      if (q.tussenstappen) {
+        assert.ok(s.of && s.letters.startsWith(q.tussenstappen.x), `${skill.id}`);
+      }
+    }
+  // Alleen de vraagsoorten met een veld voor een uitdrukking (hoofdstuk 5 van havo 3 en Haakjes wegwerken).
+  assert.ok(zonder.size > 0);
+  for (const id of zonder)
+    assert.ok(
+      makeQuestion(
+        skills.find((s) => s.id === id),
+        1,
+      ).fields.some((f) => f.uitdrukking),
+    );
+  // Een vraag met een veld voor x en y krijgt die letters, maar geen of.
+  assert.deepEqual(stapTab({ fields: [{ pre: 'x =' }, { pre: 'y =' }] }), {
+    letters: 'xy',
+    of: false,
+  });
+  assert.deepEqual(stapTab({ fields: [{ pre: 'x =' }, { pre: '∨ x =' }] }), {
+    letters: 'x',
+    of: true,
+  });
+  assert.deepEqual(stapTab({ fields: [{ pre: 'AB =' }] }), { letters: 'AB', of: false });
+  assert.deepEqual(stapTab({ fields: [{ pre: 'u = 0 geeft lengte =' }, { pre: 'x^2 =' }] }), {
+    letters: 'x',
+    of: false,
+  });
+  assert.deepEqual(stapTab({ mc: { opts: ['a', 'b'], a: 0 } }), { letters: '', of: false });
+  assert.equal(stapTab({ fields: [{ uitdrukking: {} }] }), null);
 });

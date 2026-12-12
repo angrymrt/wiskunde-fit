@@ -3549,22 +3549,28 @@ test('tussenstappen staan in het tabblad Stappen van de Rekenhulp, met Neem over
       await p.click('#nextq');
       assert.equal(await p.inputValue('#rh-stappen'), '');
       assert.equal(await p.$eval('#rh-stappen', (e) => e.readOnly), false);
-      // Een vraag zonder tussenstappen heeft geen tabblad Stappen: dan staat Rekenen er.
+      // Een vraag zonder tussenstappen die de site nakijkt (#32): geen knop onder de vraag, maar wel het tabblad, met
+      // een leeg vak en een uitleg die geen controle belooft.
       await p.evaluate(() =>
         wiskundefit.go({ name: 'topic', slug: 'de-abc-formule', oefen: true, soort: 328 }),
       );
       await p.waitForSelector('#pform');
       assert.equal(await p.$('[data-act="stappen"]'), null);
-      // Het paneel blijft open bij een andere vraag.
+      // Het paneel blijft open bij een andere vraag, bij het tabblad Stappen.
       await p.waitForSelector('#rekenhulp:not([hidden])');
-      assert.equal(await p.isVisible('#rh-tab-stappen'), false);
+      assert.equal(await p.isVisible('#rh-tab-stappen'), true);
+      assert.equal(await p.getAttribute('#rh-tab-stappen', 'aria-selected'), 'true');
+      assert.equal(await p.inputValue('#rh-stappen'), '');
+      assert.doesNotMatch(await p.textContent('#rh-stapuitleg'), /misging/);
+      assert.match(await p.textContent('#rh-stapzien'), /ik kijk ze niet na/);
+      await p.focus('#rh-tab-stappen');
+      await p.keyboard.press('Home');
       assert.equal(await p.getAttribute('#rh-tab-rekenen', 'aria-selected'), 'true');
-      await p.focus('#rh-tab-rekenen');
       await p.keyboard.press('End');
-      assert.equal(await p.getAttribute('#rh-tab-toetsenbord', 'aria-selected'), 'true');
+      assert.equal(await p.getAttribute('#rh-tab-stappen', 'aria-selected'), 'true');
       await p.close();
     }
-    // Het tabblad staat in een eigen bestand, dat bij een vraag zonder tussenstappen niet laadt.
+    // Het tabblad staat in een eigen bestand, dat bij een vraag die de site niet nakijkt pas laadt als je het opent.
     {
       const p = await browser.newPage({ viewport: { width: 1100, height: 900 } });
       p.on('pageerror', (e) => errors.push(e.message));
@@ -3575,6 +3581,11 @@ test('tussenstappen staan in het tabblad Stappen van de Rekenhulp, met Neem over
       await p.waitForSelector('#rekenhulp:not([hidden])');
       assert.deepEqual(geladen, []);
       assert.equal(await p.$('#rh-pan-stappen'), null);
+      assert.equal(await p.isVisible('#rh-tab-stappen'), true);
+      await p.click('#rh-tab-stappen');
+      await p.waitForSelector('#rh-pan-stappen:not(.weg)');
+      assert.equal(geladen.length, 1);
+      assert.equal(await p.evaluate(() => document.activeElement.id), 'rh-tab-stappen');
       await p.close();
     }
     // Een kleine telefoon: de Rekenhulp staat er altijd, en de toetsen typen in het vak.
@@ -3657,6 +3668,133 @@ test('tussenstappen staan in het tabblad Stappen van de Rekenhulp, met Neem over
       assert.equal(await p.getAttribute('#rh-tab-toetsenbord', 'aria-selected'), 'true');
       assert.equal(await p.$('.rh [data-k="V:="]'), null);
       await context.close();
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('het tabblad Stappen staat bij bijna elke vraag, als vak voor je tussenstappen met Neem over (#32)', async () => {
+  const browser = await launch();
+  try {
+    const errors = [];
+    // Een kleine telefoon: de Rekenhulp staat er altijd.
+    const context = await browser.newContext({
+      viewport: { width: 375, height: 667 },
+      hasTouch: true,
+      isMobile: true,
+      reducedMotion: 'reduce',
+    });
+    const p = await context.newPage();
+    p.on('pageerror', (e) => errors.push(e.message));
+    // Wat de leerling typt, gaat nergens heen: geen tel en niets anders naar de server.
+    const verstuurd = [];
+    p.on('request', (r) => r.method() !== 'GET' && verstuurd.push(r.url()));
+    // Een getal afronden, met een eenheid achter het veld en zonder naam ervoor.
+    await p.goto(at('/rekenen-met-procenten/oefenen?soort=111&seed=k3x9q'));
+    await p.waitForSelector('#rekenhulp:not([hidden])');
+    assert.equal(await p.$('[data-act="stappen"]'), null, 'geen knop onder de vraag');
+    const hoogte = await p.$eval('#rekenhulp', (e) => e.offsetHeight);
+    await p.tap('#rh-tab-stappen');
+    await p.waitForSelector('#rh-pan-stappen:not(.weg)');
+    assert.equal(await p.$eval('#rekenhulp', (e) => e.offsetHeight), hoogte, 'even hoog');
+    assert.equal(await p.getAttribute('#rh-stappen', 'inputmode'), 'none');
+    // Geen of en ±, want daar is bij deze vraag geen reden voor.
+    assert.equal(await p.$('.rh [data-k="S:OF"]'), null);
+    assert.equal(await p.$('.rh [data-k="S:±"]'), null);
+    for (const k of [
+      '6',
+      '8',
+      '9',
+      '*',
+      '1',
+      '=',
+      '6',
+      '8',
+      '9',
+      'REGEL',
+      '6',
+      '8',
+      '9',
+      '0',
+      '0',
+      '0',
+    ])
+      await p.tap(`.rh [data-k="S:${k}"]`);
+    assert.equal(await p.inputValue('#rh-stappen'), '689 · 1 = 689\n689000');
+    assert.equal(await p.$$eval('#rh-stapzien .uitdr-stap', (e) => e.length), 2);
+    // Neem over zet de laatste regel letterlijk in het gekozen veld, en kijkt niet na.
+    await p.tap('#rh-stapneem');
+    assert.equal(await p.inputValue('#pf0'), '689000');
+    assert.match(await p.textContent('#rh-stapzien'), /^Ingevuld: [^:]+: 689000\. Kijk het na/);
+    assert.equal(await p.$('#pfb'), null, 'Neem over kijkt niet na');
+    // Wat nog geen getal is, vult het niet in, en het zegt waarom.
+    await p.tap('.rh [data-k="S:REGEL"]');
+    for (const k of ['6', '8', '9', '+', '1']) await p.tap(`.rh [data-k="S:${k}"]`);
+    await p.tap('#rh-stapneem');
+    assert.match(await p.textContent('#rh-stapzien.fout'), /nog geen getal/);
+    assert.equal(await p.inputValue('#pf0'), '689000');
+    await p.screenshot({ path: `${shotDir}stappen-telefoon.png` });
+    // Een andere vraag begint leeg; terug bij dezelfde vraag staat het er weer, ook na een ander scherm.
+    const tekst = await p.inputValue('#rh-stappen');
+    await p.evaluate(() =>
+      wiskundefit.go({ name: 'topic', slug: 'rekenen-met-procenten', oefen: true, soort: 112 }),
+    );
+    await p.waitForSelector('#rekenhulp:not([hidden])');
+    assert.equal(await p.inputValue('#rh-stappen'), '');
+    await p.goto(at('/rekenen-met-procenten/oefenen?soort=111&seed=k3x9q'));
+    await p.waitForSelector('#rekenhulp:not([hidden])');
+    // Het geheugen van de pagina is weg na het laden van een nieuwe pagina.
+    await p.tap('#rh-tab-stappen');
+    await p.waitForSelector('#rh-pan-stappen:not(.weg)');
+    assert.equal(await p.inputValue('#rh-stappen'), '');
+    await p.tap('.rh [data-k="S:7"]');
+    await p.evaluate(() => wiskundefit.go({ name: 'topic', slug: 'rekenen-met-procenten' }));
+    await p.evaluate(() =>
+      wiskundefit.go({ name: 'topic', slug: 'rekenen-met-procenten', oefen: true, soort: 111 }),
+    );
+    await p.waitForSelector('#rekenhulp:not([hidden])');
+    assert.equal(await p.inputValue('#rh-stappen'), '7');
+    assert.notEqual(tekst, '7');
+    // Meerkeuze: het vak is er, maar Neem over niet, want er valt niets te vullen.
+    await p.goto(at('/evenredig-en-omgekeerd-evenredig/oefenen?soort=286&seed=k3x9q'));
+    await p.waitForSelector('#rekenhulp:not([hidden])');
+    await p.tap('#rh-tab-stappen');
+    await p.waitForSelector('#rh-pan-stappen:not(.weg)');
+    assert.equal(await p.isVisible('#rh-stapneem'), false);
+    assert.doesNotMatch(await p.textContent('#rh-stapuitleg'), /Neem over/);
+    // Een veld voor een uitdrukking heeft al een eigen vak voor stappen (#319): daar is het tabblad er niet.
+    await p.goto(at('/herleiden/oefenen?soort=240&seed=k3x9q'));
+    await p.waitForSelector('#rekenhulp:not([hidden])');
+    assert.equal(await p.isVisible('#rh-tab-stappen'), false);
+    assert.equal(await p.getAttribute('#rh-tab-rekenen', 'aria-selected'), 'true');
+    assert.deepEqual(verstuurd, []);
+    await context.close();
+    // Een breed scherm met een fysiek toetsenbord: gewone tekst typen mag, en Zo lees ik het maakt er niets vreemds
+    // van. Een regel als KL = … zet het getal in het veld voor KL, ook als een ander veld gekozen is.
+    {
+      const b = await browser.newPage({
+        viewport: { width: 1100, height: 900 },
+        colorScheme: 'dark',
+      });
+      b.on('pageerror', (e) => errors.push(e.message));
+      await b.goto(at('/stelling-van-pythagoras/oefenen?soort=40&seed=k3x9q'));
+      await b.click('[data-act="rekenhulp"]');
+      await b.click('#rh-tab-stappen');
+      await b.waitForSelector('#rh-pan-stappen:not(.weg)');
+      const naam = (await b.getAttribute('#pform', 'data-namen')) ?? '';
+      assert.match(naam, /^[A-Z]{2}$/, 'het veld heet naar een zijde');
+      await b.focus('#rh-stappen');
+      await b.keyboard.type('eerst de helft, dan 3 of 4');
+      await b.keyboard.press('Enter');
+      await b.keyboard.type(`${naam} = √100 = 10`);
+      assert.match(await b.textContent('#rh-stapzien'), /eerst de helft, dan 3 of 4/);
+      assert.doesNotMatch(await b.textContent('#rh-stapzien'), /∨/);
+      await b.click('#rh-stapneem');
+      assert.equal(await b.inputValue('#pf0'), '10');
+      await b.screenshot({ path: `${shotDir}stappen-breed.png` });
+      await b.close();
     }
     assert.deepEqual(errors, []);
   } finally {

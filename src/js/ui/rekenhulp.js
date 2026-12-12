@@ -9,10 +9,11 @@
 // staat, krijgen de velden `inputmode="none"`: het toetsenbord van het systeem zou anders over het paneel komen. Een
 // tik in een veld brengt een telefoon naar het tabblad Toetsenbord. Een fysiek toetsenbord werkt gewoon door.
 //
-// Bij een vraag met tussenstappen (#393) komt er een derde tabblad bij, Stappen: een vak met een vergelijking per regel
-// en Neem over, dat de laatste regel letterlijk in de antwoordvelden zet. Dat staat in rekenhulp-stappen.js, dat pas
-// laadt bij zo'n vraag. Een tabblad dat er alleen bij sommige vragen is, werkt via TABS en tabs(); zo kan er later ook
-// een tabblad Notities bij elke vraag komen (#32).
+// Bijna elke vraag heeft een derde tabblad, Stappen (#32, #393): een vak voor je tussenstappen, een stap per regel, en
+// Neem over, dat de laatste regel letterlijk in een antwoordveld zet. Niet bij een veld voor een uitdrukking, dat al een
+// eigen vak voor stappen heeft (#319). Het tabblad staat in rekenhulp-stappen.js, dat pas laadt als de leerling het
+// opent, of bij een vraag waarvan de site de tussenstappen nakijkt. Een tabblad dat er alleen bij sommige vragen is,
+// werkt via TABS en tabs().
 //
 // Bewust niet: afronden of een breuk maken. De leerling rondt zelf af en maakt zelf een breuk.
 import { UITDRUKKING } from '../math.js';
@@ -155,7 +156,7 @@ function maak() {
       <div class="rh-tabs" role="tablist" aria-label="Onderdeel van de rekenhulp">
         <button class="rh-tab" role="tab" id="rh-tab-rekenen" aria-controls="rh-pan-rekenen" data-k="TAB:rekenen">Rekenen</button>
         <button class="rh-tab" role="tab" id="rh-tab-toetsenbord" aria-controls="rh-pan-toetsenbord" data-k="TAB:toetsenbord">Toetsenbord</button>
-        <button class="rh-tab" role="tab" id="rh-tab-stappen" aria-controls="rh-pan-stappen" data-k="TAB:stappen" hidden>Stappen</button>
+        <button class="rh-tab" role="tab" id="rh-tab-stappen" data-k="TAB:stappen" hidden>Stappen</button>
       </div>
       <button class="rh-klap" type="button" data-k="KLAP" id="rh-klap" aria-expanded="true" aria-label="Klap de toetsen in"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M4 6.500 8 10.500l4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button class="rh-sluit" type="button" data-k="SLUIT" aria-label="Sluit de rekenhulp">✕</button>
@@ -393,38 +394,56 @@ function uitdrukkingTyp(t, k) {
 }
 const veldNodig = (el) => (el.value ? ` ${el.value}` : ' leeg');
 
-// Het tabblad Stappen (#393) staat in een eigen bestand, dat pas laadt als er een vraag met tussenstappen is (een
-// verborgen bron in het formulier, zie stappenBron in question-form.js). Lukt het laden niet, dan is het tabblad er
-// niet, en probeert de volgende render() het opnieuw.
+// Het tabblad Stappen (#32) staat in een eigen bestand, dat pas laadt als de leerling het opent, of bij een vraag
+// waarvan de site de tussenstappen nakijkt (een verborgen bron in het formulier, zie stappenBron in question-form.js).
+// Zo wordt de Rekenhulp bij andere vragen niet groter. Lukt het laden niet, dan zegt de Rekenhulp dat, en probeert een
+// volgende klik op het tabblad het opnieuw.
 let stappen = null;
 let stappenLaden = null;
 const heeftBron = () => !!document.querySelector('#pform input[data-stappen]');
-const heeftStappen = () => !!paneel?.querySelector('#rh-pan-stappen:not([hidden])');
+// Of de vraag het tabblad heeft (data-stap, zie stapAttrs in question-form.js).
+const stapMag = () => !!document.querySelector('#pform[data-stap]');
+// Het gekozen veld, voor Neem over in het tabblad Stappen.
+const doelVeld = () => velden()[h().doel] ?? null;
+// Na Neem over in het tabblad Stappen: het gekozen veld gaat naar het eerste lege veld, als dat er is.
+function gevuld() {
+  const volgende = velden().findIndex((el) => !el.value.trim());
+  if (volgende >= 0) h().doel = volgende;
+  markeerDoel();
+}
 const laadStappen = () =>
   (stappenLaden ||= import('./rekenhulp-stappen.js')
     .then((m) => {
-      m.begin({ paneel, zeg, teken, toets, veldNaam, uitspraak, uitdrukkingTyp });
+      m.begin({
+        paneel,
+        zeg,
+        teken,
+        toets,
+        veldNaam,
+        uitspraak,
+        uitdrukkingTyp,
+        doel: doelVeld,
+        gevuld,
+      });
       stappen = m;
     })
     .catch((e) => {
       stappenLaden = null;
       throw e;
     }));
+const laadFout = () =>
+  zeg(
+    'Het tabblad Stappen kon niet worden geladen. Controleer je verbinding en probeer het opnieuw.',
+  );
 // De knop Typ je tussenstappen bij de vraag: open de Rekenhulp bij het tabblad Stappen, met de focus in het vak.
 function toonStappen() {
   if (!h().open) zet(true, false, true);
-  return laadStappen().then(
-    () => {
-      synchroniseer();
-      if (!heeftStappen()) return;
-      zetTab('stappen');
-      paneel.querySelector('#rh-stappen').focus();
-    },
-    () =>
-      zeg(
-        'Het tabblad Stappen kon niet worden geladen. Controleer je verbinding en probeer het opnieuw.',
-      ),
-  );
+  return laadStappen().then(() => {
+    synchroniseer();
+    if (!stapMag()) return;
+    zetTab('stappen');
+    paneel.querySelector('#rh-stappen').focus();
+  }, laadFout);
 }
 
 // Klapt de toetsen in of uit. Ingeklapt blijven alleen de tabbladen en de knoppen Volgende veld en Controleer over,
@@ -440,10 +459,23 @@ function klap(in_, stil = false) {
 
 // Wisselt tussen de tabbladen. Ze staan op dezelfde plek, dus het paneel blijft even hoog.
 const TABS = ['rekenen', 'toetsenbord', 'stappen'];
-// De tabbladen die er bij deze vraag zijn, en het tabblad dat je ziet: Stappen alleen bij een vraag met tussenstappen.
-const tabs = () => TABS.filter((t) => t !== 'stappen' || heeftStappen());
-const tabNu = () => (tabs().includes(h().tab) ? h().tab : 'rekenen');
+// De tabbladen die er bij deze vraag zijn, en het tabblad dat je ziet: Stappen alleen als de vraag het heeft en het
+// bestand er is.
+const tabs = () => TABS.filter((t) => t !== 'stappen' || stapMag());
+const tabNu = () =>
+  tabs().includes(h().tab) && (h().tab !== 'stappen' || stappen) ? h().tab : 'rekenen';
 function zetTab(tab) {
+  // Het tabblad Stappen laadt bij de eerste keer. Stond de focus op een tabblad, dan gaat die daarna naar Stappen.
+  if (tab === 'stappen' && !stappen) {
+    laadStappen().then(() => {
+      const opTab = document.activeElement?.getAttribute('role') === 'tab';
+      synchroniseer();
+      if (!stapMag()) return;
+      zetTab('stappen');
+      if (opTab) paneel.querySelector('#rh-tab-stappen').focus();
+    }, laadFout);
+    return;
+  }
   h().tab = tab;
   // Een tabblad kiezen klapt de toetsen uit.
   if (h().klap) klap(false, true);
@@ -669,11 +701,13 @@ function synchroniseer() {
     // de tussenstappen in de bron (main.js bewaart ze bij het weggaan).
     if (h().open) zet(false);
     h().vraag = null;
+    paneel.querySelector('#rh-tab-stappen').hidden = true;
     stappen?.zet(null);
     return;
   }
-  // Ook als het paneel dicht is, zodat het tabblad Stappen klopt zodra het opengaat. Is het bestand er nog niet, dan
-  // komt het tabblad zodra het geladen is.
+  // Ook als het paneel dicht is, zodat het tabblad Stappen klopt zodra het opengaat. Bij een vraag die de site nakijkt,
+  // laadt het bestand meteen, zodat de knop Typ je tussenstappen en het vak bij de vraag blijven.
+  paneel.querySelector('#rh-tab-stappen').hidden = !stapMag();
   if (stappen) stappen.zet(form);
   else if (heeftBron())
     laadStappen()

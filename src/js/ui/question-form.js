@@ -34,14 +34,13 @@ function fieldsHTML(q, pfx, vals = [], marks = null, locked = false) {
     )}${q.teken ? '<div class="teken-knoppen"></div>' : ''}${pfx === 'p' && q.tussenstappen ? stappenBron(q, pfx, vals[q.fields.length], locked) : ''}</div>${pfx === 'p' && q.tussenstappen ? STAPPEN_KNOP : ''}`;
 }
 
-// De tussenstappen bij een vergelijking (#393) typt de leerling in het tabblad Stappen van de Rekenhulp. Dat paneel
-// staat buiten het scherm, dus wat erin staat, staat ook in een verborgen veld in het formulier: zo komt het met
-// readVals in de waarden van de vraag, en blijft het bij de vraag als het scherm opnieuw wordt getekend. De
-// Rekenhulp is er alleen bij oefenen, nog niet in de proeftoets (#214). data-stappen is de onbekende, en
-// data-namen zijn de namen van de velden voor Neem over (stapNaam).
+// De tussenstappen bij een vergelijking (#393) typt de leerling in het tabblad Stappen van de Rekenhulp, en de site
+// kijkt ze na. Dat paneel staat buiten het scherm, dus wat erin staat, staat ook in een verborgen veld in het
+// formulier: zo komt het met readVals in de waarden van de vraag, en blijft het bij de vraag als het scherm opnieuw
+// wordt getekend. De Rekenhulp is er alleen bij oefenen, nog niet in de proeftoets (#214). data-stappen is de
+// onbekende. Bij een andere vraag blijven de tussenstappen alleen in het geheugen van de Rekenhulp (#32).
 function stappenBron(q, pfx, waarde, locked) {
-  const namen = q.fields.map(stapNaam).join('|');
-  return `<input type="hidden" id="${pfx}st" data-stappen="${q.tussenstappen.x}" data-namen="${esc(namen)}" value="${esc(waarde ?? '').replace(/"/g, '&quot;')}"${locked ? ' disabled' : ''}>`;
+  return `<input type="hidden" id="${pfx}st" data-stappen="${q.tussenstappen.x}" value="${esc(waarde ?? '').replace(/"/g, '&quot;')}"${locked ? ' disabled' : ''}>`;
 }
 // De naam van een antwoordveld voor Neem over in het tabblad Stappen: wat vlak voor de laatste = in de tekst voor
 // het veld staat, zoals x bij "∨ x =" of "f(x) = g(x) geeft x =", en x^2 bij "x^2 =". Een veld zonder = ervoor,
@@ -127,8 +126,31 @@ function rekenhulpHTML(skill, q) {
   if (!niveau) return { button: '', attrs: '' };
   return {
     button: `<button class="btn quiet share" type="button" data-act="rekenhulp" aria-expanded="${state.rekenhulp.open}">${CALC_ICON}<span class="bt">Rekenhulp</span></button>`,
-    attrs: ` data-rek="${niveau}" data-vraag="${skill.id}-${q.seed}"${rekIngeklapt(q) ? ' data-rek-klap' : ''}`,
+    attrs: ` data-rek="${niveau}" data-vraag="${skill.id}-${q.seed}"${rekIngeklapt(q) ? ' data-rek-klap' : ''}${stapAttrs(q)}`,
   };
+}
+
+// Het tabblad Stappen (#32): bij elke vraag met een Rekenhulp, behalve bij een veld voor een uitdrukking, want dat
+// heeft al een eigen vak voor stappen (#319). Het formulier zegt welke letters de toetsen krijgen (data-stap), of
+// ± en of erbij horen (data-stap-of), en de namen van de velden voor Neem over (data-namen, met stapNaam).
+function stapAttrs(q) {
+  const s = stapToetsen(q);
+  if (!s) return '';
+  const namen = (q.fields ?? []).map(stapNaam);
+  return ` data-stap="${s.letters}"${s.of ? ' data-stap-of' : ''}${namen.some(Boolean) ? ` data-namen="${esc(namen.join('|'))}"` : ''}`;
+}
+// Welke letters en of het tabblad Stappen bij een vraag heeft, of null als het tabblad er niet is. De letters zijn de
+// onbekende bij tussenstappen die de site nakijkt (#393) en de letters uit de namen van de velden van een of twee
+// letters, zoals x, t, x^2 of A en B bij AB, hoogstens vier. Een woord als lengte telt niet. ± en of horen bij een
+// vraag met tussenstappen, en bij een vraag met x = … ∨ x = ….
+function stapToetsen(q) {
+  if (q.fields?.some((f) => f.uitdrukking)) return null;
+  const namen = (q.fields ?? []).map(stapNaam).filter((n) => /^[a-z]{1,2}(\^2)?$/i.test(n));
+  const letters = [
+    ...new Set([...(q.tussenstappen?.x ?? ''), ...namen.join('').replace(/\^2/g, '')]),
+  ].slice(0, 4);
+  const of = !!q.tussenstappen || !!q.fields?.some((f) => /^\s*∨/.test(f.pre ?? ''));
+  return { letters: letters.join(''), of };
 }
 
 // De knop om een vraag te delen, bijvoorbeeld om hulp te vragen aan een docent of een andere
@@ -213,4 +235,14 @@ function meldHTML(skill, q) {
   return { button, panel };
 }
 
-export { fieldsHTML, readVals, unreadable, empty, shareHTML, meldHTML, rekenhulpHTML, stapNaam };
+export {
+  fieldsHTML,
+  readVals,
+  unreadable,
+  empty,
+  shareHTML,
+  meldHTML,
+  rekenhulpHTML,
+  stapNaam,
+  stapToetsen,
+};
