@@ -211,9 +211,9 @@ function misgegaan(q, vals = []) {
 // zijn de antwoordvelden van de vraag, in volgorde: { naam, waarde, punt }, met naam '' bij een veld zonder
 // naam, zoals een keuzelijst of een coördinaat (punt). Geeft { vul: [[veld, tekst], ...] }, of { reden }
 // in gewone taal als de regel niet bij de velden past. Dan vult de site niets in.
+// Hoofdletters tellen: T kan de temperatuur zijn en t de tijd.
 const naamVan = (s) =>
   String(s ?? '')
-    .toLowerCase()
     .replace(/\s+/g, '')
     .replace(/²/g, '^2');
 const toonNaam = (s) => s.trim().replace(/-/g, '−');
@@ -236,7 +236,7 @@ function overnemen(raw, velden, x = 'x') {
     const [L, R] = kanten.map((k) => k.trim());
     const naam = naamVan(L);
     // Een naam is een of twee letters, eventueel met een kwadraat, zoals x, t, AB of x^2.
-    if (!/^[a-z]{1,2}(\^2)?$/.test(naam) || !R || /[a-z]/i.test(R)) return { reden: nogGeen };
+    if (!/^[a-z]{1,2}(\^2)?$/i.test(naam) ||!R || /[a-z]/i.test(R)) return { reden: nogGeen };
     if (Number.isNaN(parseNum(R)))
       return {
         reden: `Op de laatste regel staat ${toonNaam(L)} = ${R}. Dat is nog geen getal. Reken het eerst uit, dan kun je het overnemen.`,
@@ -244,13 +244,14 @@ function overnemen(raw, velden, x = 'x') {
     if (!per.has(naam)) per.set(naam, { L: toonNaam(L), waarden: [] });
     per.get(naam).waarden.push(R);
   }
-  const vul = [];
+  const vul = [],
+    al = []; // Oplossingen die al in een veld staan.
   for (const [naam, { L, waarden }] of per) {
     const plekken = velden.flatMap((v, i) => (v.naam && naamVan(v.naam) === naam ? [i] : []));
     if (!plekken.length) {
       const metX = velden.some((v) => naamVan(v.naam) === x);
       // Een andere kleine letter is waarschijnlijk de onbekende met een andere naam. D = 25 is wat anders.
-      if (naam.length === 1 && naam !== x && L === naam && metX)
+      if (/^[a-z]$/.test(naam) && naam !== x && metX)
         return { reden: `In deze vraag heet de onbekende ${x}, niet ${L}.` };
       if (naam === x && velden.some((v) => v.punt))
         return {
@@ -258,21 +259,31 @@ function overnemen(raw, velden, x = 'x') {
         };
       return { reden: `Er is geen antwoordveld voor ${L}. Vul je antwoord zelf in.` };
     }
-    if (waarden.length > plekken.length)
+    // Dezelfde oplossing telt één keer, ook anders geschreven, zoals 1 en 1,0.
+    let nieuw = waarden.filter(
+      (w, k) => waarden.findIndex((v) => parseNum(v) === parseNum(w)) === k,
+    );
+    if (nieuw.length > plekken.length)
       return {
-        reden: `Op de laatste regel staan ${waarden.length} oplossingen voor ${L}, maar er ${plekken.length === 1 ? 'is één veld' : `zijn ${plekken.length} velden`} voor ${L}.`,
+        reden: `Op de laatste regel staan ${nieuw.length} oplossingen voor ${L}, maar er ${plekken.length === 1 ? 'is één veld' : `zijn ${plekken.length} velden`} voor ${L}.`,
       };
-    // Minder getallen dan velden, zoals één oplossing bij twee velden: dan in de lege velden.
+    // Minder getallen dan velden, zoals één oplossing bij twee velden: dan in de lege velden, behalve wat er al
+    // staat. Zo vult twee keer Neem over niet twee velden met hetzelfde getal.
     let doel = plekken;
-    if (waarden.length < plekken.length) {
+    if (nieuw.length < plekken.length) {
+      const staat = plekken.map((i) => parseNum(velden[i].waarde ?? ''));
+      al.push(...nieuw.filter((w) => staat.includes(parseNum(w))).map((w) => `${L} = ${w}`));
+      nieuw = nieuw.filter((w) => !staat.includes(parseNum(w)));
       doel = plekken.filter((i) => !String(velden[i].waarde ?? '').trim());
-      if (doel.length < waarden.length)
+      if (doel.length < nieuw.length)
         return {
           reden: `De velden voor ${L} zijn al ingevuld. Maak eerst een veld leeg, of zet alle oplossingen op de laatste regel.`,
         };
     }
-    waarden.forEach((w, k) => vul.push([doel[k], w]));
+    nieuw.forEach((w, k) => vul.push([doel[k], w]));
   }
+  if (!vul.length)
+    return { reden: `${al.join(' en ')} ${al.length === 1 ? 'staat' : 'staan'} er al.` };
   return { vul: vul.sort((a, b) => a[0] - b[0]) };
 }
 

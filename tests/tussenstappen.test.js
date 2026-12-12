@@ -351,10 +351,6 @@ test('Neem over zet de laatste regel letterlijk in de velden voor de onbekende',
     [0, '0,56'],
     [1, '-3,56'],
   ]);
-  assert.deepEqual(overnemen('X = 4 of X = 6', v).vul, [
-    [0, '4'],
-    [1, '6'],
-  ]);
   // Eén oplossing komt in het eerste lege veld voor x.
   assert.deepEqual(overnemen('x = 4', v).vul, [[0, '4']]);
   assert.deepEqual(overnemen('x = 4', veldenVan(q, ['1', ''])).vul, [[1, '4']]);
@@ -386,6 +382,27 @@ test('Neem over vult niets in als de laatste regel niet bij de velden past, en z
   assert.match(reden('x = 1 of x = 2 of x = 3'), /3 oplossingen voor x, maar er zijn 2 velden/);
   assert.match(reden('D = 25'), /geen antwoordveld voor D/);
   assert.match(reden('t = 3 of t = 7'), /heet de onbekende x, niet t/);
+});
+
+test('Neem over let op hoofdletters', () => {
+  const v = veldenVan(makeQuestion(soort(337), 5));
+  assert.match(overnemen('X = 4 of X = 6', v).reden, /geen antwoordveld voor X/);
+  // T is de temperatuur en t de tijd.
+  const t = veldenVan(makeQuestion(soort(365), 1));
+  assert.match(overnemen('T = 26', t, 't').reden, /geen antwoordveld voor T/);
+  // Een veld met een hoofdletter als naam, zoals een zijde, krijgt alleen die naam.
+  const zijde = [{ naam: 'AB', waarde: '' }];
+  assert.deepEqual(overnemen('AB = 5', zijde).vul, [[0, '5']]);
+  assert.match(overnemen('ab = 5', zijde).reden, /geen antwoordveld voor ab/);
+});
+
+test('Neem over zet dezelfde oplossing niet twee keer in de velden', () => {
+  const q = makeQuestion(soort(337), 5);
+  assert.deepEqual(overnemen('x = 1 of x = 1', veldenVan(q)).vul, [[0, '1']]);
+  // Nog een keer op Neem over tikken.
+  assert.equal(overnemen('x = 1', veldenVan(q, ['1', ''])).reden, 'x = 1 staat er al.');
+  assert.equal(overnemen('x = 1,0', veldenVan(q, ['', '1'])).reden, 'x = 1,0 staat er al.');
+  assert.equal(overnemen('x = 1 of x = 1', veldenVan(q, ['1', '5'])).reden, 'x = 1 staat er al.');
 });
 
 test('Neem over bij elke vraagsoort met tussenstappen', () => {
