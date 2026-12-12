@@ -71,7 +71,9 @@ function nepTellen({ weken = 8, seed = 2026, tot = new Date() } = {}) {
     // Minder op vrijdag en zaterdag, het meest op zondag tot en met dinsdag, en steeds iets meer.
     const weekdag = [1.3, 1.2, 1.1, 1, 0.8, 0.4, 0.5][(dag.getUTCDay() + 6) % 7];
     const groei = 1 - i / (weken * 7 * 1.5);
-    const pogingen = Math.round(400 * weekdag * groei * r.between(0.7, 1.3));
+    // Genoeg pogingen, zodat ook met veel vraagsoorten de populairste vaak genoeg fout gaan voor
+    // Meest gemaakte fouten (MINIMUM en MINIMUM_VALKUIL in cijfers.js).
+    const pogingen = Math.round(600 * weekdag * groei * r.between(0.7, 1.3));
     const rows = [];
     for (let p = 0; p < pogingen; p++) {
       const s = r.weighted(skills, (x) => x.populair);

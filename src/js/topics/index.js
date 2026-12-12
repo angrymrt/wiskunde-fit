@@ -52,6 +52,7 @@ import prisma from './prisma.js';
 import piramide from './piramide.js';
 import veelvlakken from './regelmatige-veelvlakken.js';
 import tekenen from './tekenopdrachten.js';
+import soortenHoeken from './soorten-hoeken-en-graden.js';
 import rekenvolgorde from './rekenvolgorde.js';
 import breuken from './breuken.js';
 import rekenenMetBreuken from './rekenen-met-breuken.js';
@@ -177,6 +178,7 @@ const DOMAINS = [
       piramide,
       veelvlakken,
       tekenen,
+      soortenHoeken,
       pythagoras,
       verhoudingen,
       gelijkvormig,

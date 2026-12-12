@@ -361,4 +361,8 @@ export default {
   364: 's364buitenHaakjes',
   365: 's365situatie',
   366: 's366zonderSchets',
+  371: 's371soort',
+  372: 's372redeneren',
+  373: 's373draaien',
+  374: 's374draaisnelheid',
 };
