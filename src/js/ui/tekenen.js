@@ -72,6 +72,8 @@ const HULP = {
   grafiekpunten:
     'Tik op een punt van het rooster om daar een punt te zetten. Tik je op een gezet punt, dan haal je het weg. De volgorde maakt niet uit.',
   pijl: 'Tik op het getal waar de pijl begint, en daarna op het getal waar hij eindigt. Tik je op een gezet punt, dan haal je het weg.',
+  lijndoorpunt:
+    'Tik op een punt van het rooster. De lijn gaat dan door het gegeven punt en het punt waarop je tikt. Tik je op een ander punt, dan verplaatst de lijn. Tik je nog een keer op hetzelfde punt, dan haal je de lijn weg.',
   passer: (L) =>
     `Stel de passer in met − en +. Zet hem in ${L[0]} of ${L[1]} met de knop, of tik in de figuur op ${L[0]} of ${L[1]}. Tik daarna op het snijpunt van de boogjes, of kies de knop voor ${L[2]}.`,
 };

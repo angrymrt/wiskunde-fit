@@ -1523,6 +1523,25 @@
       "aantal": 27000,
       "exact": true
     },
+    "367": {
+      "aantal": 15683492,
+      "ondergrens": true,
+      "exact": false
+    },
+    "368": {
+      "aantal": 2077731,
+      "ondergrens": true,
+      "exact": false
+    },
+    "369": {
+      "aantal": 30133,
+      "ondergrens": true,
+      "exact": false
+    },
+    "370": {
+      "aantal": 51180,
+      "exact": true
+    },
     "371": {
       "aantal": 18240,
       "exact": true

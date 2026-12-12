@@ -417,7 +417,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     assert.equal(new URL(p.url()).pathname, '/meetkunde');
     // Een domein wacht op de hoofdstukken van de boeken (#206).
     await p.waitForSelector('h1:text-is("Meetkunde")');
-    assert.equal(await p.locator('main a.par').count(), 20);
+    assert.equal(await p.locator('main a.par').count(), 22);
     assert.ok(await p.$('main a[href="/methode-indeling/getal-en-ruimte-13-havo-3"]'));
     await p.screenshot({ path: `${shotDir}domein.png`, fullPage: true });
     // Ook als je meteen op een domein binnenkomt, staan de intro's van de onderwerpen er nadat de pagina
@@ -426,7 +426,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     await koud.goto(`${siteUrl}meetkunde`, { waitUntil: 'networkidle' });
     await koud.waitForFunction(() => window.wiskundefit);
     const notes = await koud.$$eval('main .par-note', (n) => n.map((x) => x.textContent.trim()));
-    assert.equal(notes.length, 20);
+    assert.equal(notes.length, 22);
     assert.ok(
       notes.every((t) => t && !t.includes('undefined')),
       notes.join(' | '),
@@ -4516,7 +4516,8 @@ const LIMITS = {
   // Hoofdstuk 4 van havo/vwo 1 (#269) bracht het op 277 vraagsoorten, en er komen er nog elf: 9,3 kB na laag 2, dus de grens ging van 9 naar 10.
   // Met Goniometrie in de ruimte (#365) zijn het 324 vraagsoorten: Cijfers is 10,1 kB, dus de grens ging van 10 naar 10,5.
   // Hoofdstuk 7 van havo 3 (#103) voegt 33 vraagsoorten toe: Cijfers is 10,9 kB, dus de grens ging van 10,5 naar 11.
-  page: { sent: 11, why: 'een vooraf gebouwde pagina' },
+  // Hoofdstuk 5 van havo/vwo 1 (#398) voegt vraagsoorten toe: Cijfers is 11,1 kB met 365 vraagsoorten, dus de grens ging van 11 naar 11,5.
+  page: { sent: 11.5, why: 'een vooraf gebouwde pagina' },
   // Alleen Zo maken we de vragen: alle 184 vraagsoorten en drie roosters staan erin (10,1 kB, dus de grens ging van 10 naar 10,5).
   // Rekenen met breuken (#244) voegde er zes toe (nu 200 vraagsoorten): 10,6 kB, dus de grens ging van 10,5 naar 11.
   // De puzzels (#262) voegden er vijf toe (nu 220 vraagsoorten): 11,1 kB, dus de grens ging van 11 naar 11,5.

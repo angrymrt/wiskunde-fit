@@ -467,3 +467,88 @@ test('234: mist er een punt uit de tabel naast extra punten op de lijn, dan zegt
     assert.equal(findTrap(q, v)?.id, 'punt-vergeten');
   }
 });
+
+// Een loodlijn of een evenwijdige lijn door een punt, op roosterpapier (#398).
+const { lijndoorpunt } = SOORTEN;
+const LIJN = {
+  soort: 'lijndoorpunt',
+  W: 10,
+  H: 8,
+  A: [1, 2],
+  r: [2, 1],
+  P: [4, 6],
+  wat: 'loodrecht',
+  k: 'k',
+  m: 'm',
+  L: 'P',
+};
+const lijnSoort = TOPIC['lijnen-loodrecht-en-evenwijdig'].skills.find((k) => k.id === 370);
+
+test('lijn door een punt: lezen, schrijven en nakijken', () => {
+  assert.deepEqual(lijndoorpunt.lees(LIJN, '5,4'), [5, 4]);
+  assert.equal(lijndoorpunt.lees(LIJN, ''), null);
+  assert.equal(lijndoorpunt.lees(LIJN, '11,4'), null, 'buiten het rooster telt niet');
+  assert.equal(lijndoorpunt.schrijf(LIJN, [3, 8]), '3,8');
+  assert.equal(lijndoorpunt.schrijf(LIJN, null), '');
+  // Loodrecht op 2 naar rechts en 1 omhoog: 1 naar links en 2 omhoog, of 1 naar rechts en 2 omlaag.
+  assert.deepEqual(lijndoorpunt.nakijken(LIJN, [3, 8]), [true]);
+  assert.deepEqual(lijndoorpunt.nakijken(LIJN, [5, 4]), [true]);
+  assert.deepEqual(lijndoorpunt.nakijken(LIJN, [6, 7]), [false], 'evenwijdig');
+  assert.deepEqual(lijndoorpunt.nakijken(LIJN, [4, 6]), [false], 'P zelf is geen lijn');
+  assert.deepEqual(lijndoorpunt.nakijken(LIJN, null), [false]);
+  assert.deepEqual(lijndoorpunt.nakijken({ ...LIJN, wat: 'evenwijdig' }, [8, 8]), [true]);
+  assert.equal(lijndoorpunt.ligging(LIJN, [5, 8]), 'scheef');
+  // Een tik komt op het dichtstbijzijnde roosterpunt: 16 van links en boven, 30 per hokje.
+  assert.deepEqual(lijndoorpunt.terug(LIJN, 16 + 3 * 30 + 9, 16 + 0 * 30 - 4), [3, 8]);
+  assert.deepEqual(lijndoorpunt.verder(LIJN, [10, 8], [1, 1]), [10, 8]);
+});
+
+test('lijn door een punt: een tik tekent de lijn, verplaatst hem of haalt hem weg', () => {
+  let r = lijndoorpunt.tik(LIJN, null, [4, 6]);
+  assert.equal(r.st, null);
+  assert.match(r.zin, /Daar ligt P al/);
+  r = lijndoorpunt.tik(LIJN, null, [3, 8]);
+  assert.deepEqual(r.st, [3, 8]);
+  assert.match(
+    r.zin,
+    /Lijn m getekend, door P en door het punt 1 hokje naar links en 2 omhoog van P\./,
+  );
+  r = lijndoorpunt.tik(LIJN, r.st, [5, 4]);
+  assert.deepEqual(r.st, [5, 4], 'een ander punt verplaatst de lijn');
+  r = lijndoorpunt.tik(LIJN, r.st, [5, 4]);
+  assert.equal(r.st, null, 'hetzelfde punt haalt de lijn weg');
+  assert.equal(
+    lijndoorpunt.plek(LIJN, [5, 4], [5, 4]),
+    '1 hokje naar rechts en 2 omlaag van P, op lijn k, het punt van lijn m',
+  );
+  assert.match(
+    lijndoorpunt.desc(LIJN),
+    /Lijn k gaat door het punt 1 hokje naar rechts en 2 omlaag van P, en loopt schuin: steeds 2 hokjes naar rechts en 1 omhoog\./,
+  );
+  // In de uitslag van een proeftoets: de tekening, en bij een fout ook de goede lijn gestippeld.
+  assert.match(tekenResultaat(LIJN, '6,7', false), /class="l2 d"/);
+  assert.equal(tekenRijen(LIJN, '6,7', [false])[0][2], false);
+});
+
+test('370: elke vraag is goed met het antwoord, en een bekende fout geeft de goede valkuil', () => {
+  for (let seed = 1; seed <= 300; seed++) {
+    const q = JSON.parse(JSON.stringify(makeQuestion(lijnSoort, seed))),
+      t = q.teken,
+      P = t.P,
+      // De andere ligging: evenwijdig bij een loodlijn, en andersom.
+      d = t.wat === 'loodrecht' ? t.r : [-t.r[1], t.r[0]],
+      binnen = (p) => p[0] >= 0 && p[0] <= t.W && p[1] >= 0 && p[1] <= t.H;
+    assert.ok(checkAnswer(q, [q.fields[0].a]).ok, `seed ${seed}`);
+    assert.equal(findTrap(makeQuestion(lijnSoort, seed), [q.fields[0].a]), null);
+    assert.ok(binnen(lijndoorpunt.lees(t, q.fields[0].a)));
+    for (const s of [1, -1]) {
+      const fout = [P[0] + s * d[0], P[1] + s * d[1]];
+      if (binnen(fout))
+        assert.equal(
+          findTrap(makeQuestion(lijnSoort, seed), [fout.join(',')])?.id,
+          'loodrecht-en-evenwijdig-verwisseld',
+          `seed ${seed}`,
+        );
+    }
+  }
+});

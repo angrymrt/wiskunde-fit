@@ -1,11 +1,13 @@
-// Tekenvragen (#232): de leerling tekent zelf, in een rooster of op een getallenlijn. Er zijn zes soorten:
+// Tekenvragen (#232): de leerling tekent zelf, in een rooster of op een getallenlijn. Er zijn zeven soorten:
 //  - kubus: een kubus afmaken op roosterpapier, door hoekpunten aan te tikken;
 //  - passer: een driehoek tekenen uit drie zijden, met boogjes van een passer;
 //  - uitslag: een uitslag van een kubus tekenen, door hokjes aan te tikken;
 //  - pijl: een som als pijl op de getallenlijn, door het begin en het eind aan te tikken (#263);
 //  - roosterpunten: roosterpunten in een assenstelsel aan- en weer uittikken, zoals alle punten die aan een
 //    voorwaarde voldoen (#286);
-//  - grafiekpunten: de punten uit een tabel zetten in het rooster van een grafiek bij een verhaal (#286).
+//  - grafiekpunten: de punten uit een tabel zetten in het rooster van een grafiek bij een verhaal (#286);
+//  - lijndoorpunt: een loodlijn of een evenwijdige lijn door een punt op roosterpapier, door één punt aan te tikken
+//    (#398).
 // Alleen gegevens, rekenwerk en SVG als tekst, geen DOM, zodat de tests het in Node draaien. Het tikken,
 // het toetsenbord en de knoppen staan in ui/tekenen.js, dat pas laadt als er een tekenvraag op het scherm staat.
 //
@@ -898,7 +900,190 @@ const grafiekpunten = puntenSoort({
   verbind: true,
 });
 
-const SOORTEN = { kubus, passer, uitslag, pijl, roosterpunten, grafiekpunten };
+// ---------------------------------------------------------------------------------------------
+// Een loodlijn of een evenwijdige lijn door een punt, op roosterpapier (#398). t = { soort: 'lijndoorpunt', W, H,
+// A, r, P, wat, k, m, L }: een rooster van W bij H hokjes, met y omhoog. Lijn k gaat door het roosterpunt A en loopt
+// steeds r = [dx, dy] hokjes, met dx > 0, of dx = 0 en dy > 0. P is het gegeven punt, met de letter L. wat is
+// 'loodrecht' of 'evenwijdig': hoe lijn m moet liggen ten opzichte van k. De leerling tikt één roosterpunt Q aan, en
+// lijn m gaat dan door P en Q. In het veld staat Q als 'x,y', of niets.
+
+const lijnMaat = (t) => {
+  const u = 30;
+  return {
+    u,
+    w: t.W * u + 2 * PAD,
+    h: t.H * u + 2 * PAD,
+    X: (x) => PAD + x * u,
+    Y: (y) => PAD + (t.H - y) * u,
+  };
+};
+// Het stuk van de lijn door p met richting r dat in het rooster valt: de twee punten op de rand.
+function inRooster(t, p, r) {
+  let lo = -Infinity,
+    hi = Infinity;
+  [
+    [r[0], p[0], t.W],
+    [r[1], p[1], t.H],
+  ].forEach(([d, a, max]) => {
+    if (!d) return;
+    const t0 = (0 - a) / d,
+      t1 = (max - a) / d;
+    lo = Math.max(lo, Math.min(t0, t1));
+    hi = Math.min(hi, Math.max(t0, t1));
+  });
+  return [
+    [p[0] + lo * r[0], p[1] + lo * r[1]],
+    [p[0] + hi * r[0], p[1] + hi * r[1]],
+  ];
+}
+// Ligt punt p op lijn k?
+const opK = (t, p) => (p[0] - t.A[0]) * t.r[1] - (p[1] - t.A[1]) * t.r[0] === 0;
+// Hoe lijn m door P en Q ligt ten opzichte van k: 'loodrecht', 'evenwijdig' of 'scheef'.
+function ligging(t, q) {
+  const d = [q[0] - t.P[0], q[1] - t.P[1]];
+  if (d[0] * t.r[0] + d[1] * t.r[1] === 0) return 'loodrecht';
+  if (d[0] * t.r[1] - d[1] * t.r[0] === 0) return 'evenwijdig';
+  return 'scheef';
+}
+// Hoe lijn k loopt, in woorden.
+const kLoopt = (t) =>
+  t.r[1] === 0 ? 'horizontaal' : t.r[0] === 0 ? 'verticaal' : `schuin: steeds ${rel(t.r)}`;
+// Een lijn door p met richting r, van rand tot rand van het rooster, met de naam bij het eind dat rechts ligt (bij
+// een verticale lijn boven): 0,7 hokje van de rand en 12 pixels opzij, boven de lijn of rechts ervan.
+function lijnTekening(t, m, p, r, cls, naam) {
+  const [a, b] = inRooster(t, p, r),
+    e = b[0] > a[0] || (b[0] === a[0] && b[1] > a[1]) ? b : a,
+    s = e === b ? a : b,
+    l = Math.hypot(e[0] - s[0], e[1] - s[1]),
+    c = [e[0] - (0.7 * (e[0] - s[0])) / l, e[1] - (0.7 * (e[1] - s[1])) / l],
+    // De richting op het scherm, met y omlaag, en een normaal die omhoog wijst of, bij een verticale lijn, naar rechts.
+    u = [(e[0] - s[0]) / l, -(e[1] - s[1]) / l],
+    n0 = [u[1], -u[0]],
+    n = n0[1] < -1e-9 || (Math.abs(n0[1]) < 1e-9 && n0[0] > 0) ? n0 : [-n0[0], -n0[1]];
+  const x = clamp(m.X(c[0]) + 12 * n[0], PAD, m.w - PAD),
+    y = clamp(m.Y(c[1]) + 12 * n[1] + 5, PAD + 10, m.h - PAD + 5);
+  return lijn(m, a, b, cls) + (naam ? tekst(x, y, naam) : '');
+}
+const lijndoorpunt = {
+  maat: lijnMaat,
+  lees(t, val) {
+    const m = /^(\d+),(\d+)$/.exec(String(val).trim());
+    return m && +m[1] <= t.W && +m[2] <= t.H ? [+m[1], +m[2]] : null;
+  },
+  schrijf: (t, q) => (q ? q.join(',') : ''),
+  nakijken: (t, q) => [!!q && !same(q, t.P) && ligging(t, q) === t.wat],
+  ligging,
+  inRooster,
+  terug(t, sx, sy) {
+    const m = lijnMaat(t);
+    return [
+      clamp(Math.round((sx - PAD) / m.u), 0, t.W),
+      clamp(Math.round(t.H - (sy - PAD) / m.u), 0, t.H),
+    ];
+  },
+  fig(t) {
+    const m = lijnMaat(t),
+      P = t.P,
+      // De letter staat schuin naast P, aan de kant die het verst van lijn k en van de goede lijn m af ligt.
+      n = t.wat === 'loodrecht' ? [-t.r[1], t.r[0]] : t.r,
+      hoek = (a, b) => Math.abs((a[0] * b[0] + a[1] * b[1]) / Math.hypot(...a) / Math.hypot(...b)),
+      slecht = (d) => Math.max(hoek(d, t.r), hoek(d, n)),
+      kant = [
+        [-1, 1],
+        [1, 1],
+        [-1, -1],
+        [1, -1],
+        [0, 1],
+        [1, 0],
+        [-1, 0],
+        [0, -1],
+      ].reduce((best, d) => (slecht(d) < slecht(best) - 1e-9 ? d : best)),
+      [dx, dy] = kant.map((x) => (kant[0] && kant[1] ? 10 : 13) * x);
+    return (
+      rooster(t.W, t.H, m.X, m.Y) +
+      lijnTekening(t, m, t.A, t.r, 's', t.k) +
+      stip(m, P) +
+      tekst(m.X(P[0]) + dx, m.Y(P[1]) - dy + 5, t.L)
+    );
+  },
+  // Lijn m door P en Q, met een stip op Q. Met fout een kruisje bij Q, met goed ook een goede lijn m gestippeld, en
+  // met cursor de plek van het toetsenbord.
+  laag(t, q, { fout, goed, cursor } = {}) {
+    const m = lijnMaat(t);
+    let o = '';
+    if (goed) {
+      const n = t.wat === 'loodrecht' ? [-t.r[1], t.r[0]] : t.r;
+      o += lijnTekening(t, m, t.P, n, 'l2 d', '');
+    }
+    if (q && !same(q, t.P)) {
+      o += lijnTekening(t, m, t.P, [q[0] - t.P[0], q[1] - t.P[1]], 'l1', t.m) + stip(m, q, 3.5);
+      if (fout && !lijndoorpunt.nakijken(t, q)[0]) o += kruis(m.X(q[0]) + 12, m.Y(q[1]) - 12, 5);
+    }
+    if (cursor)
+      o += `<circle class="cursor" cx="${m.X(cursor[0])}" cy="${m.Y(cursor[1])}" r="11"/>`;
+    return o;
+  },
+  desc(t) {
+    const Q = t.P,
+      // Het punt van k dat het dichtst bij P ligt, en niet P zelf: zo weet je waar k ligt.
+      kand = [];
+    for (let x = 0; x <= t.W; x++)
+      for (let y = 0; y <= t.H; y++) if (opK(t, [x, y]) && !same([x, y], Q)) kand.push([x, y]);
+    kand.sort(
+      (a, b) =>
+        Math.hypot(a[0] - Q[0], a[1] - Q[1]) - Math.hypot(b[0] - Q[0], b[1] - Q[1]) ||
+        a[0] - b[0] ||
+        a[1] - b[1],
+    );
+    const A = kand[0];
+    return [
+      `Rooster met hokjes, met punt ${t.L} en lijn ${t.k}.`,
+      opK(t, Q) ? `${t.L} ligt op lijn ${t.k}.` : '',
+      `Lijn ${t.k} gaat door het punt ${waar(A, Q, t.L)}, en loopt ${kLoopt(t)}.`,
+    ]
+      .filter(Boolean)
+      .join(' ');
+  },
+  staat: (t, q) =>
+    q && !same(q, t.P)
+      ? `Lijn ${t.m} gaat door ${t.L} en door het punt ${waar(q, t.P, t.L)}.`
+      : `Je hebt lijn ${t.m} nog niet getekend.`,
+  rijen: (t, q, each) => [
+    [
+      T(`Lijn ${t.m}`),
+      q && !same(q, t.P)
+        ? T(`door ${t.L} en het punt ${waar(q, t.P, t.L)}`)
+        : '<span class="muted">niet getekend</span>',
+      each[0],
+      T(`door ${t.L}, met ${t.m} ${t.wat === 'loodrecht' ? '⊥' : '//'} ${t.k}`),
+    ],
+  ],
+  // Een tik op punt p: lijn m gaat door P en p. Een tik op het punt van m haalt de lijn weg.
+  tik(t, q, p) {
+    if (same(p, t.P))
+      return { st: q, zin: `Daar ligt ${t.L} al. Tik op een ander punt van lijn ${t.m}.` };
+    if (same(p, q))
+      return {
+        st: null,
+        zin: `Lijn ${t.m} weggehaald. ${lijndoorpunt.stap(t, null)}`,
+      };
+    return {
+      st: p,
+      zin: `Lijn ${t.m} getekend, door ${t.L} en door het punt ${waar(p, t.P, t.L)}.`,
+    };
+  },
+  stap: (t, q) =>
+    q
+      ? `Lijn ${t.m} staat er. Tik op een ander punt om hem te verplaatsen.`
+      : `Tik op een punt: lijn ${t.m} gaat dan door ${t.L} en dat punt.`,
+  plek: (t, q, p) =>
+    `${waar(p, t.P, t.L)}${opK(t, p) ? `, op lijn ${t.k}` : ''}${same(p, q) ? `, het punt van lijn ${t.m}` : ''}`,
+  bezet: (t, q, p) => same(p, q),
+  start: (t) => t.P,
+  verder: (t, p, [dx, dy]) => [clamp(p[0] + dx, 0, t.W), clamp(p[1] + dy, 0, t.H)],
+};
+
+const SOORTEN = { kubus, passer, uitslag, pijl, roosterpunten, grafiekpunten, lijndoorpunt };
 TEKEN.nakijken = (t, val) => SOORTEN[t.soort].nakijken(t, SOORTEN[t.soort].lees(t, val));
 
 const svg = (t, inner, label, extra = '') => {
