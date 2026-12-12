@@ -369,4 +369,10 @@ export default {
   372: 's372redeneren',
   373: 's373draaien',
   374: 's374draaisnelheid',
+  375: 's375meten',
+  376: 's376driehoekMeten',
+  377: 's377kloppen',
+  378: 's378hoekTekenen',
+  379: 's379driehoekTekenen',
+  380: 's380delen',
 };

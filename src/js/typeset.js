@@ -28,7 +28,7 @@ function T(s) {
   s = String(s);
   let o = '';
   const re =
-    /\{\{=?[a-z-]+\|[^{}|<>]+\}\}|√(?:\d+(?:,\d+)?|[A-Za-z](?![A-Za-zÀ-ÿ]))|\{[^{}]*\}|\^[0-9a-zA-Z]+|_[0-9A-Za-z]+|[FZ]-hoek[a-z]*|[A-Za-zÀ-ÿ]+|\d+(?:[.,]\d+)?|\s+|[\s\S]/g;
+    /\{\{=?[a-z-]+\|[^{}|<>]+\}\}|√(?:\d+(?:,\d+)?|[A-Za-z](?![A-Za-zÀ-ÿ]))|\{[^{}]*\}|\^[0-9a-zA-Z]+|_[0-9A-Za-z]+|[FZ]-hoek[a-z]*|0-punt|[A-Za-zÀ-ÿ]+|\d+(?:[.,]\d+)?|\s+|[\s\S]/g;
   let m,
     neg = false;
   while ((m = re.exec(s))) {
@@ -56,7 +56,8 @@ function T(s) {
       }
     } else if (t[0] === '^' && t.length > 1) o += `<sup>${T(t.slice(1))}</sup>`;
     else if (t[0] === '_' && t.length > 1) o += `<sub>${T(t.slice(1))}</sub>`;
-    else if (/^[FZ]-hoek/.test(t)) o += t;
+    // F-hoeken en het 0-punt van de geodriehoek houden hun koppelteken.
+    else if (/^[FZ]-hoek|^0-punt$/.test(t)) o += t;
     else if (/^[A-Za-z]$|^[A-Z]{2,8}$|^[ab]x$/.test(t)) o += `<span class="v">${t}</span>`;
     else if (t === '-' && voorNeg.test(p) && naNeg.test(n)) {
       // Het getal erachter komt in de volgende ronde; daarna sluit .negatief.

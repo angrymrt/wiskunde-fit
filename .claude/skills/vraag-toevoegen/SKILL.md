@@ -153,15 +153,15 @@ Een veld kan ook `label` krijgen, de naam voor een schermlezer als de tekst erna
 
 `T(tekst)` uit `typeset.js` zet gewone tekst om naar wiskundezetting. Geef het geen HTML.
 
-| Je schrijft        | Resultaat                                                  |
-| ------------------ | ---------------------------------------------------------- |
-| `y = ax + b`       | Losse letters, `ax`, `bx` en hoofdletters als `AB` cursief |
-| `{3/4}`            | Breuk                                                      |
-| `{1 1/2}`          | Gemengd getal                                              |
-| `{DE/AB}`          | Breuk met letters                                          |
-| `8*-4`             | `8·−4`, met een korte negatieve min                        |
-| `AC^2`, `rc_k`     | Superscript en subscript                                   |
-| `x-as`, `F-hoeken` | Koppelteken blijft staan, geen minteken                    |
+| Je schrijft                  | Resultaat                                                  |
+| ---------------------------- | ---------------------------------------------------------- |
+| `y = ax + b`                 | Losse letters, `ax`, `bx` en hoofdletters als `AB` cursief |
+| `{3/4}`                      | Breuk                                                      |
+| `{1 1/2}`                    | Gemengd getal                                              |
+| `{DE/AB}`                    | Breuk met letters                                          |
+| `8*-4`                       | `8·−4`, met een korte negatieve min                        |
+| `AC^2`, `rc_k`               | Superscript en subscript                                   |
+| `x-as`, `F-hoeken`, `0-punt` | Koppelteken blijft staan, geen minteken                    |
 
 Een min zonder spatie direct voor een getal, breuk `{...}` of letter, aan het begin of na een spatie, rekenteken of `(`, is een negatieve min: `8 - -3`, `4 * -2`, `-x^2`, `(-3)^2`, `{-2 1/3}`. Een negatieve breuk schrijf je als `-{3/4}`, met de min vóór de breuk; `fr` doet dat ook. `{-3/4}` zet de min in de teller, alleen voor als dat de bedoeling is. Die is korter, zoals in het boek (klasse `nmin` in `styles.css`). Een aftrekmin schrijf je met spaties eromheen, `a - b`. Beide worden het teken −, zodat een schermlezer "min" zegt.
 

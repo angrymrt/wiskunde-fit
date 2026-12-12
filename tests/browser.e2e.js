@@ -417,7 +417,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     assert.equal(new URL(p.url()).pathname, '/meetkunde');
     // Een domein wacht op de hoofdstukken van de boeken (#206).
     await p.waitForSelector('h1:text-is("Meetkunde")');
-    assert.equal(await p.locator('main a.par').count(), 22);
+    assert.equal(await p.locator('main a.par').count(), 23);
     assert.ok(await p.$('main a[href="/methode-indeling/getal-en-ruimte-13-havo-3"]'));
     await p.screenshot({ path: `${shotDir}domein.png`, fullPage: true });
     // Ook als je meteen op een domein binnenkomt, staan de intro's van de onderwerpen er nadat de pagina
@@ -426,7 +426,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     await koud.goto(`${siteUrl}meetkunde`, { waitUntil: 'networkidle' });
     await koud.waitForFunction(() => window.wiskundefit);
     const notes = await koud.$$eval('main .par-note', (n) => n.map((x) => x.textContent.trim()));
-    assert.equal(notes.length, 22);
+    assert.equal(notes.length, 23);
     assert.ok(
       notes.every((t) => t && !t.includes('undefined')),
       notes.join(' | '),

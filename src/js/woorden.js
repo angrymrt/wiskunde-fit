@@ -611,6 +611,12 @@ export const WOORDEN = {
       'Een hoek van 180°: de twee benen liggen in elkaars verlengde. Twee hoeken naast elkaar op een rechte lijn zijn samen 180°.',
     onderwerp: 'goniometrische-verhoudingen',
   },
+  gradenboog: {
+    naam: 'gradenboog',
+    uitleg:
+      'De halve cirkel met streepjes op een geodriehoek, van 0 tot 180 graden. Er staan twee rijen getallen op, die samen steeds 180 zijn: de ene rij begint links met 0, de andere rechts.',
+    onderwerp: 'hoeken-meten-en-tekenen',
+  },
   ruimtediagonaal: {
     naam: 'ruimtediagonaal',
     uitleg:

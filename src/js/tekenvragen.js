@@ -1231,7 +1231,8 @@ function hoekBenen(t, m, st, { fout, goed, bogen } = {}) {
         kant = boogKant(t, k),
         q = (g, rr) => scr(m, plus(P, gr(a0 + kant * g), rr / m.u));
       boven += `<path class="a1" d="M${r2(q(0, 18)[0])} ${r2(q(0, 18)[1])}A18 18 0 0 ${kant > 0 ? 0 : 1} ${r2(q(v, 18)[0])} ${r2(q(v, 18)[1])}"/>`;
-      const c = q(v / 2, 40);
+      // Bij een kleine hoek verder van het hoekpunt, zodat de graden niet op een been staan.
+      const c = q(v / 2, Math.min(110, Math.max(40, 13 / Math.sin((v * Math.PI) / 360))));
       boven += `<text class="tv" text-anchor="middle" x="${r2(c[0])}" y="${r2(c[1] + 5)}">${v}°</text>`;
     }
   });

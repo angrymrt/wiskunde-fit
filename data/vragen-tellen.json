@@ -1557,6 +1557,31 @@
     "374": {
       "aantal": 4311,
       "exact": true
+    },
+    "375": {
+      "aantal": 84096,
+      "exact": true
+    },
+    "376": {
+      "aantal": 122340,
+      "exact": true
+    },
+    "377": {
+      "aantal": 666515,
+      "ondergrens": true,
+      "exact": false
+    },
+    "378": {
+      "aantal": 11928,
+      "exact": true
+    },
+    "379": {
+      "aantal": 295920,
+      "exact": true
+    },
+    "380": {
+      "aantal": 19572,
+      "exact": true
     }
   }
 }
