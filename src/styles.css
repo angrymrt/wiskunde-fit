@@ -2017,6 +2017,10 @@ ol.how {
 .uitdr-stap {
   display: block;
 }
+/* Bij het vak voor tussenstappen (#393) staat de tekst erboven, ook op een breed scherm. */
+.fld.tussen > span {
+  flex-basis: 100%;
+}
 .fbreak {
   flex-basis: 100%;
   height: 0;

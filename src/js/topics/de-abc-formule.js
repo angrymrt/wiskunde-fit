@@ -22,6 +22,7 @@ import {
   oplosTraps,
 } from './shared.js';
 import { T } from '../typeset.js';
+import { TS } from '../tussenstappen.js';
 
 // De grootste gemeenschappelijke deler van a, b en c.
 const ggd3 = ([a, b, c]) => gcd(gcd(a, b), c);
@@ -113,6 +114,7 @@ function s327abc() {
     ),
     fields: [F('a =', a), F('b =', b), F('c =', c)],
     compact: true,
+    tussenstappen: TS([abc]),
     hint: T(
       'Breng alle termen naar het {{lid|linkerlid}}, zodat rechts 0 staat. Een term die naar de andere kant gaat, krijgt het andere teken. Ontbreekt een term, dan is dat getal 0.',
     ),
@@ -226,6 +228,7 @@ function oplossen(abc, soort, benader) {
   return {
     q: T(q),
     fields,
+    tussenstappen: TS([abc]),
     hint: T(
       `${form ? 'Maak eerst het {{lid|rechterlid}} 0. ' : soort === 'x-as' ? `Op de x-as is y = 0, dus los ${n}(x) = 0 op. ` : ''}Schrijf a, b en c op en bereken D = b^2 - 4ac. Vul daarna de abc-formule in.${benader ? ' Laat de wortel staan en rond pas aan het eind af.' : ''}`,
     ),
@@ -541,6 +544,7 @@ function s333gegeven() {
   return {
     q: T(`De vergelijking ${eq} heeft de oplossing x = ${r1}. Bereken p en de andere oplossing.`),
     fields,
+    tussenstappen: TS([abc]),
     hint: T(
       `Vul x = ${r1} in en bereken p. Los daarna de vergelijking met die p op met de abc-formule.`,
     ),

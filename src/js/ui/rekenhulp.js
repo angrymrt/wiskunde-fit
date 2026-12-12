@@ -83,9 +83,19 @@ const UITDR = [
   ['0'], [',', ',', '', 'komma'], ['␣', ' ', 'fn', 'spatie, voor een gemengd getal'], ['↵', 'REGEL', 'fn', 'nieuwe regel, voor de volgende stap'],
 ]; // prettier-ignore
 // De toetsen bij een uitdrukking, met de letters erachter. Leeg vult de rest van de onderste rij, of staat op een eigen
-// rij als die vol is.
+// rij als die vol is. In het vak voor tussenstappen (#393) staat = achter de letters, en dan komen er = en of bij.
 function uitdrukkingToetsen(letters) {
-  const lijst = [...UITDR, ...[...letters].map((l) => [`<span class="v">${l}</span>`, l, '', l])];
+  const lijst = [
+    ...UITDR,
+    ...[...letters].flatMap((l) =>
+      l === '='
+        ? [
+            ['=', '=', 'op', 'is gelijk aan'],
+            ['of', 'OF', 'fn', 'of'],
+          ]
+        : [[`<span class="v">${l}</span>`, l, '', l]],
+    ),
+  ];
   const rest = 6 - (lijst.length % 6);
   const leeg = toets(['Leeg', 'V:LEEG', 'fn', 'Maak het veld leeg']);
   return (
@@ -105,6 +115,7 @@ const uitspraak = (t) =>
     .replace(/\//g, ' gedeeld door ')
     .replace(/\^/g, ' tot de macht ')
     .replace(/√/g, ' wortel ')
+    .replace(/=/g, ' is ')
     .replace(/ +/g, ' ')
     .trim();
 
@@ -248,14 +259,20 @@ function teken() {
   paneel.querySelector('#rh-invnaam').textContent = doel;
   // Bij een uitdrukking met stappen (#319) staan de stappen op één rij, met = ertussen. Zo zie je ook een nieuwe
   // regel.
-  paneel.querySelector('#rh-invwaarde').textContent = (veld?.value || '').split('\n').join(' = ');
+  // In het vak voor tussenstappen (#393) is elke regel een vergelijking: daar staat ↵ tussen de regels.
+  const stappen = !!veld?.hasAttribute('data-stappen');
+  paneel.querySelector('#rh-invwaarde').textContent = (veld?.value || '')
+    .split('\n')
+    .join(stappen ? ' ↵ ' : ' = ');
   // Bij een veld voor een berekening krijgt het tabblad Toetsenbord rekentekens en haakjes, en bij een uitdrukking ook
-  // de letters, de macht, de wortel en de breukstreep.
+  // de letters, de macht, de wortel en de breukstreep. Bij tussenstappen ook = en of.
   const soort = veld?.hasAttribute('data-uitdrukking')
     ? `u${veld.dataset.uitdrukking}`
-    : veld?.hasAttribute('data-berekening')
-      ? 'reken'
-      : '';
+    : stappen
+      ? `u${veld.dataset.stappen}=`
+      : veld?.hasAttribute('data-berekening')
+        ? 'reken'
+        : '';
   if (soort !== rekenToetsen) {
     rekenToetsen = soort;
     const vak = paneel.querySelector('#rh-invtoetsen');
@@ -338,7 +355,8 @@ function typ(k) {
   }
   let t = veld.value;
   const deel = t.split(' ').pop();
-  if (veld.hasAttribute('data-uitdrukking')) t = uitdrukkingTyp(t, k);
+  if (veld.hasAttribute('data-uitdrukking') || veld.hasAttribute('data-stappen'))
+    t = uitdrukkingTyp(t, k);
   else if (veld.hasAttribute('data-berekening')) t = rekenTyp(t, k);
   else if (k === 'WIS') t = t.slice(0, -1);
   else if (k === 'LEEG') t = '';
@@ -352,7 +370,12 @@ function typ(k) {
   teken();
   if (k === 'REGEL') return zeg('Nieuwe regel.');
   // Een uitdrukking die te lezen is, leest een schermlezer voor zoals de site hem leest, zoals "a kwadraat".
-  zeg((veld.hasAttribute('data-uitdrukking') && UITDRUKKING.zeg?.(t)) || uitspraak(t) || 'leeg');
+  // In het vak voor tussenstappen alleen de regel waar de leerling typt.
+  zeg(
+    (veld.hasAttribute('data-uitdrukking') && UITDRUKKING.zeg?.(t)) ||
+      uitspraak(veld.hasAttribute('data-stappen') ? t.split('\n').pop() : t) ||
+      'leeg',
+  );
 }
 // Een toets in een veld voor een berekening. Een rekenteken krijgt een spatie ervoor en erna. Een min na een getal of
 // een haakje sluiten is een aftrekmin, en anders een negatieve min, die vast aan het getal erachter staat.
@@ -375,7 +398,8 @@ function uitdrukkingTyp(t, k) {
   if (k === 'REGEL') return kaal && !kaal.endsWith('\n') ? `${kaal}\n` : t;
   if (k === '-' && !/[\da-z)²³]$/.test(kaal)) return `${t}−`;
   if (k === '+' && (!kaal || kaal.endsWith('\n'))) return t;
-  if (k === '+' || k === '-' || k === '*') return `${kaal} ${{ '+': '+', '-': '−', '*': '·' }[k]} `;
+  if (k === '+' || k === '-' || k === '*' || k === '=' || k === 'OF')
+    return `${kaal} ${{ '+': '+', '-': '−', '*': '·', '=': '=', OF: 'of' }[k]} `;
   if (k === ' ') return /\d$/.test(t) ? `${t} ` : t;
   return t + k;
 }
@@ -470,7 +494,7 @@ function toetsenbord(e) {
   if (h().tab === 'toetsenbord' && uitdrukking()) {
     const t = { '×': '*', '·': '*', '−': '-', Backspace: 'WIS', Enter: 'CONTROLEER' };
     const r = t[e.key] ?? e.key;
-    if (/^[0-9a-z+\-*/^(),√ ]$/.test(r) || r === 'WIS' || r === 'CONTROLEER') {
+    if (/^[0-9a-z+\-*/^(),√ =]$/.test(r) || r === 'WIS' || r === 'CONTROLEER') {
       e.preventDefault();
       typ(r);
     }

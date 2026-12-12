@@ -17,6 +17,7 @@ import {
 } from './shared.js';
 import { graph } from '../figures.js';
 import { T } from '../typeset.js';
+import { TS } from '../tussenstappen.js';
 
 // De namen van de twee functies.
 const PAREN = [
@@ -327,6 +328,7 @@ function s337x() {
   return {
     q: T(`${tekst} snijden elkaar in twee punten. Bereken de x-coördinaten van die punten.`),
     fields: orFields([r, s]),
+    tussenstappen: TS([verschil(L, R)]),
     hint: T(
       `In een {{snijpunt|snijpunt}} zijn de functiewaarden gelijk. Los ${vgl} op: maak het {{lid|rechterlid}} 0 en {{ontbinden-in-factoren|ontbind}} in factoren.`,
     ),
@@ -360,6 +362,7 @@ function s338punten() {
     ]),
     fields: [...puntVelden('A', r, ya), ...puntVelden('B', s, yb, true)],
     compact: true,
+    tussenstappen: TS([verschil(L, R)]),
     hint: T(
       hor
         ? `Op de lijn y = ${R[2]} is y altijd ${R[2]}. Los ${vgl} op.`
@@ -456,6 +459,7 @@ function s339parabolen() {
     }),
     fields: rs.flatMap((x, i) => puntVelden(namen[i], x, ys[i], i > 0)),
     compact: true,
+    tussenstappen: TS([LR]),
     hint: T(
       `In een {{snijpunt|snijpunt}} zijn de functiewaarden gelijk. Los ${vgl} op: breng alle termen naar het {{lid|linkerlid}}. Vul daarna x in bij de eenvoudigste formule.`,
     ),
@@ -594,6 +598,8 @@ function s340figuur() {
       ...puntVelden('E', s, ye, true),
     ],
     compact: true,
+    // Twee vergelijkingen: f(x) = 0 voor A en B, en f(x) = g(x) voor D en E. En x = 0 voor C.
+    tussenstappen: TS([P, verschil(P, G), [0, 1, 0]]),
     hint: T(
       `Op de x-as is y = 0, dus los ${f}(x) = 0 op. Op de y-as is x = 0, dus bereken ${f}(0). Voor D en E los je ${f}(x) = ${g}(x) op.`,
     ),
@@ -681,6 +687,7 @@ function s341lengte() {
       { x: s, y: yb, label: 'B' },
     ]),
     fields,
+    tussenstappen: TS([verschil(L, R)]),
     hint: T(
       hor
         ? `Bereken eerst de x-coördinaten van A en B. A en B liggen op dezelfde hoogte.`
@@ -742,6 +749,7 @@ function golf() {
       `Een golfbal wordt weggeslagen vanaf punt O, aan de voet van een heuvel. Voor de baan van de bal geldt h = ${quad(L)}. De helling van de heuvel is een rechte lijn met h = ${quad(R)}. Hierbij is x de horizontale afstand tot O en h de hoogte, allebei in meter. Bereken waar de bal op de heuvel neerkomt: de afstand x en de hoogte h.`,
     ),
     fields: [F('x =', X, 'meter'), F('h =', h, 'meter')],
+    tussenstappen: TS([LR]),
     hint: T(
       'De bal komt op de heuvel neer als de bal en de heuvel even hoog zijn. Zet de twee formules gelijk aan elkaar en haal x buiten haakjes.',
     ),
@@ -796,6 +804,7 @@ function fontein() {
       `Een fontein spuit twee waterstralen uit dezelfde spuitmond${h0 ? `, die ${d(h0)} meter boven het water zit` : ', die precies op het water ligt'}. Voor straal A geldt h = ${quad(L)} en voor straal B geldt h = ${quad(R)}. Hierbij is x de horizontale afstand tot de spuitmond en h de hoogte boven het water, allebei in meter. Bereken op welke afstand x en op welke hoogte h de stralen elkaar kruisen.`,
     ),
     fields: [F('x =', X, 'meter'), F('h =', h, 'meter')],
+    tussenstappen: TS([LR]),
     hint: T(
       'Waar de stralen elkaar kruisen, zijn ze even hoog. Zet de twee formules gelijk aan elkaar, breng alles naar het {{lid|linkerlid}} en haal x buiten haakjes.',
     ),

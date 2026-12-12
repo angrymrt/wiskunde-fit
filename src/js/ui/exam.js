@@ -13,7 +13,7 @@ import {
 } from '../answers.js';
 import { drawnResult } from '../figures.js';
 import { ICONEN } from '../iconen.js';
-import { shuffle, rd, d, ap } from '../math.js';
+import { shuffle, rd, d, ap, STAPPEN } from '../math.js';
 import { DOMAINS, TOPICS, makeQuestion } from '../topics/index.js';
 import { group } from '../topics/shared.js';
 // De intro's en de namen van de vraagsoorten (#206).
@@ -120,6 +120,9 @@ function finishTest(iconen) {
         ? checkAnswer(x.q, x.vals)
         : { each: x.q.mc ? [false] : x.q.fields.map(() => false), ok: false };
     x.c = c;
+    // De tussenstappen tellen niet mee (#393). Bij een fout antwoord staat in de uitslag wel in welke regel
+    // het misging. Dat wordt nu bepaald, want de uitslag heeft het onderwerp later niet meer nodig.
+    if (!c.ok && x.q.tussenstappen) x.tussen = STAPPEN.melding?.(x.q, x.vals) || '';
     x.got = c.each.filter(Boolean).length;
     x.max = c.each.length;
     score += x.got;
@@ -270,7 +273,7 @@ function vToetsRes() {
   const question = (x, i) => {
     const share = shareHTML(x.skill, x.q),
       meld = meldHTML(x.skill, x.q);
-    return `<div class="resq"><div class="q-head"><div class="row" style="justify-content:space-between"><h3 class="plain-h">Vraag ${i + 1}</h3><span class="row">${bij.has(i) ? plaatje(bij.get(i), 28) : ''}<span class="tag ${x.c.ok ? 'good' : 'bad'}">${x.c.ok ? 'Goed' : x.got ? `${x.got} van ${x.max} goed` : 'Fout'}</span>${share.button}${meld.button}</span></div>${share.note}</div><div>${x.q.q}</div>${resultFig(x)}${answersHTML(x)}<details><summary>Uitwerking</summary>${stepsHTML(x.q.steps)}</details>${meld.panel}</div>`;
+    return `<div class="resq"><div class="q-head"><div class="row" style="justify-content:space-between"><h3 class="plain-h">Vraag ${i + 1}</h3><span class="row">${bij.has(i) ? plaatje(bij.get(i), 28) : ''}<span class="tag ${x.c.ok ? 'good' : 'bad'}">${x.c.ok ? 'Goed' : x.got ? `${x.got} van ${x.max} goed` : 'Fout'}</span>${share.button}${meld.button}</span></div>${share.note}</div><div>${x.q.q}</div>${resultFig(x)}${answersHTML(x)}${x.tussen ? `<p class="small">${x.tussen}</p>` : ''}<details><summary>Uitwerking</summary>${stepsHTML(x.q.steps)}</details>${meld.panel}</div>`;
   };
   return `${crumbs()}<div class="sheet res-head">${pageHead('Je resultaat')}
   <div class="res-score"><div class="score">${t.score}/${t.max}</div><div><p><b>Ongeveer een ${d(rd(gradeOf(t), 1))}</b></p><p class="small muted">In ${fmtT(t.time)} minuten. Cijfer = 1 + 9 × punten / maximum. Je docent kan anders normeren.</p></div></div>

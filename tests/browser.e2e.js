@@ -3414,6 +3414,106 @@ test('een berekening typ je zelf, ook met de Rekenhulp, en de site rekent hem na
   }
 });
 
+test('tussenstappen bij een vergelijking tellen niet mee, en de site zegt waar het misging (#393)', async () => {
+  const browser = await launch();
+  try {
+    const errors = [];
+    const link = '/snijpunten-van-een-parabool-en-een-lijn/oefenen?soort=337&seed=k3x9q';
+    for (const [breed, hoog, naam] of [
+      [390, 800, 'telefoon'],
+      [1100, 900, 'breed'],
+    ]) {
+      const p = await browser.newPage({
+        reducedMotion: 'reduce',
+        viewport: { width: breed, height: hoog },
+        // Breed in de donkere modus, om op de schermafbeelding na te kijken.
+        colorScheme: naam === 'breed' ? 'dark' : 'light',
+      });
+      p.on('pageerror', (e) => errors.push(e.message));
+      // f(x) = x² + x − 2 en g(x) = 4x + 2 snijden elkaar bij x = −1 en x = 4.
+      await p.goto(at(link));
+      await p.waitForSelector('#pst');
+      assert.match(await p.textContent('#pq'), /x2 \+ x − 2/);
+      assert.equal(await p.textContent('label.tussen > span'), 'Je tussenstappen (hoeft niet)');
+      assert.ok(
+        await p.$eval(
+          '#pf1',
+          (a) => !!(a.compareDocumentPosition(document.getElementById('pst')) & 4),
+        ),
+      );
+      // Een foute regel en een fout antwoord: de melding noemt de regel.
+      await fill(p, 'p', ['1', '-4']);
+      await p.fill(
+        '#pst',
+        'x^2 + x - 2 = 4x + 2\nx^2 - 3x - 4 = 0\n(x + 1)(x - 4) = 0\nx = 1 of x = -4',
+      );
+      // Onder het vak staat hoe de site de regels leest, met een schermlezer in woorden.
+      assert.equal(await p.$$eval('#pstz .uitdr-stap', (e) => e.length), 4);
+      assert.match(await p.textContent('#pstz .sr'), /Zo lees ik regel 4: x is 1 of x is min 4\./);
+      await p.click('#pform button[type="submit"]');
+      assert.match(
+        await p.textContent('#pfb'),
+        /^In je tussenstappen ging het mis in regel 4: x = 1 ∨ x = −4\./,
+      );
+      await p.screenshot({ path: `${shotDir}tussenstappen-${naam}.png`, fullPage: true });
+      if (naam === 'breed') {
+        await p.close();
+        continue;
+      }
+      // Zonder tussenstappen: alleen de gewone melding.
+      await p.fill('#pst', '');
+      await p.click('#pform button[type="submit"]');
+      assert.doesNotMatch(await p.textContent('#pfb'), /tussenstappen/);
+      // Leeg antwoord: de tussenstappen tellen niet als antwoord.
+      await fill(p, 'p', ['', '']);
+      await p.fill('#pst', 'x = -1 of x = 4');
+      await p.click('#pform button[type="submit"]');
+      assert.equal(await p.textContent('#pfb'), 'Vul eerst alle antwoorden in.');
+      // Een goed antwoord is goed, ook met een foute regel.
+      await fill(p, 'p', ['4', '-1']);
+      await p.fill('#pst', 'x = 1 of x = -4');
+      await p.click('#pform button[type="submit"]');
+      assert.equal(await p.textContent('#pfb'), 'Goed gedaan!');
+      // De Rekenhulp: het tabblad Toetsenbord heeft bij het vak ook =, of en een nieuwe regel.
+      await p.goto(at(link));
+      await p.waitForSelector('#pst');
+      await p.click('[data-act="rekenhulp"]');
+      await p.waitForSelector('#rekenhulp:not([hidden])');
+      await p.click('#rh-tab-toetsenbord');
+      await p.focus('#pst');
+      assert.ok(await p.$('.rh [data-k="V:="]'));
+      for (const k of [
+        'x',
+        '^',
+        '2',
+        '=',
+        '1',
+        '6',
+        'REGEL',
+        'x',
+        '=',
+        '4',
+        'OF',
+        'x',
+        '=',
+        '-',
+        '4',
+      ])
+        await p.click(`.rh [data-k="V:${k}"]`);
+      assert.equal(await p.inputValue('#pst'), 'x^2 = 16\nx = 4 of x = −4');
+      assert.equal(await p.$$eval('#pstz .uitdr-stap', (e) => e.length), 2);
+      await p.screenshot({ path: `${shotDir}tussenstappen-rekenhulp.png` });
+      // Bij een veld voor een getal zijn er geen = en of.
+      await p.focus('#pf0');
+      assert.equal(await p.$('.rh [data-k="V:="]'), null);
+      await p.close();
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
 test('op een telefoon is het oefenen een volledig scherm met een vaste kop en voet (#222)', async () => {
   const browser = await launch();
   try {

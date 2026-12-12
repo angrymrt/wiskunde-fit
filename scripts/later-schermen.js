@@ -35,6 +35,7 @@ const LATER = {
     'showDrawn',
     'tapGrid',
     'uitdrukkingVeld',
+    'stappenVeld',
     'toonUitdrukking',
   ],
   'stof.js': ['vPick', 'vMapping', 'vStof', 'vStofPractice'],

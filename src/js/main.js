@@ -1,7 +1,7 @@
 // Startpunt van de app: kiest het juiste scherm en verwerkt klikken en formulieren.
 import { Idiomorph } from 'idiomorph';
 import { checkAnswer, fillState, findTrap } from './answers.js';
-import { rd } from './math.js';
+import { rd, STAPPEN } from './math.js';
 import { TOPICS, TOPIC, basis, laadOnderwerpen } from './topics/index.js';
 import { MAPPING, MAPPINGS } from './mappings/index.js';
 import {
@@ -418,13 +418,13 @@ function watchPracticeBar() {
   barWatch = new IntersectionObserver(([e]) => bar.classList.toggle('away', e.isIntersecting));
   barWatch.observe(button);
 }
-// In het vak voor een uitdrukking geeft Enter een nieuwe regel voor de volgende stap (#319). Ctrl+Enter (of
-// Cmd+Enter) kijkt na, net als Enter in een gewoon veld.
+// In het vak voor een uitdrukking geeft Enter een nieuwe regel voor de volgende stap (#319), net als in het vak
+// voor tussenstappen (#393). Ctrl+Enter (of Cmd+Enter) kijkt na, net als Enter in een gewoon veld.
 app.addEventListener('keydown', (e) => {
   if (
     e.key !== 'Enter' ||
     !(e.ctrlKey || e.metaKey) ||
-    !e.target.matches?.('textarea[data-uitdrukking]')
+    !e.target.matches?.('textarea[data-uitdrukking], textarea[data-stappen]')
   )
     return;
   e.preventDefault();
@@ -932,10 +932,11 @@ app.addEventListener('submit', async (e) => {
       st.status = 'wrong';
       const trap = findTrap(st.q, vals);
       telValkuil(st, trap);
-      // Een melding is gewone tekst. Een wortel erin krijgt het getekende wortelteken (#331).
-      st.msg = trap?.m
-        ? wortelsIn(trap.m)
-        : 'Nog niet goed. Probeer het nog eens, of bekijk de hint.';
+      // Een melding is gewone tekst. Een wortel erin krijgt het getekende wortelteken (#331). Staat er in de
+      // tussenstappen een regel die niet klopt (#393), dan staat ervoor welke.
+      st.msg =
+        (STAPPEN.melding?.(st.q, vals) || '') +
+        (trap?.m ? wortelsIn(trap.m) : 'Nog niet goed. Probeer het nog eens, of bekijk de hint.');
     }
     render(c.ok ? '#nextq' : '#pfb');
     rolKlaar(st, roll);

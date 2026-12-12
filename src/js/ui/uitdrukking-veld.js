@@ -4,7 +4,7 @@
 // wiskundezetting, elke stap op een eigen regel met = ervoor. Het lezen zelf staat in uitdrukking.js,
 // dat met het onderwerp laadt. Dit bestand staat in interactief.js, dat ook met een onderwerp laadt, zodat
 // het eerste bezoek niet groter wordt. Het veld maken kan zonder DOM; alleen toonUitdrukking gebruikt die.
-import { UITDRUKKING } from '../math.js';
+import { STAPPEN, UITDRUKKING } from '../math.js';
 import { esc, T } from '../typeset.js';
 
 // Wat onder het veld staat. Het zichtbare deel is voor een schermlezer verborgen, want die leest de
@@ -40,11 +40,26 @@ function uitdrukkingVeld(q, i, pfx, waarde, cl, locked) {
   return `<label class="fld uitdr ${cl}">${f.pre ? `<span>${T(f.pre)}</span>` : ''}${input}</label><div class="uitdr-zien" id="${id}z">${zienHTML(waarde)}</div>${tip}`;
 }
 
-// Na elke toets in zo'n veld: zet onder het veld hoe het eruitziet.
-function toonUitdrukking(el) {
-  if (!el?.hasAttribute?.('data-uitdrukking')) return;
-  const zien = document.getElementById(`${el.id}z`);
-  if (zien) zien.innerHTML = zienHTML(el.value);
+// Het vak voor tussenstappen bij een vergelijking (#393), onder de antwoordvelden. Het is niet verplicht en telt
+// niet mee: wat erin staat, komt in de waarden van de vraag na die van de velden (readVals in question-form.js).
+// Elke regel is een vergelijking. Onder het vak staat hoe de site de regels leest; dat en het nakijken staan in
+// tussenstappen.js, dat met het onderwerp laadt en STAPPEN invult. De onbekende staat in data-stappen, voor de
+// toetsen van de Rekenhulp.
+function stappenVeld(q, pfx, waarde, locked) {
+  const id = `${pfx}st`,
+    x = q.tussenstappen.x;
+  return `<label class="fld uitdr tussen"><span>Je tussenstappen <span class="muted">(hoeft niet)</span></span><textarea id="${id}" rows="4" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="1000" data-stappen="${x}" aria-keyshortcuts="Control+Enter" aria-describedby="${id}u ${id}z" ${locked ? 'disabled' : ''}>${esc(waarde ?? '')}</textarea></label><div class="uitdr-zien" id="${id}z">${STAPPEN.zien?.(waarde, x) ?? ''}</div><p class="small muted" id="${id}u">Zet elke vergelijking op een eigen regel, zoals <span class="nowrap">${x}^2 - 6${x} + 5 = 0</span> en daaronder <span class="nowrap">${x} = 1 of ${x} = 5</span>. Een kwadraat typ je als ${x}^2. Je tussenstappen tellen niet mee, maar is je antwoord fout, dan zoek ik de regel waar het misging.</p>`;
 }
 
-export { uitdrukkingVeld, toonUitdrukking };
+// Na elke toets in zo'n veld: zet onder het veld hoe het eruitziet.
+function toonUitdrukking(el) {
+  const stappen = el?.hasAttribute?.('data-stappen');
+  if (!stappen && !el?.hasAttribute?.('data-uitdrukking')) return;
+  const zien = document.getElementById(`${el.id}z`);
+  if (zien)
+    zien.innerHTML = stappen
+      ? (STAPPEN.zien?.(el.value, el.dataset.stappen) ?? '')
+      : zienHTML(el.value);
+}
+
+export { uitdrukkingVeld, stappenVeld, toonUitdrukking };

@@ -4,7 +4,7 @@ import { BEREKENING, UITDRUKKING } from '../math.js';
 import { pathFor } from '../routes.js';
 import { topicOf } from '../stof.js';
 import { esc, T } from '../typeset.js';
-import { klaar as interactiefKlaar, uitdrukkingVeld } from './interactief.js';
+import { klaar as interactiefKlaar, stappenVeld, uitdrukkingVeld } from './interactief.js';
 import { MAX_TEKST, meldVoetHTML, melding, WAT } from './melden.js';
 import { app, state } from './state.js';
 
@@ -29,17 +29,23 @@ function fieldsHTML(q, pfx, vals = [], marks = null, locked = false) {
       // de tekst ervoor komt te staan.
       return `${br}<label class="fld${f.berekening ? ' bereken' : ''} ${cl}">${f.pre ? `<span>${T(f.pre)}</span>` : ''}${f.post ? `<span class="fin">${input}<span>${T(f.post)}</span></span>` : input}</label>`;
     })
-    .join('')}${q.teken ? '<div class="teken-knoppen"></div>' : ''}</div>`;
+    .join(
+      '',
+    )}${q.teken ? '<div class="teken-knoppen"></div>' : ''}${q.tussenstappen && interactiefKlaar() ? stappenVeld(q, pfx, vals[q.fields.length], locked) : ''}</div>`;
 }
+// De waarden van de velden. Heeft de vraag een vak voor tussenstappen (#393), dan staat wat daarin staat er
+// als laatste achter. Het nakijken kijkt alleen naar de velden, dus het telt niet mee.
 function readVals(q, pfx) {
   if (q.mc) {
     const c = app.querySelector(`input[name="${pfx}mc"]:checked`);
     return [c ? c.value : ''];
   }
-  return q.fields.map((f, i) => {
+  const vals = q.fields.map((f, i) => {
     const el = document.getElementById(pfx + 'f' + i);
     return el ? el.value : '';
   });
+  const st = q.tussenstappen && document.getElementById(`${pfx}st`);
+  return st ? [...vals, st.value] : vals;
 }
 // Een melding als een ingevuld veld niet te lezen is, of '' als alles te lezen is.
 function unreadable(q, vals) {

@@ -24,6 +24,7 @@ import {
 } from './shared.js';
 import { geo } from '../figures.js';
 import { T } from '../typeset.js';
+import { TS } from '../tussenstappen.js';
 
 // De grootste gemeenschappelijke deler van a, b en c.
 const ggd3 = ([a, b, c]) => gcd(gcd(a, b), c);
@@ -468,6 +469,7 @@ function s345kwadraat() {
   return {
     q: T(`Los op: ${e.tekst}. Rond zo nodig af op twee decimalen.`),
     fields: orFields(sols, { n: 2 }),
+    tussenstappen: TS([e.abc]),
     hint: T(
       'Er blijft geen term met x over. Herleid dus tot x^2 = c: zet de termen met x^2 links en de getallen rechts, en deel door het getal voor x^2. Daarna geeft x^2 = c dat x = √c ∨ x = -√c.',
     ),
@@ -526,6 +528,7 @@ function kwadraatAantal() {
         br: true,
       },
     ],
+    tussenstappen: TS([e.abc]),
     hint: T(
       'Zet de termen met x^2 links en de getallen rechts, en deel door het getal voor x^2. Is c negatief, 0 of positief?',
     ),
@@ -602,6 +605,7 @@ function s347oplossen() {
       { sel: METHODEN, a: methode, pre: 'De handigste manier is', label: 'Handigste manier' },
       ...fields,
     ],
+    tussenstappen: TS([e.abc]),
     hint: 'Kijk eerst of je kunt herleiden tot x² = c. Lukt dat niet, probeer dan te ontbinden in factoren. Gebruik de abc-formule alleen als het niet anders kan.',
     // Bij x² = c zegt waarom al waar het herleiden naartoe gaat; anders komt het na het herleiden.
     steps:
@@ -675,6 +679,7 @@ function s348vereenvoudigen() {
   return {
     q: T(`Los op: ${tekst}. Vereenvoudig eerst. Rond zo nodig af op twee decimalen.`),
     fields: orFields(alle, { n: 2 }),
+    tussenstappen: TS([LR]),
     hint: T(hint),
     steps: stappen,
     traps: traps.filter((t) => !gezien.includes(t.id) && gezien.push(t.id)),
@@ -1126,6 +1131,7 @@ function s350oplossen() {
     ),
     fig: s.fig,
     fields: [{ ...F(vraag.pre, ans, vraag.post), label: vraag.q }],
+    tussenstappen: TS([LR]),
     hint: T(
       `Schrijf eerst de oppervlakte als formule met x: verdeel de figuur in stukken. Stel die formule gelijk aan ${A}, maak het {{lid|rechterlid}} 0 en los de vergelijking op. Een lengte is niet negatief.`,
     ),

@@ -893,6 +893,8 @@ export {
   invullen,
   metUitdrukking,
   lees as leesUitdrukking,
+  html as uitdrukkingHTML,
+  zeg as uitdrukkingZeg,
   gelijk as uitdrukkingGelijk,
   oordeel as uitdrukkingOordeel,
   stappen as uitdrukkingStappen,

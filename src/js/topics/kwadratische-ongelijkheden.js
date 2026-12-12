@@ -35,6 +35,7 @@ import {
 } from '../ongelijkheden.js';
 import { contextGraph } from '../grafiekfiguren.js';
 import { T } from '../typeset.js';
+import { TS } from '../tussenstappen.js';
 
 // p − q en p + q voor twee rijen [a, b, c].
 const min = (p, q) => p.map((x, i) => x - q[i]);
@@ -162,6 +163,8 @@ function vraag(o) {
       puntjesVeld(`Dus ${ong} geeft`, vorm),
     ],
     compact: true,
+    // De tussenstappen gaan over de bijbehorende vergelijking.
+    tussenstappen: TS([min(P, G)]),
     hint: T(
       `Zet = in plaats van ${s0} en los die vergelijking op.${o.hint ? ` ${o.hint}` : ''} ${
         schets
@@ -686,6 +689,7 @@ function s365situatie() {
       { ...F('Dat duurt', duur, 'uur'), br: true, label: 'Hoe lang het duurt, in uren' },
     ],
     compact: true,
+    tussenstappen: TS([diff], 't'),
     hint: T(
       `Stel de ongelijkheid ${V} ${s0} ${c} op. Los eerst de bijbehorende vergelijking op. Kijk dan in de schets waar de grafiek ${kant} de lijn ligt, en let op 0 ≤ t ≤ ${S.t1}.`,
     ),
