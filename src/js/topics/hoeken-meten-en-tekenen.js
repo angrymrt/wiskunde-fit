@@ -449,7 +449,9 @@ function s380delen() {
         ? `${heel} is een {{gestrekte-hoek|gestrekte hoek}}: ${heel} = 180°.`
         : `${heel} = ${g}°.`,
     verh = soort === '1:2' ? '1 : 2' : '2 : 1';
-  const traps = [S.valkuil(t)];
+  // De eerste valkuil die past wint. De hele hoek of het andere deel tekenen kan 180 min het deel zijn (zoals 120 bij
+  // 60), daarom komt de verkeerde rij getallen pas daarna.
+  const traps = [];
   if (g <= 179)
     traps.push({
       id: 'hele-hoek-getekend',
@@ -468,7 +470,7 @@ function s380delen() {
       m: `Bij ${verh} zijn er niet twee maar 1 + 2 = 3 gelijke stukjes. Deel ${g} dus door 3.`,
     });
   }
-  traps.push(nietPrecies(t, [naam]));
+  traps.push(S.valkuil(t), nietPrecies(t, [naam]));
   return {
     q: T(
       deling
@@ -510,9 +512,9 @@ function s380delen() {
 // ---------------------------------------------------------------------------------------------
 // De uitleg.
 
-const VB_MEET = meetHoek({ graden: 128, stand: 10, draai: 1, naam: 'A', punten: ['B', 'C'] });
+const VB_MEET = meetHoek({ graden: 146, stand: 10, draai: 1, naam: 'A', punten: ['B', 'C'] });
 const VB_HOEK = { soort: 'hoektekenen', L: 'PQR', g: [55], stand: 0, draai: 1 };
-const VB_DRIE = { soort: 'hoektekenen', L: 'ABC', g: [40, 65], stand: 0, draai: 1 };
+const VB_DRIE = { soort: 'hoektekenen', L: 'ABC', g: [47, 74], stand: 0, draai: 1 };
 
 export default {
   slug: 'hoeken-meten-en-tekenen',
@@ -552,8 +554,8 @@ export default {
         q: T('Meet ∠BAC.') + VB_MEET,
         steps: [
           'Het 0-punt ligt op A en de lange zijde langs been AB.',
-          'Been AC gaat door de gradenboog bij 52 en 128.',
-          '∠BAC is stomp, dus groter dan 90°. Dus ∠BAC = 128°.',
+          'Been AC gaat door de gradenboog bij 34 en 146.',
+          '∠BAC is stomp, dus groter dan 90°. Dus ∠BAC = 146°.',
         ],
       },
       watch:
@@ -612,12 +614,12 @@ export default {
         'Stap 4: het {{snijpunt|snijpunt}} van de twee nieuwe benen is C.',
       ],
       ex: {
-        q: T('Teken △ABC met ∠A = 40° en ∠B = 65°. Zijde AB staat er al.'),
+        q: T('Teken △ABC met ∠A = 47° en ∠B = 74°. Zijde AB staat er al.'),
         steps: [
-          'Teken bij A een hoek van 40° en bij B een hoek van 65°.',
+          'Teken bij A een hoek van 47° en bij B een hoek van 74°.',
           'Het snijpunt van de benen is C.',
-          H(tekenAf(VB_DRIE, '40 65', 'Met hoek A van 40° en hoek B van 65°.')),
-          'Meet je ∠C, dan vind je 75°. Controle: 40 + 65 + 75 = 180.',
+          H(tekenAf(VB_DRIE, '47 74', 'Met hoek A van 47° en hoek B van 74°.')),
+          'Meet je ∠C, dan vind je 59°. Controle: 47 + 74 + 59 = 180.',
         ],
       },
     },

@@ -1258,7 +1258,7 @@ test(
   'een hoek en een driehoek teken je met de geodriehoek, met tikken, de knoppen en het toetsenbord (#399)',
   { timeout: 60_000 },
   async () => {
-    // Nog geen vraagsoort gebruikt dit, dus de test maakt de vragen zelf, als gegevens.
+    // De test maakt de vragen zelf, als gegevens, zodat de hoeken vaststaan.
     const S = SOORTEN.hoektekenen,
       hoek = { soort: 'hoektekenen', L: 'ABC', g: [65], stand: 15, draai: 1 },
       drie = { soort: 'hoektekenen', L: 'KLM', g: [50, 70], stand: 0, draai: 1 },

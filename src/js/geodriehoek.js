@@ -138,7 +138,13 @@ function uitsnede({ x, y, w, kant = 1, midden, benen = [], stip, leeg = '' }) {
       const q = p(stip.d, UIT_R);
       o += `<circle class="${stip.cls || 'dot'}" cx="${r1(q[0])}" cy="${r1(q[1])}" r="5"/>`;
     }
-    o += `<text class="tk" x="6" y="14">vergroot</text>`;
+    // Het woord staat links, tenzij daar op die hoogte een been loopt: dan staat het rechts.
+    const beenLinks = benen.some(
+      (b) =>
+        Math.abs(b.d - midden) <= span &&
+        w / 2 - (UIT_TOP + UIT_R - 11) * Math.tan(rad(kant * (b.d - midden))) < 72,
+    );
+    o += `<text class="tk" text-anchor="${beenLinks ? 'end' : 'start'}" x="${beenLinks ? w - 6 : 6}" y="14">vergroot</text>`;
   }
   return `<svg x="${r1(x)}" y="${r1(y)}" width="${w}" height="${UIT_H}" viewBox="0 0 ${w} ${UIT_H}">${o}<rect class="gl gr" fill="none" x="0.5" y="0.5" width="${w - 1}" height="${UIT_H - 1}"/></svg>`;
 }

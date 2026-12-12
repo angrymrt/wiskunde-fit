@@ -471,6 +471,9 @@ test('meetHoek: geldige SVG met de geodriehoek en een uitsnede bij het andere be
     assert.match(svg, new RegExp(`<text class="tn"[^>]*>${m}</text>`));
     assert.match(svg, new RegExp(`<text class="tn"[^>]*>${180 - m}</text>`));
   }
+  // Loopt er links in de uitsnede een been, dan staat "vergroot" rechts.
+  assert.match(meetHoek({ graden: 12, draai: -1 }), /text-anchor="end"[^>]*>vergroot/);
+  assert.match(meetHoek({ graden: 12, draai: 1 }), /text-anchor="start"[^>]*>vergroot/);
   assertSvg(meetHoek({ graden: 60, uitsnede: false }));
   assert.doesNotMatch(meetHoek({ graden: 60, uitsnede: false }), /vergroot/);
   assert.throws(() => meetHoek({ graden: 42.5 }));
