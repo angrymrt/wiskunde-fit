@@ -1255,6 +1255,131 @@ test(
 );
 
 test(
+  'een hoek en een driehoek teken je met de geodriehoek, met tikken, de knoppen en het toetsenbord (#399)',
+  { timeout: 60_000 },
+  async () => {
+    // Nog geen vraagsoort gebruikt dit, dus de test maakt de vragen zelf, als gegevens.
+    const S = SOORTEN.hoektekenen,
+      hoek = { soort: 'hoektekenen', L: 'ABC', g: [65], stand: 15, draai: 1 },
+      drie = { soort: 'hoektekenen', L: 'KLM', g: [50, 70], stand: 0, draai: 1 },
+      vraag = (t, tekst) => ({
+        q: tekst,
+        fig: tekenFig(t),
+        teken: t,
+        fields: [{ teken: true, a: t.g.join(' '), label: 'Je tekening' }],
+        hint: 'Kies het goede getal.',
+        steps: ['Zie de figuur.'],
+      });
+    // De plek op het scherm van d graden op de gradenboog bij hoekpunt k, in de eenheden van de viewBox.
+    const opBoog = (t, k, d) => {
+      const m = S.maat(t),
+        rad = (g) => (g * Math.PI) / 180,
+        P = k ? [5 * Math.cos(rad(t.stand)), 5 * Math.sin(rad(t.stand))] : [0, 0],
+        a = rad((k ? t.stand + 180 : t.stand) + (k ? -t.draai : t.draai) * d);
+      return [m.X(P[0] + 1.8 * Math.cos(a)), m.Y(P[1] + 1.8 * Math.sin(a))];
+    };
+    const browser = await launch();
+    try {
+      await mkdir(shotDir, { recursive: true });
+      for (const kleur of ['light', 'dark']) {
+        const errors = [];
+        const context = await browser.newContext({
+          viewport: { width: 360, height: 1000 },
+          colorScheme: kleur,
+        });
+        const p = await context.newPage();
+        p.on('pageerror', (e) => errors.push(e.message));
+        await p.goto(siteUrl);
+        const slug = 'lijnen-loodrecht-en-evenwijdig';
+        await p.evaluate((s) => wiskundefit.go({ name: 'topic', slug: s, oefen: true }), slug);
+        const show = (q) =>
+          p.evaluate(
+            ([s, q]) => {
+              for (const v of document.querySelectorAll('#pform input')) v.value = '';
+              Object.assign(wiskundefit.state.prac[s], {
+                q,
+                status: 'open',
+                vals: [],
+                marks: null,
+                msg: '',
+              });
+              wiskundefit.go({ name: 'topic', slug: s, oefen: true });
+            },
+            [slug, q],
+          );
+        const veld = () => p.$eval('#pf0', (e) => e.value);
+        const tik = async ([sx, sy]) => {
+          const svg = await p.$('svg[data-teken]');
+          // Na een klik op een knop kan de figuur half boven het scherm staan.
+          await svg.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+          const box = await svg.boundingBox();
+          const w = await svg.evaluate((s) => s.viewBox.baseVal.width);
+          await p.mouse.click(box.x + (sx * box.width) / w, box.y + (sy * box.width) / w);
+        };
+        const controleer = async () => {
+          await p.click('#pform button[type=submit]');
+          return p.textContent('.fb');
+        };
+
+        // Een hoek: een tik op de gradenboog, dan precies met de knoppen en het toetsenbord.
+        await show(vraag(hoek, 'Teken hoek BAC van 65°.'));
+        await p.waitForSelector('.teken-knoppen button');
+        // De figuur past op een telefoon zonder dat de pagina opzij schuift.
+        assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await tik(opBoog(hoek, 0, 60));
+        const na = +(await veld());
+        assert.ok(Math.abs(na - 60) <= 2, `na de tik ${na}`);
+        assert.equal(await p.locator('svg[data-teken] .getekend line.l1').count(), 1);
+        await p.click('#ptk-plus1');
+        assert.equal(+(await veld()), na + 1);
+        await p.focus('svg[data-teken]');
+        for (let i = na + 1; i < 65; i++) await p.keyboard.press('ArrowUp');
+        assert.equal(await veld(), '65');
+        await p.screenshot({ path: `${shotDir}teken-hoek-${kleur}.png`, fullPage: true });
+        assert.match(await controleer(), /Goed gedaan/);
+        // De verkeerde rij getallen is fout. De valkuil daarvoor staat in tests/tekenvragen.test.js: een functie kan niet
+        // mee naar de pagina.
+        await show(vraag(hoek, 'Teken hoek BAC van 65°.'));
+        await p.waitForSelector('.teken-knoppen button');
+        await p.focus('svg[data-teken]');
+        await p.keyboard.press('ArrowUp');
+        assert.equal(await veld(), '90');
+        for (let i = 0; i < 2; i++) await p.keyboard.press('PageUp');
+        for (let i = 0; i < 5; i++) await p.keyboard.press('ArrowUp');
+        assert.equal(await veld(), '115');
+        assert.doesNotMatch(await controleer(), /Goed gedaan/);
+
+        // Een driehoek: eerst bij K, dan de geodriehoek bij L. Een tik in de uitsnede zet de stip precies.
+        await show(vraag(drie, 'Teken driehoek KLM met ∠K = 50° en ∠L = 70°.'));
+        await p.waitForSelector('.teken-knoppen button');
+        await tik(opBoog(drie, 0, 50));
+        const m = S.maat(drie);
+        const k = +(await veld()).split(' ')[0];
+        // 12 pixels per graad, met het tiental bij de stip in het midden.
+        const midden = Math.round(k / 10) * 10;
+        await tik([4 + (m.w - 8) / 2 + (midden - 50) * 12, m.h0 + 8 + 28.5]);
+        assert.equal(await veld(), '50 ?');
+        await p.click('#ptk-geo1');
+        assert.equal(await p.getAttribute('#ptk-geo1', 'aria-pressed'), 'true');
+        await tik(opBoog(drie, 1, 70));
+        await p.focus('svg[data-teken]');
+        const l = +(await veld()).split(' ')[1];
+        for (let i = l; i < 70; i++) await p.keyboard.press('ArrowRight');
+        for (let i = l; i > 70; i--) await p.keyboard.press('ArrowLeft');
+        assert.equal(await veld(), '50 70');
+        assert.match(await p.textContent('#ptk-uitleg'), /De benen snijden elkaar in M\./);
+        await p.screenshot({ path: `${shotDir}teken-driehoek-${kleur}.png`, fullPage: true });
+        assert.match(await controleer(), /Goed gedaan/);
+        assert.deepEqual(errors, []);
+        await context.close();
+      }
+    } finally {
+      await browser.close();
+    }
+  },
+);
+
+test(
   'een groep velden en schetsen als keuzes werken bij oefenen en in de proeftoets',
   {
     timeout: 60_000,

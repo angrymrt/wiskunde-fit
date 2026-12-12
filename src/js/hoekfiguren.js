@@ -12,6 +12,15 @@
 // een eigen tekst, of een functie die de lijst met zinnen krijgt en de tekst teruggeeft.
 import { esc } from './typeset.js';
 import { attr, and, cap, num } from './figures.js';
+import {
+  GEO,
+  UIT_H,
+  geodriehoek,
+  halfVenster,
+  opDeBoog,
+  uitMidden,
+  uitsnede,
+} from './geodriehoek.js';
 
 const rad = (g) => (g * Math.PI) / 180;
 const r1 = (n) => n.toFixed(1);
@@ -965,4 +974,97 @@ function zandloperFig({
   });
 }
 
-export { hoekFig, losseHoek, puntMetLijnen, driehoekFig, zandloperFig, opRichting };
+// Een hoek met een geodriehoek erop, om te meten (#399), met daaronder een uitsnede van de gradenboog bij het andere
+// been, vergroot tot 12 pixels per graad. Zo lees je ook op een telefoon op 1 graad nauwkeurig af. De geodriehoek ligt
+// met het 0-punt op het hoekpunt en de lange zijde langs het eerste been. Opties:
+//  - graden: een heel getal van 1 tot en met 179, zodat het andere been precies op een streepje valt.
+//  - stand, draai, naam en punten zoals bij losseHoek. De gradenboog ligt aan de kant van het andere been. Met
+//    draai: 1 begint de buitenste rij getallen bij het eerste been met 0, met draai: -1 de binnenste rij.
+//  - uitsnede: false zonder uitsnede. w, maxH, desc en de rest zoals bij losseHoek.
+// De beschrijving zegt bij welke twee getallen het andere been staat, en of dat tussen het eerste been en de streep van
+// 90 in het midden ligt of erachter. Dat zie je ook in de figuur, maar welk getal de hoek is, zegt hij niet.
+function meetHoek({
+  graden,
+  stand = 0,
+  draai = 1,
+  naam = 'A',
+  punten,
+  uitsnede: metUitsnede = true,
+  w = 320,
+  maxH = 230,
+  desc,
+  ...rest
+}) {
+  if (!(Number.isInteger(graden) && graden >= 1 && graden <= 179))
+    throw new Error(`meetHoek: ${graden} graden`);
+  const [b, c] = punten || ['_1', '_2'],
+    midden = uitMidden(graden),
+    span = halfVenster(w - 8),
+    eerste = punten ? `been ${naam}${b}` : 'het eerste been',
+    zinnen = [
+      `Over de hoek ligt een geodriehoek, met het 0-punt op ${naam} en de lange zijde langs ${eerste}.`,
+      ...opDeBoog(graden, 'Het andere been', eerste),
+      metUitsnede ? 'Onder de figuur staat dat stuk van de gradenboog vergroot.' : '',
+    ].filter(Boolean);
+  // Het hoekpunt heet in hoekFig _0, zodat hoekFig er geen naam bij zet: die zou onder de geodriehoek kunnen vallen.
+  // De naam staat hier aan de andere kant van de lange zijde.
+  const O = '_0',
+    plekNaam = opRichting([0, 0], stand - draai * 90, 0.42);
+  const fig = losseHoek({
+    graden,
+    stand,
+    draai,
+    naam: O,
+    punten,
+    benen: [GEO.been, GEO.been],
+    boog: false,
+    recht: false,
+    w,
+    maxH,
+    begin: `Een hoek met hoekpunt ${naam}${punten ? ` en de benen ${naam}${b} en ${naam}${c}` : ''}.`,
+    ruim: [
+      ...[0, draai * 90, 180].map((g) => opRichting([0, 0], stand + g, GEO.h)),
+      opRichting([0, 0], stand - draai * 90, 0.6),
+    ],
+    // De benen nog een keer, boven op de geodriehoek, zodat je ziet bij welk streepje het andere been staat.
+    extra: ({ P, s }) => {
+      const q = P(plekNaam);
+      return (
+        geodriehoek({
+          O: P(O),
+          a: stand,
+          kant: draai,
+          h: GEO.h * s,
+          R: GEO.R * s,
+          venster: metUitsnede && [midden - span, midden + span],
+        }) +
+        [b, c].map((k) => lijnSvg(P(O), P(k), 's')).join('') +
+        `<text class="ti" text-anchor="middle" x="${r1(q[0])}" y="${r1(q[1] + 5)}">${esc(naam)}</text>`
+      );
+    },
+    desc: (z) => {
+      const alle = [...z, ...zinnen];
+      return typeof desc === 'function' ? desc(alle) : desc || alle.join(' ');
+    },
+    ...rest,
+  });
+  if (!metUitsnede) return fig;
+  const [, W, H] = fig.match(/width="(\d+)" height="(\d+)"/).map(Number),
+    breed = Math.max(W, 300),
+    hoog = H + 8 + UIT_H;
+  return `<svg class="fig" role="img" aria-label="${fig.match(/aria-label="([^"]*)"/)[1]}" width="${breed}" height="${hoog}" viewBox="0 0 ${breed} ${hoog}"><g transform="translate(${(breed - W) / 2} 0)">${fig.slice(fig.indexOf('>') + 1, -6)}</g>${uitsnede(
+    {
+      x: 4,
+      y: H + 8,
+      w: breed - 8,
+      kant: draai,
+      midden,
+      benen: [
+        { d: 0, cls: 's' },
+        { d: graden, cls: 's' },
+      ],
+    },
+  )}</svg>`;
+}
+
+export { hoekFig, losseHoek, puntMetLijnen, driehoekFig, zandloperFig, opRichting, meetHoek };

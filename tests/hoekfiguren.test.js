@@ -10,8 +10,10 @@ import {
   puntMetLijnen,
   driehoekFig,
   zandloperFig,
+  meetHoek,
 } from '../src/js/hoekfiguren.js';
 import { TOPIC, makeQuestion } from '../src/js/topics/index.js';
+import { getallen, uitGraden, uitMidden } from '../src/js/geodriehoek.js';
 
 const label = (svg) => svg.match(/aria-label="([^"]*)"/)[1];
 
@@ -449,4 +451,55 @@ test('veel halve lijnen door een punt: de naam blijft met een stip bij het punt'
       const d = Math.hypot(m.c[0] - +stip[1] - dx, m.c[1] - +stip[2] - dy);
       assert.ok(d <= 28, `M staat ${d.toFixed(0)} px van het punt, met ${n} halve lijnen`);
     }
+});
+
+// De geodriehoek over een hoek, om te meten (#399): meetHoek() in hoekfiguren.js, met geodriehoek.js.
+test('meetHoek: geldige SVG met de geodriehoek en een uitsnede bij het andere been', () => {
+  for (const [graden, stand, draai] of [
+    [43, 0, 1],
+    [127, 20, -1],
+    [8, 200, 1],
+    [90, 90, -1],
+    [179, 0, 1],
+    [1, 315, -1],
+  ]) {
+    const svg = meetHoek({ graden, stand, draai, punten: ['B', 'C'] });
+    assertSvg(svg);
+    assert.match(svg, /vergroot/);
+    // In de uitsnede staan bij het tiental bij het andere been twee getallen, samen 180.
+    const m = Math.round(graden / 10) * 10;
+    assert.match(svg, new RegExp(`<text class="tn"[^>]*>${m}</text>`));
+    assert.match(svg, new RegExp(`<text class="tn"[^>]*>${180 - m}</text>`));
+  }
+  assertSvg(meetHoek({ graden: 60, uitsnede: false }));
+  assert.doesNotMatch(meetHoek({ graden: 60, uitsnede: false }), /vergroot/);
+  assert.throws(() => meetHoek({ graden: 42.5 }));
+  assert.throws(() => meetHoek({ graden: 180 }));
+});
+
+test('meetHoek: de beschrijving zegt bij welke twee getallen het been staat, maar niet welk de hoek is', () => {
+  const scherp = label(meetHoek({ graden: 43, punten: ['B', 'C'] }));
+  assert.match(scherp, /Een hoek met hoekpunt A en de benen AB en AC\./);
+  assert.match(scherp, /0-punt op A en de lange zijde langs been AB/);
+  assert.match(scherp, /bij 43 op de ene rij en 137 op de andere rij/);
+  assert.match(scherp, /tussen been AB en de streep van 90/);
+  assert.doesNotMatch(scherp, /43°|scherp|stomp/);
+  // Bij een stompe hoek staan dezelfde soort getallen: het kleinste eerst.
+  const stomp = label(meetHoek({ graden: 137, draai: -1, naam: 'P' }));
+  assert.match(stomp, /bij 43 op de ene rij en 137 op de andere rij/);
+  assert.match(stomp, /voorbij de streep van 90 in het midden, verder van het eerste been af/);
+  assert.match(label(meetHoek({ graden: 90 })), /bij 90, op allebei de rijen/);
+});
+
+test('geodriehoek: welke rij bij het been met 0 begint, hangt af van de kant', () => {
+  // Met kant 1 begint de buitenste rij bij het been met 0, met kant -1 de binnenste.
+  assert.deepEqual(getallen(1, 30), [30, 150]);
+  assert.deepEqual(getallen(-1, 30), [150, 30]);
+  // Een tik in de uitsnede: in het midden is het midden, en 2 graden opzij is 24 pixels.
+  const w = 300;
+  assert.equal(Math.round(uitGraden(w, 1, 50, w / 2, 28)), 50);
+  assert.ok(Math.abs(uitGraden(w, 1, 50, w / 2 - 24, 28.5) - 52) < 0.05);
+  assert.ok(Math.abs(uitGraden(w, -1, 50, w / 2 - 24, 28.5) - 48) < 0.05);
+  assert.equal(uitMidden(44), 40);
+  assert.equal(uitMidden(178), 180);
 });
