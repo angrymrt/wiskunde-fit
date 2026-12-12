@@ -43,11 +43,13 @@ function stappenBron(q, pfx, waarde, locked) {
   return `<input type="hidden" id="${pfx}st" data-stappen="${q.tussenstappen.x}" value="${esc(waarde ?? '').replace(/"/g, '&quot;')}"${locked ? ' disabled' : ''}>`;
 }
 // De naam van een antwoordveld voor Neem over in het tabblad Stappen: wat vlak voor de laatste = in de tekst voor
-// het veld staat, zoals x bij "∨ x =" of "f(x) = g(x) geeft x =", en x^2 bij "x^2 =". Een veld zonder = ervoor,
-// zoals een coördinaat in A(…, …), een keuzelijst of een veld voor een berekening, heeft geen naam.
+// het veld staat, zoals x bij "∨ x =" of "f(x) = g(x) geeft x =", en x^2 bij "x^2 =". Een naam is een letter of een
+// woord, ook met een index (x_A) of een kwadraat: een getal of een berekening zoals "20 * 6 =" is geen naam. Een veld
+// zonder = ervoor, zoals een coördinaat in A(…, …), een keuzelijst of een veld voor een berekening, heeft geen naam.
 function stapNaam(f) {
   if (f.sel || f.teken || f.berekening || f.uitdrukking) return '';
-  return /(?:^|\s)([^\s=(),:]+)\s*=\s*$/.exec(f.pre ?? '')?.[1] ?? '';
+  const naam = /(?:^|\s)([^\s=(),:]+)\s*=\s*$/.exec(f.pre ?? '')?.[1] ?? '';
+  return /^[a-z]+(_[a-z0-9]+)?(\^2|²)?$/i.test(naam) ? naam : '';
 }
 // Zo vindt de leerling het tabblad Stappen, zonder dat de Rekenhulp vanzelf opent. Op een telefoon staat de
 // Rekenhulp er al; dan gaat de knop naar het tabblad.
@@ -139,15 +141,34 @@ function stapAttrs(q) {
   const namen = (q.fields ?? []).map(stapNaam);
   return ` data-stap="${s.letters}"${s.of ? ' data-stap-of' : ''}${namen.some(Boolean) ? ` data-namen="${esc(namen.join('|'))}"` : ''}`;
 }
+// De losse letters die in de vraag in wiskundezetting staan, zoals x, s of p in "Los op: 4p = 1". Kleine letters
+// eerst, met x voorop. Een letter die ergens voor een haakje staat, zoals de f van f(x) of de P van een punt, telt niet.
+function vraagLetters(q) {
+  const tekst = [q.q, ...(q.fields ?? []).flatMap((f) => [T(f.pre ?? ''), T(f.post ?? '')])]
+    .join(' ')
+    .replace(/<svg[\s\S]*?<\/svg>/g, '');
+  const gevonden = [...tekst.matchAll(/<span class="v">([a-z])<\/span>/gi)].map((m) => m[1]);
+  const functies = new Set(
+    [...tekst.matchAll(/<span class="v">([a-z])<\/span>(?:<sub>[^<]*<\/sub>)?\(/gi)].map(
+      (m) => m[1],
+    ),
+  );
+  const rang = (l) => (l === 'x' ? 0 : l === l.toLowerCase() ? 1 : 2);
+  return [...new Set(gevonden)].filter((l) => !functies.has(l)).sort((a, b) => rang(a) - rang(b));
+}
 // Welke letters en of het tabblad Stappen bij een vraag heeft, of null als het tabblad er niet is. De letters zijn de
-// onbekende bij tussenstappen die de site nakijkt (#393) en de letters uit de namen van de velden van een of twee
-// letters, zoals x, t, x^2 of A en B bij AB, hoogstens vier. Een woord als lengte telt niet. ± en of horen bij een
-// vraag met tussenstappen, en bij een vraag met x = … ∨ x = ….
+// onbekende bij tussenstappen die de site nakijkt (#393), de letters uit de namen van de velden van een of twee
+// letters, zoals x, t, x^2 of A en B bij AB, en dan de letters uit de vraag (vraagLetters), hoogstens vier. Een woord
+// als lengte telt niet. ± en of horen bij een vraag met tussenstappen, en bij een vraag met x = … ∨ x = ….
 function stapToetsen(q) {
   if (q.fields?.some((f) => f.uitdrukking)) return null;
   const namen = (q.fields ?? []).map(stapNaam).filter((n) => /^[a-z]{1,2}(\^2)?$/i.test(n));
   const letters = [
-    ...new Set([...(q.tussenstappen?.x ?? ''), ...namen.join('').replace(/\^2/g, '')]),
+    ...new Set([
+      ...(q.tussenstappen?.x ?? ''),
+      ...namen.join('').replace(/\^2/g, ''),
+      ...vraagLetters(q),
+    ]),
   ].slice(0, 4);
   const of = !!q.tussenstappen || !!q.fields?.some((f) => /^\s*∨/.test(f.pre ?? ''));
   return { letters: letters.join(''), of };

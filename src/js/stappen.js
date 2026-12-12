@@ -91,18 +91,22 @@ const isNaam = (s) => /^[a-z]{1,2}(\^2)?$/i.test(s);
 const vulbaar = (v) => v && (v.soort ?? 'getal') !== 'keuze';
 
 // Een eenheid achter het getal mag, als die ook achter het veld staat: 12 cm in een veld met cm erachter wordt 12.
-// Een andere eenheid blijft staan, en dan is het geen getal.
+// Een andere eenheid blijft staan, en dan is het geen getal. Een eenheid met per, zoals km per uur, telt alleen in
+// zijn geheel: 12 km is een afstand en geen snelheid.
 function zonderEenheid(t, eenheid = '') {
-  const e = /^[a-z%°€][a-z0-9²³^]*/i.exec(String(eenheid).trim())?.[0];
+  const achter = String(eenheid).trim();
+  const [, e, per] =
+    /^([a-z%°€][a-z0-9²³^]*)(?:(?:\s+per\s+|\s*\/\s*)([a-z][a-z0-9²³^]*))?/i.exec(achter) ?? [];
   if (!e) return t;
-  const gelijk = (u) =>
-    u.replace(/\^/g, '').replace(/²/g, '2').replace(/³/g, '3') ===
-      e.replace(/\^/g, '').replace(/²/g, '2').replace(/³/g, '3') ||
-    u === { euro: '€', graden: '°' }[e];
+  const kaal = (u) => u.replace(/\^/g, '').replace(/²/g, '2').replace(/³/g, '3');
+  const gelijk = (u) => kaal(u) === kaal(e) || u === { euro: '€', graden: '°' }[e];
   let s = t.trim();
   if (e === 'euro' && s.startsWith('€')) s = s.slice(1).trim();
-  const m = /^(.*\d)\s*([a-z%°€][a-z0-9²³^]*)$/i.exec(s);
-  return m && gelijk(m[2]) ? m[1].trim() : s;
+  const m = /^(.*\d)\s*([a-z%°€][a-z0-9²³^]*)(?:(?:\s+per\s+|\s*\/\s*)([a-z][a-z0-9²³^]*))?$/i.exec(
+    s,
+  );
+  const past = m && gelijk(m[2]) && (per ? !!m[3] && kaal(m[3]) === kaal(per) : !m[3]);
+  return past ? m[1].trim() : s;
 }
 
 function overnemen(raw, velden, opties) {
@@ -133,7 +137,7 @@ function overnemen(raw, velden, opties) {
 
 // Met namen: elk deel is naam = getal (zie overnemen).
 function metNamen(regel, velden, x, zoals) {
-  const nogGeen = `De laatste regel is nog geen ${x ? 'oplossing' : 'antwoord'}.${zoals ? ` Overnemen kan met een regel zoals ${zoals}.` : ''}`;
+  const nogGeen = `De laatste regel is nog geen ${x ? 'oplossing' : 'antwoord'}. ${zoals ? `Overnemen kan met een regel zoals ${zoals}.` : 'Overnemen kan met alleen het antwoord, of met een berekening met het antwoord achter de =.'}`;
   const per = new Map();
   for (const deel of regel.split(OF)) {
     const kanten = deel.split(/=|≈/).map((k) => k.trim());
@@ -195,13 +199,35 @@ function metNamen(regel, velden, x, zoals) {
   return { vul: vul.sort((a, b) => a[0] - b[0]) };
 }
 
-// Mag de regel zonder naam in het gekozen veld? Alleen een regel zonder of, waarvan het begin niet over een letter
-// van de vraag gaat (de onbekende en de namen van de velden van een of twee letters), en geen losse naam is als de
-// velden namen hebben.
+// Staat er in dit stuk voor een = een onbekende met een coëfficiënt of in een uitdrukking, zoals 4p, s + 1, √x, AB²
+// of 2 · lengte? Dan is wat achter de = staat niet de waarde die de leerling als antwoord opschreef. Een naam alleen,
+// zoals p, KL, opp of f(3), en een berekening met getallen en eenheden mogen wel. Bij twijfel is het een onbekende.
+function metOnbekende(kant) {
+  const s = kant
+    .trim()
+    .replace(/∠\s*|^hoek\s+/gi, '')
+    .replace(/^[a-z ]{3,}:/i, '')
+    // Een eenheid achter een getal is geen onbekende. m, g en l alleen met een spatie ervoor, want 4m kan 4 · m zijn.
+    .replace(/(\d)\s*(?:mm|cm|dm|km|kg|ml)(?:\^?[23]|[²³])?(?![a-z])/gi, '$1')
+    .replace(/(\d)\s+[mgl](?:\^?[23]|[²³])?(?![a-z])/g, '$1')
+    .replace(/(?:wortel|sqrt|sin|cos|tan)(?:\^?-1|⁻¹)?/gi, '√')
+    .trim();
+  if (/^(?:[a-z]+(?:_[a-z0-9]+)?|[a-z]\(\s*[-−]?\d+(?:,\d+)?\s*\))$/i.test(s)) return false;
+  return (
+    /(^|[^a-z])[a-z]([^a-z]|$)/i.test(s) || // Een losse letter.
+    /\d[a-z]|\d\s*[a-z]{2}(?![a-z])/i.test(s) || // Een getal ervoor, zoals 2KL of 2 KL.
+    /[a-z]\)*\s*[-+−·*/:×÷^²³]|[-+−·*/:×÷√]\s*\(*\s*[a-z]/i.test(s) // In een berekening.
+  );
+}
+
+// Mag de regel zonder naam in het gekozen veld? Alleen een regel zonder of, zonder onbekende voor een = (zie
+// metOnbekende), waarvan het begin niet over een letter van de vraag gaat (de onbekende en de namen van de velden van
+// een of twee letters), en geen losse naam is als de velden namen hebben.
 function zonderNaam(regel, velden, x) {
   if (regel.split(OF).length > 1) return false;
   const kanten = regel.split(/=|≈/);
   const L = kanten[0].trim();
+  if (kanten.slice(0, -1).some(metOnbekende)) return false;
   const namen = velden.filter((v) => v.naam).map((v) => naamVan(v.naam));
   if (kanten.length > 1 && namen.length && isNaam(naamVan(L))) return false;
   const letters = new Set([...namen.filter(isNaam).join('').replace(/\^2/g, ''), ...(x ?? '')]);

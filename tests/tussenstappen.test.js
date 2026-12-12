@@ -591,6 +591,94 @@ test('Neem over bij meer velden: in het gekozen veld, of met een naam in het vel
   assert.match(los('a = 3 of a = 4', [veld()]).reden, /geen antwoordveld voor a/);
 });
 
+test('Neem over vult niets als er voor de = een onbekende in een berekening staat', () => {
+  const v = [veld()];
+  for (const regel of [
+    '4p = 1',
+    '3x = 15',
+    '10x = 80',
+    's + 1 = 11',
+    '√x = 4',
+    'x^2 = 16',
+    '2 · KL = 10',
+    '2 KL = 10',
+    'KL + 3 = 8',
+    'AB^2 = 9 + 16 = 25',
+    'KL² = 100',
+    '2 · lengte = 10',
+    'y = 2 · x + 1 = 7',
+    'tan(A) = 0,75',
+    '4m = 12',
+  ])
+    assert.match(los(regel, v).reden ?? '', /nog geen antwoord|geen antwoordveld/, regel);
+  for (const [regel, w] of [
+    ['KL = √100 = 10', '10'],
+    ['opp = 12', '12'],
+    ['689 · 1 = 689', '689'],
+    ['689000', '689000'],
+    ['p = 1 : 4 = 0,25', '0,25'],
+    ['f(3) = 2 · 3 + 1 = 7', '7'],
+    ['∠A = 30', '30'],
+    ['3 cm · 4 cm = 12', '12'],
+    ['3 m · 4 m = 12', '12'],
+    ['12 · sin(30) = 6', '6'],
+    ['totaal: 3 · 4 = 12', '12'],
+    ['20% van 50 = 10', '10'],
+  ])
+    assert.deepEqual(los(regel, v).vul, [[0, w]], regel);
+});
+
+test('Neem over vult een snelheid niet met een afstand', () => {
+  const v = [veld({ eenheid: 'km per uur' })];
+  assert.match(los('3 · 4 = 12 km', v).reden, /nog geen getal/);
+  assert.deepEqual(los('24 : 2 = 12 km per uur', v).vul, [[0, '12']]);
+  assert.deepEqual(los('24 : 2 = 12 km/uur', v).vul, [[0, '12']]);
+  assert.deepEqual(los('12', v).vul, [[0, '12']]);
+  assert.match(los('12 km/uur', [veld({ eenheid: 'km' })]).reden, /nog geen getal/);
+});
+
+test('bij elke vraagsoort zijn de veldnamen woorden, en 4x = 8 vult nooit 8 in', () => {
+  for (const skill of TOPICS.flatMap((t) => t.skills))
+    for (let seed = 1; seed <= 5; seed++) {
+      const q = makeQuestion(skill, seed);
+      if (!q.fields || !stapTab(q)) continue;
+      const velden = veldenVan(q).map((v, i) => ({
+        ...veld(),
+        ...v,
+        soort: q.fields[i].sel || q.fields[i].teken ? 'keuze' : 'getal',
+      }));
+      for (const { naam } of velden)
+        assert.match(naam, /^([a-z]+(_[a-z0-9]+)?(\^2|²)?)?$/i, `${skill.id} seed ${seed}`);
+      const x = q.tussenstappen?.x ?? null;
+      for (const regel of ['4x = 8', '4p = 8', 's + 1 = 8', '2 · KL = 8'])
+        assert.equal(
+          overnemen(regel, velden, { x, doel: 0 }).vul,
+          undefined,
+          `${skill.id} seed ${seed}: ${regel}`,
+        );
+    }
+});
+
+test('de toetsen hebben de letter die alleen in de vraag staat', () => {
+  for (const [id, letter] of [
+    [26, 'x'],
+    [34, 'x'],
+    [85, 'x'],
+    [140], // De letter verschilt per vraag.
+    [332, 'p'],
+  ])
+    for (let seed = 1; seed <= 5; seed++) {
+      const q = makeQuestion(soort(id), seed);
+      const s = stapTab(q);
+      const l = letter ?? /<span class="v">([a-z])<\/span>/.exec(q.q)?.[1];
+      // Met ± en of passen er maar twee letters op de toetsen.
+      assert.ok(
+        l && s.letters.slice(0, s.of ? 2 : 4).includes(l),
+        `${id} seed ${seed}: ${s.letters}`,
+      );
+    }
+});
+
 test('Neem over vult een keuzelijst of een tekening nooit, en een veld voor een berekening alleen met een berekening', () => {
   const keuze = [veld({ soort: 'keuze' })];
   assert.match(los('12', keuze).reden, /geen veld om iets in te zetten/);
@@ -663,8 +751,9 @@ test('het tabblad Stappen staat bij elke vraag met een Rekenhulp, behalve bij ee
     of: true,
   });
   assert.deepEqual(stapTab({ fields: [{ pre: 'AB =' }] }), { letters: 'AB', of: false });
+  // De namen van de velden eerst, dan de letters uit de tekst.
   assert.deepEqual(stapTab({ fields: [{ pre: 'u = 0 geeft lengte =' }, { pre: 'x^2 =' }] }), {
-    letters: 'x',
+    letters: 'xu',
     of: false,
   });
   assert.deepEqual(stapTab({ mc: { opts: ['a', 'b'], a: 0 } }), { letters: '', of: false });
