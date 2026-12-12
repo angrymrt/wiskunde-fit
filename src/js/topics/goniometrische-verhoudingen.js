@@ -1376,7 +1376,7 @@ export default {
     {
       t: 'Een hulplijn in een gelijkbenige driehoek',
       p: [
-        'In een driehoek zonder rechte hoek kun je niet meteen met sin, cos of tan rekenen. Teken dan een {{=hulplijn|hulplijn}}: een {{=loodlijn|loodlijn}} uit een hoekpunt op de zijde tegenover dat hoekpunt. Zo maak je rechthoekige driehoeken.',
+        'In een driehoek zonder rechte hoek kun je niet meteen met sin, cos of tan rekenen. Teken dan een {{=hulplijn|hulplijn}}: een {{loodlijn|loodlijn}} uit een hoekpunt op de zijde tegenover dat hoekpunt. Zo maak je rechthoekige driehoeken.',
         'In een gelijkbenige driehoek halveert de loodlijn uit de top de basis. De twee {{=basishoeken|basishoeken}} zijn gelijk, en de {{=tophoek|tophoek}} vind je met de hoekensom: de hoeken van een driehoek zijn samen 180°. Schrijf bij elke hoek die je zo vindt de reden erbij.',
       ],
       ex: {

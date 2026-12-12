@@ -227,8 +227,8 @@ export const WOORDEN = {
   },
   evenwijdig: {
     naam: 'evenwijdig',
-    uitleg: 'Lijnen die even steil lopen en elkaar daarom nooit snijden. Je schrijft k // l.',
-    onderwerp: 'lineaire-formule-opstellen',
+    uitleg: 'Lijnen die dezelfde kant op lopen en elkaar daarom nooit snijden. Je schrijft k // l.',
+    onderwerp: 'lijnen-loodrecht-en-evenwijdig',
   },
   functiewaarde: {
     naam: 'functiewaarde',
@@ -591,7 +591,7 @@ export const WOORDEN = {
     naam: 'loodlijn',
     uitleg:
       'Een lijn die loodrecht op een andere lijn staat, dus met een hoek van 90°. De loodlijn uit een hoekpunt van een driehoek op de zijde tegenover dat hoekpunt is een hoogtelijn.',
-    onderwerp: 'goniometrische-verhoudingen',
+    onderwerp: 'lijnen-loodrecht-en-evenwijdig',
   },
   basishoeken: {
     naam: 'basishoeken',

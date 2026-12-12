@@ -317,26 +317,26 @@ const IS = {
 const groterDanGestrekt = (h) => h > 180;
 const UITSPRAKEN = [
   {
-    t: 'De helft van een stompe hoek is altijd een scherpe hoek.',
+    t: 'Een derde deel van een stompe hoek is altijd een scherpe hoek.',
     van: [STOMP],
-    uit: (x) => x / 2,
+    uit: (x) => x / 3,
     dan: IS[SCHERP],
     waar: true,
     uitleg: [
       'Een stompe hoek is kleiner dan 180°.',
-      'De helft ervan is dan kleiner dan 90°: een scherpe hoek.',
+      'Een derde deel ervan is dan kleiner dan 180 : 3 = 60°: een scherpe hoek.',
     ],
   },
   {
-    t: 'Het dubbele van een scherpe hoek is altijd een stompe hoek.',
+    t: 'Twee keer een scherpe hoek is altijd groter dan een rechte hoek.',
     van: [SCHERP],
     uit: (x) => 2 * x,
-    dan: IS[STOMP],
+    dan: (h) => h > 90,
     waar: false,
     tegen: [30],
     uitleg: [
-      'Neem een scherpe hoek van 30°. Het dubbele is 2 * 30 = 60°.',
-      '60° is kleiner dan 90°: dat is nog steeds een scherpe hoek.',
+      'Neem een scherpe hoek van 30°. Twee keer zo groot is 2 * 30 = 60°.',
+      '60° is kleiner dan 90°: dat is kleiner dan een rechte hoek.',
     ],
   },
   {
@@ -653,7 +653,7 @@ const DRAAIERS = [
   ['Een draaimolen', 'de draaimolen'],
   ['Het rad van een spel', 'het rad'],
   ['Een kraan op een bouwplaats', 'de kraan'],
-  ['Een kunstschaatser', 'de schaatser'],
+  ['Een danser', 'de danser'],
   ['Een draaistoel', 'de stoel'],
 ];
 
@@ -796,13 +796,13 @@ const VERDEELD = [
   },
   {
     zin: (n) =>
-      `Een reuzenrad heeft ${n} gondels, die even ver uit elkaar hangen. Vanuit het midden loopt naar elke gondel een spaak.`,
+      `Een draaimolen heeft ${n} paardjes, die even ver uit elkaar staan. Vanuit het midden loopt naar elk paardje een stang.`,
     ns: [8, 9, 10, 12, 18, 20],
-    delen: 'gondels',
-    hoek: 'de hoek tussen twee spaken naast elkaar',
-    lijnen: 'de spaken',
-    wie: 'het reuzenrad',
-    verder: (k) => `Het reuzenrad draait tot elke gondel ${k} plaatsen verder is.`,
+    delen: 'paardjes',
+    hoek: 'de hoek tussen twee stangen naast elkaar',
+    lijnen: 'de stangen',
+    wie: 'de draaimolen',
+    verder: (k) => `De draaimolen draait tot elk paardje ${k} plaatsen verder is.`,
   },
   {
     zin: (n) => `Een ventilator heeft ${n} bladen, die even ver uit elkaar staan.`,
@@ -944,8 +944,8 @@ const s373draaien = () =>
 const RONDDRAAIERS = [
   { wie: 'De radar op een schip', kort: 'de radar', min: false, Ts: [4, 5, 6, 8, 10, 12] },
   {
-    wie: 'Het licht van een vuurtoren',
-    kort: 'het licht',
+    wie: 'Een tuinsproeier',
+    kort: 'de sproeier',
     min: false,
     Ts: [5, 6, 8, 9, 10, 12, 15, 20],
   },
@@ -967,7 +967,12 @@ const RONDDRAAIERS = [
     min: true,
     Ts: [40, 45, 60, 72, 90, 120],
   },
-  { wie: 'Een reuzenrad', kort: 'het reuzenrad', min: true, Ts: [8, 10, 12, 15, 18, 20] },
+  {
+    wie: 'Een camera die een timelapse maakt',
+    kort: 'de camera',
+    min: true,
+    Ts: [8, 10, 12, 15, 18, 20],
+  },
 ];
 const eenheid = (o) => (o.min ? 'minuten' : 'seconden');
 const per = (o) => (o.min ? 'minuut' : 'seconde');
@@ -1204,9 +1209,9 @@ export default {
         'Vind je één hoek waarvoor de uitspraak niet klopt, dan is hij niet altijd waar. Zo’n hoek heet een tegenvoorbeeld.',
       ],
       ex: {
-        q: T('Is het dubbele van een scherpe hoek altijd een stompe hoek?'),
+        q: T('Zijn twee scherpe hoeken samen altijd een stompe hoek?'),
         steps: [
-          'Neem een scherpe hoek van 20°. Het dubbele is 2 * 20 = 40°.',
+          'Neem scherpe hoeken van 15° en 25°. Samen is dat 15 + 25 = 40°.',
           '40° is kleiner dan 90°: dat is een scherpe hoek.',
           'Dus het is niet altijd waar.',
         ],

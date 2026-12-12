@@ -40,6 +40,12 @@ const reik = (n, hw, hh = HH) => Math.abs(n[0]) * hw + Math.abs(n[1]) * hh;
 const vak = ([x, y], hw, hh = HH) => ({ x0: x - hw, x1: x + hw, y0: y - hh, y1: y + hh });
 const raakVak = (a, b, m = 1.5) =>
   a.x0 < b.x1 + m && b.x0 < a.x1 + m && a.y0 < b.y1 + m && b.y0 < a.y1 + m;
+// De afstand van het punt c tot het lijnstuk pq.
+function afstand(c, [p, q]) {
+  const d = sub(q, p),
+    t = Math.max(0, Math.min(1, dot(sub(c, p), d) / (dot(d, d) || 1)));
+  return len(sub(c, add(p, mul(d, t))));
+}
 // Snijdt het lijnstuk pq het vak, met m pixels marge? (Liang-Barsky)
 function raakLijn([p, q], b, m = 1.5) {
   const dx = q[0] - p[0],
@@ -212,7 +218,11 @@ function hoekFig({
   for (const k of st) {
     if (!pts[k]) throw new Error(`hoekFig: geen punt ${k}`);
     const c = Q(k);
-    lagen.stip.push(`<circle class="dot" cx="${r1(c[0])}" cy="${r1(c[1])}" r="3.2"/>`);
+    // Een grotere stip waar veel lijnen samenkomen, anders zie je hem daar niet.
+    const druk = seg.filter(([p, q]) => len(sub(p, c)) < 0.5 || len(sub(q, c)) < 0.5).length >= 6;
+    lagen.stip.push(
+      `<circle class="dot" cx="${r1(c[0])}" cy="${r1(c[1])}" r="${druk ? 5 : 3.2}"/>`,
+    );
     vakken.push(vak(c, 3.5, 3.5));
   }
 
@@ -274,11 +284,6 @@ function hoekFig({
     const [a, b] = seg[i],
       u = unit(sub(Q(l.q), Q(l.p))),
       n = [-u[1], u[0]],
-      afstand = (c, [p, q]) => {
-        const d = sub(q, p),
-          t = Math.max(0, Math.min(1, dot(sub(c, p), d) / (dot(d, d) || 1)));
-        return len(sub(c, add(p, mul(d, t))));
-      },
       vrij = (c) =>
         seg.every((g, j) => j === i || afstand(c, g) > 16) &&
         K.every((k) => len(sub(Q(k), c)) > 14),
@@ -361,6 +366,10 @@ function hoekFig({
       else if (len(sub(q, A)) < 0.5) buren.push(p);
       else if (opSeg(A, [p, q])) buren.push(p, q);
     }
+    // In een punt waar drie of meer richtingen samenkomen is nergens veel ruimte. De naam blijft dan bij
+    // het punt, tussen twee lijnen, ook als hij daar een lijn raakt: verder weg lijkt hij bij een ander
+    // punt te horen. Met genummerde deelhoeken geldt dit niet: daar staan de nummers al bij het punt.
+    const naaf = buren.length >= 3 && !Hs.some((h) => h.at === k && h.nr != null);
     let dir = unit(buren.reduce((t, b) => sub(t, unit(sub(b, A))), [0, 0]));
     if (len(dir) < 0.5 && buren.length) {
       const u = unit(sub(buren[0], A));
@@ -369,15 +378,39 @@ function hoekFig({
     if (len(dir) < 0.5) dir = [0, -1];
     const hw = breed(k) / 2,
       kand = [];
-    for (const extra of [0, 5, 12, 20, 30])
-      for (const g of [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180]) {
-        const a = Math.atan2(dir[1], dir[0]) + rad(g),
-          d = [Math.cos(a), Math.sin(a)];
-        kand.push({ pos: add(A, mul(d, 6 + extra + reik(d, hw))) });
+    const hoeken = [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180].map(
+      (g) => Math.atan2(dir[1], dir[0]) + rad(g),
+    );
+    if (naaf) {
+      // Eerst midden in de openingen tussen de lijnen, de grootste opening voorop.
+      const r = buren.map((b) => Math.atan2(b[1] - A[1], b[0] - A[0])).sort((a, b) => a - b),
+        gaten = r.map((a, i) => ({
+          a,
+          breedte: (i + 1 < r.length ? r[i + 1] : r[0] + 2 * Math.PI) - a,
+        }));
+      gaten.sort((a, b) => b.breedte - a.breedte);
+      hoeken.unshift(...gaten.map((g) => g.a + g.breedte / 2));
+    }
+    for (const extra of naaf ? [0, 3, 6, 12, 20, 30] : [0, 5, 12, 20, 30])
+      for (const a of hoeken) {
+        const d = [Math.cos(a), Math.sin(a)];
+        kand.push({ pos: add(A, mul(d, 6 + extra + reik(d, hw))), extra });
       }
-    tekst(kies(kand, hw, HH, A).pos, k, 'ti', hw);
+    // Bij een naaf gaat dichtbij voor: liefst een vrije plek vlakbij, en anders zo dicht bij het punt dat
+    // hij geen andere tekst of stip raakt, ook als hij daar op een lijn komt.
+    let lijst = kand;
+    if (naaf) {
+      const vrij = kand.filter((c) => !vakken.some((v) => raakVak(v, vak(c.pos, hw)))),
+        los = vrij.filter((c) => c.extra <= 12 && !rakers(vak(c.pos, hw))),
+        dichtbij = vrij.filter((c) => c.extra <= 6);
+      lijst = los.length ? los : dichtbij.length ? dichtbij : vrij.length ? vrij : kand;
+    }
+    tekst(kies(lijst, hw, HH, A).pos, k, 'ti', hw);
   });
-  // 7. De namen van de lijnen, bij een uiteinde, liefst dat van q.
+  // 7. De namen van de lijnen, bij een uiteinde, liefst dat van q. Een naam staat duidelijk dichter bij
+  // zijn eigen lijn dan bij elke andere, en niet naast de naam van een andere lijn: anders kun je niet
+  // zien welke naam bij welke lijn hoort.
+  const lijnNamen = [];
   Ls.forEach((l, i) => {
     if (!l.naam) return;
     const [a, b] = seg[i],
@@ -385,12 +418,32 @@ function hoekFig({
       n = [-u[1], u[0]],
       hw = breed(l.naam) / 2,
       kand = [];
-    for (const f of [0.95, 0.05, 0.85, 0.15, 0.75, 0.25])
+    for (const f of [0.95, 0.05, 0.85, 0.15, 0.75, 0.25, 0.65, 0.35, 0.55, 0.45]) {
       for (const kant of [-1, 1]) {
         const nn = mul(n, kant);
         kand.push({ pos: add(add(a, mul(sub(b, a), f)), mul(nn, 5 + reik(nn, hw))) });
       }
-    tekst(kies(kand, hw).pos, l.naam, 'ti', hw);
+      // Na de plekken bij de twee uiteinden: in het verlengde van de lijn, voorbij een uiteinde.
+      if (f === 0.05)
+        for (const [e, d] of [
+          [b, u],
+          [a, mul(u, -1)],
+        ])
+          kand.push({ pos: add(e, mul(d, 4 + reik(d, hw))) });
+    }
+    // Hoeveel pixels verder de dichtstbijzijnde andere lijn ligt dan de eigen lijn.
+    const voorsprong = (c) =>
+        Math.min(...seg.map((g, j) => (j === i ? Infinity : afstand(c.pos, g)))) -
+        afstand(c.pos, seg[i]),
+      duidelijk = kand.filter(
+        (c) => voorsprong(c) >= 8 && lijnNamen.every((p) => len(sub(c.pos, p)) >= 22),
+      ),
+      lijst = duidelijk.length
+        ? duidelijk
+        : [...kand].sort((x, y) => voorsprong(y) - voorsprong(x)),
+      plek = kies(lijst, hw).pos;
+    lijnNamen.push(plek);
+    tekst(plek, l.naam, 'ti', hw);
   });
 
   // Alles verschuiven zodat de figuur met de labels erbij bij 0 begint, met 4 pixels rand.
@@ -483,10 +536,10 @@ function beschrijf({ pts, Ls, Hs, st, noem, begin, zie }) {
             : `Een lijn${door.length ? ` door ${and(door)}` : ''}.`,
         );
     } else {
-      const naam = `Een rechte lijn${l.naam ? ` met de naam ${l.naam}` : ''}`;
+      const naam = `Een rechte figuur${l.naam ? ` met de naam ${l.naam}` : ''}`;
       if (l.soort === 'stuk')
         z.push(
-          `${naam}${door.length > 1 ? ` van ${door[0]} naar ${door[door.length - 1]}, die daar ophoudt` : ''}.`,
+          `${naam}${door.length > 1 ? ` die bij ${door[0]} begint en bij ${door[door.length - 1]} ophoudt` : ''}.`,
         );
       else if (l.soort === 'half') {
         const rest = door.filter((k) => k !== l.p);
@@ -752,7 +805,8 @@ function puntMetLijnen({
   const eerste =
     zin ??
     `Door punt ${naam} ${nl + halve.length > 1 ? 'gaan' : 'gaat'} ${and(delen)}. Rond ${naam} liggen ${metDeKlok ? 'met de klok mee' : 'tegen de klok in'}: ${rij.join(', ')}.`;
-  return hoekFig({ pts, lijnen: Ls, hoeken: Hs, stippen: [], begin: eerste, w, maxH, ...rest });
+  // Een stip op het punt, zodat je ziet bij welke plek de naam hoort.
+  return hoekFig({ pts, lijnen: Ls, hoeken: Hs, stippen: [naam], begin: eerste, w, maxH, ...rest });
 }
 
 // Hoeken uit bij: { A: '50°', ACD: { nr: 1 }, CBE: { t: 'x' } }, of een lijst als bij hoekFig. Een

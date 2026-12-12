@@ -10,7 +10,9 @@ import { SOORTEN, rel, tekenAf, tekenFig } from '../tekenvragen.js';
 
 const LOOD = '⊥',
   EVEN = '//';
-const TEKENS = [LOOD, EVEN];
+// De keuzes, met het woord erbij: een schermlezer leest ⊥ en // niet altijd goed voor.
+const KEUZE_TEKEN = { [LOOD]: `${LOOD} (loodrecht)`, [EVEN]: `${EVEN} (evenwijdig)` };
+const TEKENS = [KEUZE_TEKEN[LOOD], KEUZE_TEKEN[EVEN]];
 const rad = (g) => (g * Math.PI) / 180;
 const rich = (g) => [Math.cos(rad(g)), Math.sin(rad(g))];
 
@@ -386,7 +388,7 @@ function aflezenTekens() {
     gekozen = shuffle(paren.map((p) => (coin() ? p : [p[1], p[0], p[2]]))).slice(0, 2),
     fields = gekozen.map(([x, y, a], i) => ({
       sel: TEKENS,
-      a,
+      a: KEUZE_TEKEN[a],
       pre: x,
       post: y,
       label: `Hoe liggen ${x} en ${y} ten opzichte van elkaar?`,
@@ -399,19 +401,20 @@ function aflezenTekens() {
     fig,
     fields,
     hint: T(
-      'Een rechtehoekteken bij het snijpunt betekent dat de lijnen loodrecht op elkaar staan: dat schrijf je met ⊥. Pijltjes betekenen dat lijnen evenwijdig zijn: dat schrijf je met //. Lijnen met evenveel pijltjes horen bij elkaar.',
+      'Een rechtehoekteken bij het snijpunt betekent dat de lijnen loodrecht op elkaar staan: dat schrijf je met ⊥. Pijltjes betekenen dat lijnen {{evenwijdig|evenwijdig}} zijn: dat schrijf je met //. Lijnen met evenveel pijltjes horen bij elkaar.',
     ),
     steps: gekozen.map(([x, y, a]) => afleesReden(x, y, a, lijnen)),
     traps: [
       {
         ...tekenValkuil,
-        f: (v) => gekozen.some(([, , a], i) => !!v[i] && v[i] !== a),
+        f: (v) => gekozen.some(([, , a], i) => !!v[i] && v[i] !== KEUZE_TEKEN[a]),
       },
     ],
     // Reken met de richtingen van de getekende lijnen.
     v: () =>
       gekozen.every(
-        ([x, y], i) => liggingVan(richting(lijnen, x), richting(lijnen, y)) === fields[i].a,
+        ([x, y], i) =>
+          KEUZE_TEKEN[liggingVan(richting(lijnen, x), richting(lijnen, y))] === fields[i].a,
       ),
   };
 }
@@ -437,7 +440,7 @@ function welkeLijn() {
     q: T(
       lood
         ? `In de figuur zie je de lijnen ${and(namen)}. Welke lijn staat loodrecht op ${x}?`
-        : `In de figuur zie je de lijnen ${and(namen)}. Welke lijn is evenwijdig met ${x}?`,
+        : `In de figuur zie je de lijnen ${and(namen)}. Welke lijn is {{evenwijdig|evenwijdig}} met ${x}?`,
     ),
     fig,
     fields,
@@ -532,7 +535,7 @@ function s369redeneren() {
     ketting = vierhoek
       ? V.ketting.map((i) => zijden[i])
       : shuffle([...pick(LIJN_NAMEN)]).slice(0, lengte + 1),
-    rels = vierhoek ? V.rels : Array.from({ length: lengte }, () => pick(TEKENS)),
+    rels = vierhoek ? V.rels : Array.from({ length: lengte }, () => pick([LOOD, EVEN])),
     eerste = ketting[0],
     laatste = ketting[lengte],
     aantalLood = rels.filter((r) => r === LOOD).length,
@@ -541,7 +544,7 @@ function s369redeneren() {
     fields = [
       {
         sel: TEKENS,
-        a: antwoord,
+        a: KEUZE_TEKEN[antwoord],
         pre: eerste,
         post: laatste,
         label: `Hoe liggen ${eerste} en ${laatste} ten opzichte van elkaar?`,
@@ -571,12 +574,12 @@ function s369redeneren() {
       aantalLood === 2 && lengte === 2
         ? {
             id: 'twee-keer-loodrecht-is-loodrecht',
-            f: (v) => v[0] === LOOD,
+            f: (v) => v[0] === KEUZE_TEKEN[LOOD],
             m: `${eerste} en ${laatste} staan allebei loodrecht op ${ketting[1]}. Dan zijn ze evenwijdig: ${eerste} // ${laatste}. Maak een schets om het te zien.`,
           }
         : {
             ...tekenValkuil,
-            f: (v) => !!v[0] && v[0] !== antwoord,
+            f: (v) => !!v[0] && v[0] !== KEUZE_TEKEN[antwoord],
             m: 'Maak een schets en teken de lijnen een voor een. Loopt een lijn dezelfde kant op als een lijn die loodrecht op een andere staat, dan staat hij daar ook loodrecht op.',
           },
     ],
@@ -584,7 +587,7 @@ function s369redeneren() {
     v: () => {
       let g = 0;
       for (const r of rels) g += r === LOOD ? 90 : 0;
-      return liggingVan(0, g) === fields[0].a;
+      return KEUZE_TEKEN[liggingVan(0, g)] === fields[0].a;
     },
   };
 }
@@ -711,21 +714,21 @@ function s370tekenen() {
     fields: [{ teken: true, a, label: 'Je tekening' }],
     hint: T(
       wat === 'loodrecht'
-        ? `Een loodlijn maakt een rechte hoek met ${k}. Tel hoe lijn ${k} door de hokjes loopt, en draai dat een kwartslag.`
-        : `Een evenwijdige lijn loopt dezelfde kant op als ${k}. Tel hoe lijn ${k} door de hokjes loopt, en doe dat vanaf ${L}.`,
+        ? `Een {{loodlijn|loodlijn}} maakt een rechte hoek met ${k}. Tel hoe lijn ${k} door de hokjes loopt, en draai dat een kwartslag.`
+        : `Een {{evenwijdig|evenwijdige}} lijn loopt dezelfde kant op als ${k}. Tel hoe lijn ${k} door de hokjes loopt, en doe dat vanaf ${L}.`,
     ),
     steps: [
       `Lijn ${k} loopt ${loopt(r)}.`,
       ...(wat === 'loodrecht'
         ? [
             schuin
-              ? `Een loodlijn maakt een rechte hoek met ${k}. Draai daarvoor de richting van ${k} een kwartslag: ${rel(n)}.`
+              ? `Een {{loodlijn|loodlijn}} maakt een rechte hoek met ${k}. Draai daarvoor de richting van ${k} een kwartslag: ${rel(n)}.`
               : `Een loodlijn op een ${r[1] === 0 ? 'horizontale lijn is verticaal' : 'verticale lijn is horizontaal'}.`,
             `Ga vanaf ${L} ${rel(stap)}: daar ligt een tweede punt van ${m}.`,
             `Teken de lijn door ${L} en dat punt, en zet de naam ${m} erbij. Met je geodriehoek zie je dat ${m} en ${k} een rechte hoek maken. Dus ${m} ⊥ ${k}.`,
           ]
         : [
-            `Een evenwijdige lijn loopt dezelfde kant op. Ga vanaf ${L} ${rel(stap)}: daar ligt een tweede punt van ${m}.`,
+            `Een {{evenwijdig|evenwijdige}} lijn loopt dezelfde kant op. Ga vanaf ${L} ${rel(stap)}: daar ligt een tweede punt van ${m}.`,
             `Teken de lijn door ${L} en dat punt, en zet de naam ${m} erbij. Dan is ${m} // ${k}.`,
           ]),
       H(tekenAf(t, a, `Met lijn ${m} door ${L}, met ${m} ${teken} ${k}.`)),
@@ -825,8 +828,8 @@ export default {
     {
       t: 'Loodrecht en evenwijdig',
       p: [
-        'Twee lijnen die een rechte hoek met elkaar maken, staan loodrecht op elkaar. Je schrijft k ⊥ m. In een figuur zet je een rechtehoekteken bij het snijpunt. Lijn m heet dan een loodlijn van k.',
-        'Twee lijnen die dezelfde kant op lopen en elkaar nooit snijden, zijn evenwijdig. Een ander woord is parallel. Je schrijft k // l. In een figuur zet je op beide lijnen een pijltje. Is er nog een paar evenwijdige lijnen, dan krijgen die twee pijltjes.',
+        'Twee lijnen die een rechte hoek met elkaar maken, staan loodrecht op elkaar. Je schrijft k ⊥ m. In een figuur zet je een rechtehoekteken bij het snijpunt. Lijn m heet dan een {{=loodlijn|loodlijn}} van k.',
+        'Twee lijnen die dezelfde kant op lopen en elkaar nooit snijden, zijn {{=evenwijdig|evenwijdig}}. Een ander woord is parallel. Je schrijft k // l. In een figuur zet je op beide lijnen een pijltje. Is er nog een paar evenwijdige lijnen, dan krijgen die twee pijltjes.',
       ],
       ex: {
         q: T('Hoe liggen k, l en m ten opzichte van elkaar?') + VB_LIJNEN,

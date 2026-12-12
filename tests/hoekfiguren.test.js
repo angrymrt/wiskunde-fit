@@ -11,6 +11,7 @@ import {
   driehoekFig,
   zandloperFig,
 } from '../src/js/hoekfiguren.js';
+import { TOPIC, makeQuestion } from '../src/js/topics/index.js';
 
 const label = (svg) => svg.match(/aria-label="([^"]*)"/)[1];
 
@@ -355,7 +356,7 @@ test('lijnen, halve lijnen en lijnstukken: stippen, pijltjes, rechtehoekteken en
   assert.doesNotMatch(z, /lijnstuk|halve lijn|Lijn k/i);
   assert.match(
     z,
-    /die aan beide kanten verder loopt.*die bij C begint en door D gaat en daar voorbij verder loopt.*van E naar F, die daar ophoudt.*Er staat een stip bij A, B, C, D, E en F\./,
+    /die aan beide kanten verder loopt.*die bij C begint en door D gaat en daar voorbij verder loopt.*die bij E begint en bij F ophoudt.*Er staat een stip bij A, B, C, D, E en F\./,
   );
   const ev = hoekFig({
     pts: {
@@ -393,4 +394,59 @@ test('lijnen, halve lijnen en lijnstukken: stippen, pijltjes, rechtehoekteken en
       hoeken: [{ at: 'A', p: 'B', q: 'C', teken: '#' }],
     }),
   );
+});
+
+// De afstand van een punt tot een lijnstuk.
+function afstandTot([x, y], { p, q }) {
+  const dx = q[0] - p[0],
+    dy = q[1] - p[1],
+    t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (y - p[1]) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(x - p[0] - t * dx, y - p[1] - t * dy);
+}
+
+test('lijnnamen: elke naam staat duidelijk het dichtst bij zijn eigen lijn (368 en 369)', () => {
+  for (const id of [368, 369]) {
+    const skill = TOPIC['lijnen-loodrecht-en-evenwijdig'].skills.find((s) => s.id === id);
+    for (let seed = 0; seed < 3000; seed++) {
+      const q = makeQuestion(skill, seed),
+        svg = q.fig ?? q.steps.find((s) => s.h).h,
+        ls = lijnen(svg),
+        namen = teksten(svg).filter((t) => t.cls === 'ti'),
+        wat = `vraagsoort ${id}, seed ${seed}`;
+      assert.equal(namen.length, ls.length, wat);
+      namen.forEach((n, i) => {
+        const eigen = afstandTot(n.c, ls[i]);
+        ls.forEach((l, j) => {
+          if (j !== i)
+            assert.ok(
+              afstandTot(n.c, l) >= eigen + 6,
+              `"${n.t}" staat ook bij een andere lijn: ${wat}`,
+            );
+        });
+        for (const m of namen.slice(i + 1))
+          assert.ok(
+            Math.hypot(n.c[0] - m.c[0], n.c[1] - m.c[1]) >= 18,
+            `"${n.t}" en "${m.t}" staan bij elkaar: ${wat}`,
+          );
+      });
+    }
+  }
+});
+
+test('veel halve lijnen door een punt: de naam blijft met een stip bij het punt', () => {
+  for (const n of [3, 4, 5, 6, 8, 9, 10, 12])
+    for (const stand of [0, 90, 180 / n + 90]) {
+      const svg = puntMetLijnen({
+          naam: 'M',
+          halve: Array.from({ length: n }, (_, i) => stand + (360 * i) / n),
+          nummers: false,
+          hoeken: [{ t: 'x' }],
+        }),
+        [dx, dy] = schuif(svg),
+        stip = svg.match(/<circle class="dot" cx="([\d.-]+)" cy="([\d.-]+)"/),
+        m = teksten(svg).find((t) => t.t === 'M');
+      assert.ok(stip, `een stip bij M, met ${n} halve lijnen`);
+      const d = Math.hypot(m.c[0] - +stip[1] - dx, m.c[1] - +stip[2] - dy);
+      assert.ok(d <= 28, `M staat ${d.toFixed(0)} px van het punt, met ${n} halve lijnen`);
+    }
 });
