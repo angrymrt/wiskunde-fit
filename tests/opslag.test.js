@@ -244,3 +244,40 @@ test('een uitslag zonder plaatjes, of met kapotte plaatjes, werkt gewoon', () =>
     );
   }
 });
+
+test('de tussenstappen tellen in de proeftoets niet mee, en de uitslag zegt waar het misging (#393)', async () => {
+  const { TOPICS, makeQuestion } = await import('../src/js/topics/index.js');
+  reset();
+  const topic = TOPICS.find((t) => t.slug === 'snijpunten-van-een-parabool-en-een-lijn'),
+    skill = topic.skills.find((s) => s.id === 337),
+    q = makeQuestion(skill, 5),
+    [r, s] = q.fields.map((f) => f.a),
+    item = (vals) => ({ topic, skill, q, vals });
+  state.test = {
+    id: 1,
+    items: [
+      item([String(r), String(s), `x = ${r} of x = ${s + 1}`]),
+      item([String(r), String(s + 1), `x = ${r} of x = ${s + 1}`]),
+      item([String(r), String(s + 1), '']),
+    ],
+    i: 0,
+    spent: 0,
+    since: null,
+  };
+  saveTest();
+  finishTest();
+  const [goed, fout, leeg] = state.result.items;
+  // Een goed antwoord blijft goed, ook met een foute regel, en de uitslag klaagt dan niet.
+  assert.ok(goed.c.ok);
+  assert.equal(goed.tussen, undefined);
+  assert.ok(!fout.c.ok);
+  assert.match(fout.tussen, /ging het mis in regel 1/);
+  assert.equal(leeg.tussen, '');
+  assert.equal(state.result.score, 2 + 1 + 1);
+  const html = vToetsRes();
+  assert.equal(html.match(/ging het mis in regel/g).length, 1);
+  // Na opnieuw laden staat het er nog.
+  state.result = null;
+  loadTests();
+  assert.match(vToetsRes(), /ging het mis in regel 1/);
+});

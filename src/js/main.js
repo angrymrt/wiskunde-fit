@@ -1,7 +1,7 @@
 // Startpunt van de app: kiest het juiste scherm en verwerkt klikken en formulieren.
 import { Idiomorph } from 'idiomorph';
 import { checkAnswer, fillState, findTrap } from './answers.js';
-import { rd } from './math.js';
+import { rd, STAPPEN } from './math.js';
 import { TOPICS, TOPIC, basis, laadOnderwerpen } from './topics/index.js';
 import { MAPPING, MAPPINGS } from './mappings/index.js';
 import {
@@ -419,7 +419,8 @@ function watchPracticeBar() {
   barWatch.observe(button);
 }
 // In het vak voor een uitdrukking geeft Enter een nieuwe regel voor de volgende stap (#319). Ctrl+Enter (of
-// Cmd+Enter) kijkt na, net als Enter in een gewoon veld.
+// Cmd+Enter) kijkt na, net als Enter in een gewoon veld. Het vak voor tussenstappen (#393) staat in de Rekenhulp,
+// die dat zelf doet.
 app.addEventListener('keydown', (e) => {
   if (
     e.key !== 'Enter' ||
@@ -565,11 +566,12 @@ app.addEventListener('click', async (e) => {
     });
     return;
   }
-  if (a === 'rekenhulp') {
+  // De knop Typ je tussenstappen (#393) opent de Rekenhulp bij het tabblad Stappen.
+  if (a === 'rekenhulp' || a === 'stappen') {
     // Een tweede klik tijdens het laden zou het paneel meteen weer sluiten.
     if (rekenhulpLaden && !rekenhulp) return;
     laadRekenhulp()
-      .then((m) => m.zet(!state.rekenhulp.open))
+      .then((m) => (a === 'stappen' ? m.toonStappen() : m.zet(!state.rekenhulp.open)))
       .catch(() => {
         melding.textContent =
           'De rekenhulp kon niet worden geladen. Controleer je verbinding en probeer het opnieuw.';
@@ -932,10 +934,11 @@ app.addEventListener('submit', async (e) => {
       st.status = 'wrong';
       const trap = findTrap(st.q, vals);
       telValkuil(st, trap);
-      // Een melding is gewone tekst. Een wortel erin krijgt het getekende wortelteken (#331).
-      st.msg = trap?.m
-        ? wortelsIn(trap.m)
-        : 'Nog niet goed. Probeer het nog eens, of bekijk de hint.';
+      // Een melding is gewone tekst. Een wortel erin krijgt het getekende wortelteken (#331). Staat er in de
+      // tussenstappen een regel die niet klopt (#393), dan staat ervoor welke.
+      st.msg =
+        (STAPPEN.melding?.(st.q, vals) || '') +
+        (trap?.m ? wortelsIn(trap.m) : 'Nog niet goed. Probeer het nog eens, of bekijk de hint.');
     }
     render(c.ok ? '#nextq' : '#pfb');
     rolKlaar(st, roll);

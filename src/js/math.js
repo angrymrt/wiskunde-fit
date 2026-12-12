@@ -252,11 +252,14 @@ const TEKEN = {};
 const BEREKENING = {};
 // Het nakijken van een uitdrukking die de leerling typt (#304). uitdrukking.js vult het in, net als BEREKENING.
 const UITDRUKKING = {};
+// De tussenstappen bij een vergelijking (#393): tussenstappen.js vult het in, net als UITDRUKKING.
+const STAPPEN = {};
 
 export {
   TEKEN,
   BEREKENING,
   UITDRUKKING,
+  STAPPEN,
   withSeed,
   newSeed,
   seedText,

@@ -86,14 +86,16 @@ function nepTellen({ weken = 8, seed = 2026, tot = new Date() } = {}) {
         ),
       );
       rows.push({ tel: 'poging', soort: s.id, uitkomst, duur, hint });
-      // Bij een fout antwoord raakt de leerling soms een bekende valkuil.
-      if (uitkomst === 'fout' && s.valkuilen.length && r.random() < 0.45) {
+      // Bij een fout antwoord raakt de leerling vaak een bekende valkuil. Vaak genoeg, zodat ook met
+      // veel vraagsoorten de populairste valkuilen boven MINIMUM_VALKUIL in cijfers.js komen.
+      if (uitkomst === 'fout' && s.valkuilen.length && r.random() < 0.6) {
         const v = r.weighted(s.valkuilen, (x) => x.vaak);
         rows.push({ tel: 'valkuil', soort: s.id, valkuil: v.id });
       }
     }
-    // Zo nu en dan een proeftoets van tien vragen.
-    const toetsen = Math.round(pogingen / 60);
+    // Zo nu en dan een proeftoets van tien vragen. Genoeg, zodat ook met veel vraagsoorten de
+    // populairste vaak genoeg in een proeftoets staan voor Vaakst leeg gelaten (MINIMUM in cijfers.js).
+    const toetsen = Math.round(pogingen / 40);
     for (let t = 0; t < toetsen; t++) {
       rows.push({ tel: 'proeftoets' });
       for (let q = 0; q < 10; q++) {

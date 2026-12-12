@@ -29,17 +29,46 @@ function fieldsHTML(q, pfx, vals = [], marks = null, locked = false) {
       // de tekst ervoor komt te staan.
       return `${br}<label class="fld${f.berekening ? ' bereken' : ''} ${cl}">${f.pre ? `<span>${T(f.pre)}</span>` : ''}${f.post ? `<span class="fin">${input}<span>${T(f.post)}</span></span>` : input}</label>`;
     })
-    .join('')}${q.teken ? '<div class="teken-knoppen"></div>' : ''}</div>`;
+    .join(
+      '',
+    )}${q.teken ? '<div class="teken-knoppen"></div>' : ''}${pfx === 'p' && q.tussenstappen ? stappenBron(q, pfx, vals[q.fields.length], locked) : ''}</div>${pfx === 'p' && q.tussenstappen ? STAPPEN_KNOP : ''}`;
 }
+
+// De tussenstappen bij een vergelijking (#393) typt de leerling in het tabblad Stappen van de Rekenhulp, en de site
+// kijkt ze na. Dat paneel staat buiten het scherm, dus wat erin staat, staat ook in een verborgen veld in het
+// formulier: zo komt het met readVals in de waarden van de vraag, en blijft het bij de vraag als het scherm opnieuw
+// wordt getekend. De Rekenhulp is er alleen bij oefenen, nog niet in de proeftoets (#214). data-stappen is de
+// onbekende. Bij een andere vraag blijven de tussenstappen alleen in het geheugen van de Rekenhulp (#32).
+function stappenBron(q, pfx, waarde, locked) {
+  return `<input type="hidden" id="${pfx}st" data-stappen="${q.tussenstappen.x}" value="${esc(waarde ?? '').replace(/"/g, '&quot;')}"${locked ? ' disabled' : ''}>`;
+}
+// De naam van een antwoordveld voor Neem over in het tabblad Stappen: wat vlak voor de laatste = in de tekst voor
+// het veld staat, zoals x bij "∨ x =" of "f(x) = g(x) geeft x =", en x^2 bij "x^2 =". Een naam is een letter of een
+// woord, ook met een index (x_A) of een kwadraat: een getal of een berekening zoals "20 * 6 =" is geen naam. Een veld
+// zonder = ervoor, zoals een coördinaat in A(…, …), een keuzelijst of een veld voor een berekening, heeft geen naam.
+function stapNaam(f) {
+  if (f.sel || f.teken || f.berekening || f.uitdrukking) return '';
+  const naam = /(?:^|\s)([^\s=(),:]+)\s*=\s*$/.exec(f.pre ?? '')?.[1] ?? '';
+  return /^[a-z]+(_[a-z0-9]+)?(\^2|²)?$/i.test(naam) ? naam : '';
+}
+// Zo vindt de leerling het tabblad Stappen, zonder dat de Rekenhulp vanzelf opent. Op een telefoon staat de
+// Rekenhulp er al; dan gaat de knop naar het tabblad.
+const PEN_ICON =
+  '<svg class="icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M3 13l.6-2.9 7.2-7.2a1.4 1.4 0 0 1 2 0l.3.3a1.4 1.4 0 0 1 0 2L5.9 12.4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9.5 5.2l1.3 1.3" stroke="currentColor" stroke-width="1.5"/></svg>';
+const STAPPEN_KNOP = `<p class="small stappen-open"><button class="btn quiet stappen-knop" type="button" data-act="stappen">${PEN_ICON}<span class="bt">Typ je tussenstappen</span></button><span class="muted">In de Rekenhulp. Hoeft niet en telt niet mee.</span></p>`;
+// De waarden van de velden. Heeft de vraag tussenstappen (#393), dan staat wat daarin staat er als laatste
+// achter. Het nakijken kijkt alleen naar de velden, dus het telt niet mee.
 function readVals(q, pfx) {
   if (q.mc) {
     const c = app.querySelector(`input[name="${pfx}mc"]:checked`);
     return [c ? c.value : ''];
   }
-  return q.fields.map((f, i) => {
+  const vals = q.fields.map((f, i) => {
     const el = document.getElementById(pfx + 'f' + i);
     return el ? el.value : '';
   });
+  const st = q.tussenstappen && document.getElementById(`${pfx}st`);
+  return st ? [...vals, st.value] : vals;
 }
 // Een melding als een ingevuld veld niet te lezen is, of '' als alles te lezen is.
 function unreadable(q, vals) {
@@ -99,8 +128,50 @@ function rekenhulpHTML(skill, q) {
   if (!niveau) return { button: '', attrs: '' };
   return {
     button: `<button class="btn quiet share" type="button" data-act="rekenhulp" aria-expanded="${state.rekenhulp.open}">${CALC_ICON}<span class="bt">Rekenhulp</span></button>`,
-    attrs: ` data-rek="${niveau}" data-vraag="${skill.id}-${q.seed}"${rekIngeklapt(q) ? ' data-rek-klap' : ''}`,
+    attrs: ` data-rek="${niveau}" data-vraag="${skill.id}-${q.seed}"${rekIngeklapt(q) ? ' data-rek-klap' : ''}${stapAttrs(q)}`,
   };
+}
+
+// Het tabblad Stappen (#32): bij elke vraag met een Rekenhulp, behalve bij een veld voor een uitdrukking, want dat
+// heeft al een eigen vak voor stappen (#319). Het formulier zegt welke letters de toetsen krijgen (data-stap), of
+// ± en of erbij horen (data-stap-of), en de namen van de velden voor Neem over (data-namen, met stapNaam).
+function stapAttrs(q) {
+  const s = stapToetsen(q);
+  if (!s) return '';
+  const namen = (q.fields ?? []).map(stapNaam);
+  return ` data-stap="${s.letters}"${s.of ? ' data-stap-of' : ''}${namen.some(Boolean) ? ` data-namen="${esc(namen.join('|'))}"` : ''}`;
+}
+// De losse letters die in de vraag in wiskundezetting staan, zoals x, s of p in "Los op: 4p = 1". Kleine letters
+// eerst, met x voorop. Een letter die ergens voor een haakje staat, zoals de f van f(x) of de P van een punt, telt niet.
+function vraagLetters(q) {
+  const tekst = [q.q, ...(q.fields ?? []).flatMap((f) => [T(f.pre ?? ''), T(f.post ?? '')])]
+    .join(' ')
+    .replace(/<svg[\s\S]*?<\/svg>/g, '');
+  const gevonden = [...tekst.matchAll(/<span class="v">([a-z])<\/span>/gi)].map((m) => m[1]);
+  const functies = new Set(
+    [...tekst.matchAll(/<span class="v">([a-z])<\/span>(?:<sub>[^<]*<\/sub>)?\(/gi)].map(
+      (m) => m[1],
+    ),
+  );
+  const rang = (l) => (l === 'x' ? 0 : l === l.toLowerCase() ? 1 : 2);
+  return [...new Set(gevonden)].filter((l) => !functies.has(l)).sort((a, b) => rang(a) - rang(b));
+}
+// Welke letters en of het tabblad Stappen bij een vraag heeft, of null als het tabblad er niet is. De letters zijn de
+// onbekende bij tussenstappen die de site nakijkt (#393), de letters uit de namen van de velden van een of twee
+// letters, zoals x, t, x^2 of A en B bij AB, en dan de letters uit de vraag (vraagLetters), hoogstens vier. Een woord
+// als lengte telt niet. ± en of horen bij een vraag met tussenstappen, en bij een vraag met x = … ∨ x = ….
+function stapToetsen(q) {
+  if (q.fields?.some((f) => f.uitdrukking)) return null;
+  const namen = (q.fields ?? []).map(stapNaam).filter((n) => /^[a-z]{1,2}(\^2)?$/i.test(n));
+  const letters = [
+    ...new Set([
+      ...(q.tussenstappen?.x ?? ''),
+      ...namen.join('').replace(/\^2/g, ''),
+      ...vraagLetters(q),
+    ]),
+  ].slice(0, 4);
+  const of = !!q.tussenstappen || !!q.fields?.some((f) => /^\s*∨/.test(f.pre ?? ''));
+  return { letters: letters.join(''), of };
 }
 
 // De knop om een vraag te delen, bijvoorbeeld om hulp te vragen aan een docent of een andere
@@ -185,4 +256,14 @@ function meldHTML(skill, q) {
   return { button, panel };
 }
 
-export { fieldsHTML, readVals, unreadable, empty, shareHTML, meldHTML, rekenhulpHTML };
+export {
+  fieldsHTML,
+  readVals,
+  unreadable,
+  empty,
+  shareHTML,
+  meldHTML,
+  rekenhulpHTML,
+  stapNaam,
+  stapToetsen,
+};

@@ -284,11 +284,35 @@ export const WOORDEN = {
       'Een uitdrukking die zegt dat iets groter of kleiner is dan iets anders, met < of >. Bij x + 3 > 5 zijn er veel getallen die kloppen.',
     onderwerp: 'lineaire-ongelijkheden',
   },
+  interval: {
+    naam: 'interval',
+    uitleg:
+      'Een stuk van de getallenlijn zonder gaten, zoals alle getallen tussen −1 en 3. Op de getallenlijn kleur je het, met een open bolletje bij een grens die niet meedoet.',
+    onderwerp: 'ongelijkheden-en-grafieken',
+  },
+  'kwadratische-ongelijkheid': {
+    naam: 'kwadratische ongelijkheid',
+    uitleg:
+      'Een ongelijkheid waarin x² voorkomt, zoals x² − 4x < x + 6. Je lost hem op met de bijbehorende vergelijking en een schets.',
+    onderwerp: 'kwadratische-ongelijkheden',
+  },
   'kwadratische-vergelijking': {
     naam: 'kwadratische vergelijking',
     uitleg:
       "Een vergelijking waarin x² voorkomt, zoals x² + 2x = 15. Zo'n vergelijking heeft vaak twee oplossingen.",
     onderwerp: 'kwadratische-vergelijkingen',
+  },
+  discriminant: {
+    naam: 'discriminant',
+    uitleg:
+      'Het getal D = b² − 4ac bij de vergelijking ax² + bx + c = 0. Aan D zie je hoeveel oplossingen er zijn: twee als D groter is dan 0, één als D = 0 en geen als D kleiner is dan 0.',
+    onderwerp: 'de-abc-formule',
+  },
+  parameter: {
+    naam: 'parameter',
+    uitleg:
+      'Een letter in een vergelijking die voor een vast getal staat, zoals p in x² + 6x + p = 0. Voor elke waarde van de parameter krijg je een andere vergelijking.',
+    onderwerp: 'de-abc-formule',
   },
   herleiden: {
     naam: 'herleiden',

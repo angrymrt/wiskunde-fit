@@ -845,8 +845,95 @@ function chart({
   return `<svg class="fig" role="img" aria-label="${attr(out.join(' '))}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${o}</svg>`;
 }
 
+// Een getallenlijn met de oplossing van een ongelijkheid (#386), zoals x < −3 ∨ x > 2. Boven de lijn
+// staat in kleur wat voldoet, met een open bolletje bij een grens die niet meedoet, een gestippelde
+// lijn naar het getal eronder, en een pijl waar een stuk voorbij de lijn doorloopt. Opties:
+//  - xr: [van, tot], gehele getallen, hoogstens 14 uit elkaar. Een streepje bij elk geheel getal,
+//    met het getal eronder.
+//  - delen: [{ van, tot }], de stukken die voldoen, van links naar rechts. Zonder van loopt het stuk
+//    naar links door (x < tot), zonder tot naar rechts (x > van). Een grens hoeft geen geheel getal te
+//    zijn, zoals −1,5 bij een kwadratische ongelijkheid: dan staat het getal onder het bolletje, en
+//    vallen de getallen bij de streepjes die het zouden raken weg.
+//  - namen: de tekst bij een grens die geen geheel getal is, zoals { '-1.5': '−1 1/2' }; zonder naam
+//    het getal met een komma. Een breuk of gemengd getal staat als breuk onder elkaar.
+//  - dicht: true tekent dichte bolletjes, voor een grens die wel meedoet. De stof kent alleen < en >,
+//    dus dat is alleen een foute keuze bij meerkeuze.
+//  - u: pixels per streepje. Standaard past de lijn op een telefoon.
+//  - label: het begin van de beschrijving. De beschrijving noemt de grenzen en welke kant voldoet.
+function intervalLijn({ xr, delen, dicht = false, u, namen = {}, label = 'Getallenlijn' }) {
+  const [lo, hi] = xr,
+    ns = hi - lo,
+    grenzen = delen.flatMap((g) => [g.van, g.tot]).filter((v) => v !== undefined);
+  if (!Number.isInteger(lo) || !Number.isInteger(hi) || ns < 2 || ns > 14)
+    throw new Error(`intervalLijn: ${xr} past niet`);
+  for (const v of grenzen)
+    if (!Number.isFinite(v) || v <= lo || v >= hi)
+      throw new Error(`intervalLijn: grens ${v} ligt niet binnen ${xr}`);
+  // Minstens 22 pixels per streepje, zodat getallen als −5 en −4 elkaar niet raken.
+  u = u || Math.max(22, Math.min(30, Math.floor(230 / ns)));
+  // De tekst bij een getal, en of het een breuk is: −1 1/2 wordt −1 met 1 boven 2.
+  const tekst = (v) => (whole(v) ? num(v) : (namen[v] ?? num(v))),
+    breuk = (t) => t.match(/^(−?\d*) ?(\d+)\/(\d+)$/),
+    breed = (t) => {
+      const m = breuk(t);
+      return m ? 7 * m[1].length + 6 * Math.max(m[2].length, m[3].length) + 2 : 7 * t.length;
+    },
+    los = grenzen.filter((v) => !whole(v)),
+    ml = 22,
+    mr = 26,
+    yI = 14,
+    Y = 34,
+    r = 4.5,
+    X = (x) => f1(ml + (x - lo) * u),
+    W = ml + ns * u + mr,
+    H = Y + (los.some((v) => breuk(tekst(v))) ? 32 : 26),
+    links = X(lo) - 12,
+    rechts = X(hi) + 12;
+  // Een getal onder de lijn, met het midden bij x. Een breuk staat onder elkaar, met de helen ervoor.
+  const getal = (x, t) => {
+    const m = breuk(t);
+    if (!m) return `<text class="tn" text-anchor="middle" x="${x}" y="${Y + 21}">${t}</text>`;
+    const wh = 7 * m[1].length,
+      wb = 6 * Math.max(m[2].length, m[3].length) + 2,
+      xb = f1(x - (wh + wb) / 2 + wh + wb / 2);
+    return `${m[1] ? `<text class="tn" text-anchor="end" x="${xb - wb / 2}" y="${Y + 23}">${m[1]}</text>` : ''}<text class="tb" text-anchor="middle" x="${xb}" y="${Y + 17}">${m[2]}</text><path class="ax" d="M${xb - wb / 2 + 1} ${Y + 20}h${wb - 2}"/><text class="tb" text-anchor="middle" x="${xb}" y="${Y + 30}">${m[3]}</text>`;
+  };
+  let o = `<path class="ax" d="M${links} ${Y}H${X(hi) + 18}m-6 -4l6 4l-6 4"/>`;
+  for (let v = lo; v <= hi; v++) {
+    o += `<path class="ax" d="M${X(v)} ${Y - 5}v10"/>`;
+    // Het getal bij een streepje valt weg als het een grens raakt die geen geheel getal is.
+    if (!los.some((g) => Math.abs(X(v) - X(g)) < (breed(num(v)) + breed(tekst(g))) / 2 + 4))
+      o += getal(X(v), num(v));
+  }
+  for (const v of los) o += getal(X(v), tekst(v));
+  for (const { van, tot } of delen) {
+    // De lijn stopt aan de rand van een open bolletje, en loopt met een pijl door waar geen grens is.
+    const a = van === undefined ? links : X(van) + r,
+      b = tot === undefined ? rechts : X(tot) - r;
+    o += `<path class="l1" d="M${a} ${yI}H${b}`;
+    if (van === undefined) o += `M${a + 7} ${yI - 5}L${a} ${yI}L${a + 7} ${yI + 5}`;
+    if (tot === undefined) o += `M${b - 7} ${yI - 5}L${b} ${yI}L${b - 7} ${yI + 5}`;
+    o += '"/>';
+  }
+  for (const v of grenzen)
+    o += `<path class="hl" d="M${X(v)} ${yI + r}V${Y - 6}"/><circle class="${dicht ? 'dicht' : 'open'}" cx="${X(v)}" cy="${yI}" r="${r}"/>`;
+  const bol = (n) =>
+      `${n > 1 ? `${dicht ? 'dichte' : 'open'} bolletjes` : `een ${dicht ? 'dicht' : 'open'} bolletje`} bij`,
+    stuk = ({ van, tot }) =>
+      van === undefined && tot === undefined
+        ? 'de hele lijn'
+        : van === undefined
+          ? `alles links van ${tekst(tot)}, met ${bol(1)} ${tekst(tot)}`
+          : tot === undefined
+            ? `alles rechts van ${tekst(van)}, met ${bol(1)} ${tekst(van)}`
+            : `alles tussen ${tekst(van)} en ${tekst(tot)}, met ${bol(2)} ${tekst(van)} en ${tekst(tot)}`;
+  const desc = `${label.replace(/\.$/, '')}: een getallenlijn van ${num(lo)} tot ${num(hi)}, met een streepje bij elk geheel getal en het getal eronder. Boven de lijn is gekleurd wat voldoet: ${delen.map(stuk).join(', en ')}.`;
+  return `<svg class="fig" role="img" aria-label="${attr(desc)}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${o}</svg>`;
+}
+
 export {
   graph,
+  intervalLijn,
   drawnHTML,
   drawnResult,
   triFromSides,
