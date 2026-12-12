@@ -3414,74 +3414,203 @@ test('een berekening typ je zelf, ook met de Rekenhulp, en de site rekent hem na
   }
 });
 
-test('tussenstappen bij een vergelijking tellen niet mee, en de site zegt waar het misging (#393)', async () => {
+test('tussenstappen staan in het tabblad Stappen van de Rekenhulp, met Neem over (#393)', async () => {
   const browser = await launch();
+  const axePath = fileURLToPath(new URL('../node_modules/axe-core/axe.min.js', import.meta.url));
+  // axe op het paneel van de Rekenhulp, met het tabblad Stappen open.
+  const axe = async (p, waar) => {
+    await p.addScriptTag({ path: axePath });
+    const { violations } = await p.evaluate(() =>
+      axe.run(
+        { include: ['#rekenhulp'] },
+        { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] },
+      ),
+    );
+    assert.deepEqual(
+      violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`),
+      [],
+      waar,
+    );
+  };
   try {
     const errors = [];
     const link = '/snijpunten-van-een-parabool-en-een-lijn/oefenen?soort=337&seed=k3x9q';
-    for (const [breed, hoog, naam] of [
-      [390, 800, 'telefoon'],
-      [1100, 900, 'breed'],
-    ]) {
+    // Een breed scherm, in de donkere modus, met een fysiek toetsenbord.
+    {
       const p = await browser.newPage({
         reducedMotion: 'reduce',
-        viewport: { width: breed, height: hoog },
-        // Breed in de donkere modus, om op de schermafbeelding na te kijken.
-        colorScheme: naam === 'breed' ? 'dark' : 'light',
+        viewport: { width: 1100, height: 900 },
+        colorScheme: 'dark',
       });
       p.on('pageerror', (e) => errors.push(e.message));
       // f(x) = x² + x − 2 en g(x) = 4x + 2 snijden elkaar bij x = −1 en x = 4.
       await p.goto(at(link));
-      await p.waitForSelector('#pst');
+      await p.waitForSelector('#pform');
       assert.match(await p.textContent('#pq'), /x2 \+ x − 2/);
-      assert.equal(await p.textContent('label.tussen > span'), 'Je tussenstappen (hoeft niet)');
+      // Onder de velden staat een knop naar het tabblad, maar de Rekenhulp opent niet vanzelf.
+      assert.equal(await p.$('#rekenhulp'), null, 'de Rekenhulp is niet vanzelf open');
+      assert.equal(await p.$('#pform textarea'), null, 'geen vak onder de vraag');
+      assert.equal(await p.getAttribute('#pst', 'type'), 'hidden');
       assert.ok(
         await p.$eval(
           '#pf1',
-          (a) => !!(a.compareDocumentPosition(document.getElementById('pst')) & 4),
+          (a) => !!(a.compareDocumentPosition(document.querySelector('[data-act="stappen"]')) & 4),
         ),
+        'de knop staat onder de velden',
       );
-      // Een foute regel en een fout antwoord: de melding noemt de regel.
-      await fill(p, 'p', ['1', '-4']);
-      await p.fill(
-        '#pst',
-        'x^2 + x - 2 = 4x + 2\nx^2 - 3x - 4 = 0\n(x + 1)(x - 4) = 0\nx = 1 of x = -4',
-      );
+      assert.equal(await p.textContent('[data-act="stappen"]'), 'Typ je tussenstappen');
+      await p.click('[data-act="stappen"]');
+      await p.waitForSelector('#rekenhulp:not([hidden])');
+      assert.equal(await p.getAttribute('#rh-tab-stappen', 'aria-selected'), 'true');
+      assert.equal(await p.getAttribute('[data-act="rekenhulp"]', 'aria-expanded'), 'true');
+      assert.equal(await p.evaluate(() => document.activeElement.id), 'rh-stappen');
+      assert.equal(await p.getAttribute('#rh-stappen', 'inputmode'), 'none');
+      // Met een fysiek toetsenbord typ je gewoon in het vak. Enter geeft een nieuwe regel.
+      await p.keyboard.type('x^2 + x - 2 = 4x + 2');
+      await p.keyboard.press('Enter');
+      await p.keyboard.type('x^2 - 3x - 4 = 0');
+      await p.keyboard.press('Enter');
+      await p.keyboard.type('(x + 1)(x - 4) = 0');
+      await p.keyboard.press('Enter');
+      await p.keyboard.type('x = 1 of x = -4');
+      const tekst = 'x^2 + x - 2 = 4x + 2\nx^2 - 3x - 4 = 0\n(x + 1)(x - 4) = 0\nx = 1 of x = -4';
+      assert.equal(await p.inputValue('#rh-stappen'), tekst);
+      // Wat in het vak staat, staat ook in het formulier, bij de vraag.
+      assert.equal(await p.inputValue('#pst'), tekst);
       // Onder het vak staat hoe de site de regels leest, met een schermlezer in woorden.
-      assert.equal(await p.$$eval('#pstz .uitdr-stap', (e) => e.length), 4);
-      assert.match(await p.textContent('#pstz .sr'), /Zo lees ik regel 4: x is 1 of x is min 4\./);
-      await p.click('#pform button[type="submit"]');
+      assert.equal(await p.$$eval('#rh-stapzien .uitdr-stap', (e) => e.length), 4);
+      assert.match(
+        await p.textContent('#rh-stapzien .sr'),
+        /Zo lees ik regel 4: x is 1 of x is min 4\./,
+      );
+      await axe(p, 'tabblad Stappen, donker');
+      // Neem over zet de laatste regel letterlijk in de velden, en kijkt niet na.
+      await p.click('#rh-stapneem');
+      assert.equal(await p.inputValue('#pf0'), '1');
+      assert.equal(await p.inputValue('#pf1'), '-4');
+      assert.match(await p.textContent('#rh-stapzien'), /^Ingevuld: x, eerste oplossing: 1; /);
+      assert.equal(await p.$('#pfb'), null, 'Neem over kijkt niet na');
+      // Ctrl+Enter in het vak kijkt na. De melding noemt de regel.
+      await p.focus('#rh-stappen');
+      await p.keyboard.press('Control+Enter');
+      await p.waitForSelector('#pfb');
       assert.match(
         await p.textContent('#pfb'),
         /^In je tussenstappen ging het mis in regel 4: x = 1 ∨ x = −4\./,
       );
-      await p.screenshot({ path: `${shotDir}tussenstappen-${naam}.png`, fullPage: true });
-      if (naam === 'breed') {
-        await p.close();
-        continue;
-      }
-      // Zonder tussenstappen: alleen de gewone melding.
-      await p.fill('#pst', '');
-      await p.click('#pform button[type="submit"]');
-      assert.doesNotMatch(await p.textContent('#pfb'), /tussenstappen/);
-      // Leeg antwoord: de tussenstappen tellen niet als antwoord.
-      await fill(p, 'p', ['', '']);
-      await p.fill('#pst', 'x = -1 of x = 4');
-      await p.click('#pform button[type="submit"]');
-      assert.equal(await p.textContent('#pfb'), 'Vul eerst alle antwoorden in.');
+      // Na het nakijken staat er weer hoe de site de regels leest.
+      assert.equal(await p.$$eval('#rh-stapzien .uitdr-stap', (e) => e.length), 4);
+      await p.screenshot({ path: `${shotDir}tussenstappen-breed.png` });
+      // Het tabblad wisselen met de pijltjes, Home en End.
+      await p.focus('#rh-tab-stappen');
+      await p.keyboard.press('ArrowRight');
+      assert.equal(await p.evaluate(() => document.activeElement.id), 'rh-tab-rekenen');
+      await p.keyboard.press('ArrowLeft');
+      assert.equal(await p.evaluate(() => document.activeElement.id), 'rh-tab-stappen');
+      await p.keyboard.press('Home');
+      assert.equal(await p.getAttribute('#rh-tab-rekenen', 'aria-selected'), 'true');
+      await p.keyboard.press('End');
+      assert.equal(await p.getAttribute('#rh-tab-stappen', 'aria-selected'), 'true');
+      // Met de focus in het paneel typt het gewone toetsenbord ook in het vak.
+      await p.keyboard.press('Backspace');
+      assert.equal(await p.inputValue('#rh-stappen'), tekst.slice(0, -1));
+      await p.keyboard.type('4');
+      // Dicht: de melding staat nog bij de vraag. Weer open: het vak staat er nog, bij het tabblad Stappen.
+      await p.click('.rh-sluit');
+      assert.equal(await p.isVisible('#pfb'), true);
+      assert.match(await p.textContent('#pfb'), /ging het mis in regel 4/);
+      await p.click('[data-act="rekenhulp"]');
+      assert.equal(await p.getAttribute('#rh-tab-stappen', 'aria-selected'), 'true');
+      assert.equal(await p.inputValue('#rh-stappen'), tekst);
+      // Een ander scherm en terug: het staat er nog. Ook na een hint.
+      await p.evaluate(() =>
+        wiskundefit.go({ name: 'topic', slug: 'snijpunten-van-een-parabool-en-een-lijn' }),
+      );
+      assert.equal(await p.isVisible('#rekenhulp'), false);
+      await p.evaluate(() =>
+        wiskundefit.go({
+          name: 'topic',
+          slug: 'snijpunten-van-een-parabool-en-een-lijn',
+          oefen: true,
+          soort: 337,
+        }),
+      );
+      await p.click('[data-act="hint"]');
+      await p.click('[data-act="stappen"]');
+      assert.equal(await p.inputValue('#rh-stappen'), tekst);
       // Een goed antwoord is goed, ook met een foute regel.
       await fill(p, 'p', ['4', '-1']);
-      await p.fill('#pst', 'x = 1 of x = -4');
       await p.click('#pform button[type="submit"]');
       assert.equal(await p.textContent('#pfb'), 'Goed gedaan!');
-      // De Rekenhulp: het tabblad Toetsenbord heeft bij het vak ook =, of en een nieuwe regel.
-      await p.goto(at(link));
-      await p.waitForSelector('#pst');
+      // Na het nakijken kun je het vak lezen, maar niet meer wijzigen.
+      assert.equal(await p.$eval('#rh-stappen', (e) => e.readOnly), true);
+      assert.equal(await p.$eval('#rh-stapneem', (e) => e.disabled), true);
+      // Een nieuwe vraag begint met een leeg vak.
+      await p.click('#nextq');
+      assert.equal(await p.inputValue('#rh-stappen'), '');
+      assert.equal(await p.$eval('#rh-stappen', (e) => e.readOnly), false);
+      // Een vraag zonder tussenstappen heeft geen tabblad Stappen: dan staat Rekenen er.
+      await p.evaluate(() =>
+        wiskundefit.go({ name: 'topic', slug: 'de-abc-formule', oefen: true, soort: 328 }),
+      );
+      await p.waitForSelector('#pform');
+      assert.equal(await p.$('[data-act="stappen"]'), null);
+      // Het paneel blijft open bij een andere vraag.
+      await p.waitForSelector('#rekenhulp:not([hidden])');
+      assert.equal(await p.isVisible('#rh-tab-stappen'), false);
+      assert.equal(await p.getAttribute('#rh-tab-rekenen', 'aria-selected'), 'true');
+      await p.focus('#rh-tab-rekenen');
+      await p.keyboard.press('End');
+      assert.equal(await p.getAttribute('#rh-tab-toetsenbord', 'aria-selected'), 'true');
+      await p.close();
+    }
+    // Het tabblad staat in een eigen bestand, dat bij een vraag zonder tussenstappen niet laadt.
+    {
+      const p = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+      p.on('pageerror', (e) => errors.push(e.message));
+      const geladen = [];
+      p.on('request', (r) => /rekenhulp-stappen-/.test(r.url()) && geladen.push(r.url()));
+      await p.goto(at('/de-abc-formule/oefenen?soort=328&seed=k3x9q'));
       await p.click('[data-act="rekenhulp"]');
       await p.waitForSelector('#rekenhulp:not([hidden])');
-      await p.click('#rh-tab-toetsenbord');
-      await p.focus('#pst');
-      assert.ok(await p.$('.rh [data-k="V:="]'));
+      assert.deepEqual(geladen, []);
+      assert.equal(await p.$('#rh-pan-stappen'), null);
+      await p.close();
+    }
+    // Een kleine telefoon: de Rekenhulp staat er altijd, en de toetsen typen in het vak.
+    {
+      const context = await browser.newContext({
+        viewport: { width: 375, height: 667 },
+        hasTouch: true,
+        isMobile: true,
+        reducedMotion: 'reduce',
+      });
+      const p = await context.newPage();
+      p.on('pageerror', (e) => errors.push(e.message));
+      await p.goto(at(link));
+      await p.waitForSelector('#rekenhulp:not([hidden])');
+      // Het tabblad is er, maar Rekenen staat voor.
+      assert.equal(await p.isVisible('#rh-tab-stappen'), true);
+      assert.equal(await p.getAttribute('#rh-tab-rekenen', 'aria-selected'), 'true');
+      const hoogte = await p.$eval('#rekenhulp', (e) => e.offsetHeight);
+      await p.tap('#rh-tab-stappen');
+      assert.equal(await p.$eval('#rekenhulp', (e) => e.offsetHeight), hoogte, 'even hoog');
+      // Het paneel past ruim op het scherm: het vak en alle toetsen staan in beeld, en er blijft ruimte voor de vraag.
+      const maat = await p.evaluate(() => {
+        const r = (el) => el.getBoundingClientRect();
+        const knoppen = [...document.querySelectorAll('#rh-staptoetsen button, .rh-actie button')];
+        return {
+          paneel: document.getElementById('rekenhulp').offsetHeight,
+          vak: r(document.getElementById('rh-stappen')),
+          onder: Math.max(...knoppen.map((b) => r(b).bottom)),
+          hoog: innerHeight,
+        };
+      });
+      assert.ok(maat.paneel <= 0.65 * maat.hoog, `paneel ${maat.paneel} px hoog`);
+      assert.ok(maat.vak.top >= 0 && maat.vak.bottom <= maat.hoog, 'het vak staat in beeld');
+      assert.ok(maat.onder <= maat.hoog, 'alle toetsen staan in beeld');
+      // Een tik in het vak opent geen toetsenbord van het systeem.
+      assert.equal(await p.getAttribute('#rh-stappen', 'inputmode'), 'none');
       for (const k of [
         'x',
         '^',
@@ -3499,14 +3628,35 @@ test('tussenstappen bij een vergelijking tellen niet mee, en de site zegt waar h
         '-',
         '4',
       ])
-        await p.click(`.rh [data-k="V:${k}"]`);
-      assert.equal(await p.inputValue('#pst'), 'x^2 = 16\nx = 4 of x = −4');
-      assert.equal(await p.$$eval('#pstz .uitdr-stap', (e) => e.length), 2);
-      await p.screenshot({ path: `${shotDir}tussenstappen-rekenhulp.png` });
-      // Bij een veld voor een getal zijn er geen = en of.
-      await p.focus('#pf0');
+        await p.tap(`.rh [data-k="S:${k}"]`);
+      assert.equal(await p.inputValue('#rh-stappen'), 'x^2 = 16\nx = 4 of x = −4');
+      assert.equal(await p.$$eval('#rh-stapzien .uitdr-stap', (e) => e.length), 2);
+      await p.tap('#rh-stapneem');
+      assert.equal(await p.inputValue('#pf0'), '4');
+      assert.equal(await p.inputValue('#pf1'), '−4');
+      await p.screenshot({ path: `${shotDir}tussenstappen-telefoon.png` });
+      await axe(p, 'tabblad Stappen op een telefoon');
+      // Past de laatste regel niet bij de velden, dan vult Neem over niets in en zegt het waarom.
+      await p.tap('.rh [data-k="S:REGEL"]');
+      for (const k of ['x', '=', '1', 'OF', 'x', '=', '2', 'OF', 'x', '=', '3'])
+        await p.tap(`.rh [data-k="S:${k}"]`);
+      await p.tap('#rh-stapneem');
+      assert.match(
+        await p.textContent('#rh-stapzien.fout'),
+        /3 oplossingen voor x, maar er zijn 2 velden/,
+      );
+      assert.equal(await p.inputValue('#pf0'), '4');
+      await p.screenshot({ path: `${shotDir}tussenstappen-telefoon-past-niet.png` });
+      // Typen wist de melding. Leeg maakt het vak leeg, ook in het formulier.
+      await p.tap('.rh [data-k="S:LEEG"]');
+      assert.equal(await p.inputValue('#rh-stappen'), '');
+      assert.equal(await p.inputValue('#pst'), '');
+      assert.doesNotMatch(await p.textContent('#rh-stapzien'), /oplossingen voor x/);
+      // Een tik in een antwoordveld gaat naar het tabblad Toetsenbord, zonder = en of.
+      await p.tap('#pf0');
+      assert.equal(await p.getAttribute('#rh-tab-toetsenbord', 'aria-selected'), 'true');
       assert.equal(await p.$('.rh [data-k="V:="]'), null);
-      await p.close();
+      await context.close();
     }
     assert.deepEqual(errors, []);
   } finally {

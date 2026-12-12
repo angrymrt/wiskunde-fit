@@ -12,7 +12,7 @@ De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een gesl
 - De handigste manier: herleiden tot x² = c, kiezen tussen ontbinden, de wortel nemen en de abc-formule, eerst vereenvoudigen, en een vergelijking opstellen bij een oppervlakte of een rechthoek.
 - Ongelijkheden en grafieken: de notatie bij een getallenlijn, f(x) > 0 en f(x) > g(x) aflezen in een rooster of bij een schets, f(x) > c met een hulplijn en controleren of een getal een oplossing is.
 - Kwadratische ongelijkheden: oplossen met ontbinden of met de abc-formule, tegen een getal of de x-as, met x buiten haakjes, in een situatie en zonder schets.
-- Los je in hoofdstuk 7 zelf een vergelijking op, dan kun je je tussenstappen eronder typen, een vergelijking per regel. Dat hoeft niet en telt niet mee. Is je antwoord fout, dan zegt de site in welke regel het misging. Op een telefoon heeft het toetsenbord van de Rekenhulp daarvoor ook = en of.
+- Los je in hoofdstuk 7 zelf een vergelijking op, dan kun je je tussenstappen typen in het nieuwe tabblad Stappen van de Rekenhulp, een vergelijking per regel, met eigen toetsen. Dat hoeft niet en telt niet mee. Is je antwoord fout, dan zegt de site in welke regel het misging. Met Neem over zet je de laatste regel, zoals x = 1 of x = −4, in de antwoordvelden.
 - Kies je stof bij Getal & Ruimte havo 3, dan staat hoofdstuk 7 erbij.
 - Bij Formules en grafieken komt bij Top en snijpunten van een parabool een onderwerp bij.
 

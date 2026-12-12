@@ -2017,10 +2017,6 @@ ol.how {
 .uitdr-stap {
   display: block;
 }
-/* Bij het vak voor tussenstappen (#393) staat de tekst erboven, ook op een breed scherm. */
-.fld.tussen > span {
-  flex-basis: 100%;
-}
 .fbreak {
   flex-basis: 100%;
   height: 0;
@@ -2293,7 +2289,8 @@ ol.how {
 .q-head .row {
   gap: 8px 12px;
 }
-.share {
+.share,
+.stappen-knop {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -3012,6 +3009,85 @@ html.rh-open body {
 .rh-reken .rh-breed {
   grid-column: span 3;
 }
+/* Het tabblad Stappen (#393) is er alleen bij een vraag met tussenstappen. Zonder telt het niet mee voor de hoogte. */
+.rh-tab[hidden],
+.rh-pan[hidden] {
+  display: none;
+}
+.rh-stap {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: 4px;
+}
+.rh-stap .rh-rij {
+  margin-bottom: 0;
+}
+/* Het vak: drie regels hoog, zodat de toetsen eronder op een kleine telefoon nog passen. Het scrolt zelf. */
+.rh-stapvak {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 4.6em;
+  padding: 4px 8px;
+  border: 2px solid var(--blue);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  resize: none;
+}
+.rh-stapvak::placeholder {
+  color: var(--muted);
+}
+.rh-stapvak[readonly] {
+  border-color: var(--rule);
+}
+/* Hoe de site de regels leest, of de melding van Neem over. Twee regels hoog; de laatste regel blijft in beeld. */
+.rh-stapzien {
+  height: 2.8em;
+  overflow-y: auto;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.rh-stapzien.fout {
+  color: var(--bad);
+}
+/* "Zo lees ik het:" links, en de regels ernaast onder elkaar. Het blijft staan als de regels scrollen. */
+.rh-stapzien > [aria-hidden] {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 6px;
+}
+.rh-stapzien > [aria-hidden] > .muted {
+  position: sticky;
+  top: 0;
+  align-self: start;
+}
+.rh-stapzien .uitdr-stap {
+  grid-column: 2;
+}
+.rh-staptoetsen {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.rh-staptoetsen .rh-toets {
+  min-width: 0;
+  min-height: 38px;
+  font-size: 1.1rem;
+}
+.rh-staptoetsen .rh-toets.fn {
+  font-size: 1rem;
+}
+/* De knop bij de vraag die het tabblad Stappen opent. */
+.stappen-open {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
 .rh-toets[disabled] {
   opacity: 0.5;
   cursor: default;
@@ -3237,6 +3313,15 @@ button.rh-neem[disabled] {
   }
   .rh-invtoetsen {
     grid-template-rows: repeat(4, minmax(28px, 1fr));
+  }
+  .rh-staptoetsen {
+    gap: 3px;
+  }
+  .rh-staptoetsen .rh-toets {
+    min-height: 28px;
+  }
+  .rh-stapvak {
+    height: 3.4em;
   }
   .rh-scherm {
     min-height: 2.3em;

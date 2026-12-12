@@ -25,7 +25,11 @@ const state = {
     ans: 0,
     doel: 0,
     fout: null,
+    // Het gekozen tabblad: 'rekenen', 'toetsenbord' of 'stappen' (#393). Heeft de vraag geen tussenstappen, dan staat
+    // Rekenen voor Stappen, tot een vraag die ze wel heeft.
     tab: 'rekenen',
+    // Wat Neem over in het tabblad Stappen zei, tot de leerling weer typt.
+    stapMelding: null,
     // Of de toetsen zijn ingeklapt, op een telefoon: alleen de tabbladen en de knoppen Volgende veld en Controleer blijven.
     klap: false,
     // Of de vraag een tekenvraag was, bij de laatste keer dat het paneel zich aan de vraag aanpaste.

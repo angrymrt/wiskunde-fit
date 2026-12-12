@@ -9,6 +9,11 @@
 // staat, krijgen de velden `inputmode="none"`: het toetsenbord van het systeem zou anders over het paneel komen. Een
 // tik in een veld brengt een telefoon naar het tabblad Toetsenbord. Een fysiek toetsenbord werkt gewoon door.
 //
+// Bij een vraag met tussenstappen (#393) komt er een derde tabblad bij, Stappen: een vak met een vergelijking per regel
+// en Neem over, dat de laatste regel letterlijk in de antwoordvelden zet. Dat staat in rekenhulp-stappen.js, dat pas
+// laadt bij zo'n vraag. Een tabblad dat er alleen bij sommige vragen is, werkt via TABS en tabs(); zo kan er later ook
+// een tabblad Notities bij elke vraag komen (#32).
+//
 // Bewust niet: afronden of een breuk maken. De leerling rondt zelf af en maakt zelf een breuk.
 import { UITDRUKKING } from '../math.js';
 import { uitkomst } from '../rekenen.js';
@@ -83,19 +88,9 @@ const UITDR = [
   ['0'], [',', ',', '', 'komma'], ['␣', ' ', 'fn', 'spatie, voor een gemengd getal'], ['↵', 'REGEL', 'fn', 'nieuwe regel, voor de volgende stap'],
 ]; // prettier-ignore
 // De toetsen bij een uitdrukking, met de letters erachter. Leeg vult de rest van de onderste rij, of staat op een eigen
-// rij als die vol is. In het vak voor tussenstappen (#393) staat = achter de letters, en dan komen er = en of bij.
+// rij als die vol is.
 function uitdrukkingToetsen(letters) {
-  const lijst = [
-    ...UITDR,
-    ...[...letters].flatMap((l) =>
-      l === '='
-        ? [
-            ['=', '=', 'op', 'is gelijk aan'],
-            ['of', 'OF', 'fn', 'of'],
-          ]
-        : [[`<span class="v">${l}</span>`, l, '', l]],
-    ),
-  ];
+  const lijst = [...UITDR, ...[...letters].map((l) => [`<span class="v">${l}</span>`, l, '', l])];
   const rest = 6 - (lijst.length % 6);
   const leeg = toets(['Leeg', 'V:LEEG', 'fn', 'Maak het veld leeg']);
   return (
@@ -115,6 +110,7 @@ const uitspraak = (t) =>
     .replace(/\//g, ' gedeeld door ')
     .replace(/\^/g, ' tot de macht ')
     .replace(/√/g, ' wortel ')
+    .replace(/±/g, ' plus of min ')
     .replace(/=/g, ' is ')
     .replace(/ +/g, ' ')
     .trim();
@@ -159,6 +155,7 @@ function maak() {
       <div class="rh-tabs" role="tablist" aria-label="Onderdeel van de rekenhulp">
         <button class="rh-tab" role="tab" id="rh-tab-rekenen" aria-controls="rh-pan-rekenen" data-k="TAB:rekenen">Rekenen</button>
         <button class="rh-tab" role="tab" id="rh-tab-toetsenbord" aria-controls="rh-pan-toetsenbord" data-k="TAB:toetsenbord">Toetsenbord</button>
+        <button class="rh-tab" role="tab" id="rh-tab-stappen" aria-controls="rh-pan-stappen" data-k="TAB:stappen" hidden>Stappen</button>
       </div>
       <button class="rh-klap" type="button" data-k="KLAP" id="rh-klap" aria-expanded="true" aria-label="Klap de toetsen in"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M4 6.500 8 10.500l4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button class="rh-sluit" type="button" data-k="SLUIT" aria-label="Sluit de rekenhulp">✕</button>
@@ -259,20 +256,14 @@ function teken() {
   paneel.querySelector('#rh-invnaam').textContent = doel;
   // Bij een uitdrukking met stappen (#319) staan de stappen op één rij, met = ertussen. Zo zie je ook een nieuwe
   // regel.
-  // In het vak voor tussenstappen (#393) is elke regel een vergelijking: daar staat ↵ tussen de regels.
-  const stappen = !!veld?.hasAttribute('data-stappen');
-  paneel.querySelector('#rh-invwaarde').textContent = (veld?.value || '')
-    .split('\n')
-    .join(stappen ? ' ↵ ' : ' = ');
+  paneel.querySelector('#rh-invwaarde').textContent = (veld?.value || '').split('\n').join(' = ');
   // Bij een veld voor een berekening krijgt het tabblad Toetsenbord rekentekens en haakjes, en bij een uitdrukking ook
-  // de letters, de macht, de wortel en de breukstreep. Bij tussenstappen ook = en of.
+  // de letters, de macht, de wortel en de breukstreep.
   const soort = veld?.hasAttribute('data-uitdrukking')
     ? `u${veld.dataset.uitdrukking}`
-    : stappen
-      ? `u${veld.dataset.stappen}=`
-      : veld?.hasAttribute('data-berekening')
-        ? 'reken'
-        : '';
+    : veld?.hasAttribute('data-berekening')
+      ? 'reken'
+      : '';
   if (soort !== rekenToetsen) {
     rekenToetsen = soort;
     const vak = paneel.querySelector('#rh-invtoetsen');
@@ -301,6 +292,7 @@ function druk(k) {
   if (k === 'KLAP') return klap(!h().klap);
   if (k.startsWith('TAB:')) return zetTab(k.slice(4));
   if (k.startsWith('V:')) return typ(k.slice(2));
+  if (k.startsWith('S:')) return stappen?.typ(k.slice(2));
   if (k === '2ND') {
     zetTweede(!h().tweede);
     return zeg(h().tweede ? 'Inverse aan.' : 'Inverse uit.');
@@ -355,8 +347,7 @@ function typ(k) {
   }
   let t = veld.value;
   const deel = t.split(' ').pop();
-  if (veld.hasAttribute('data-uitdrukking') || veld.hasAttribute('data-stappen'))
-    t = uitdrukkingTyp(t, k);
+  if (veld.hasAttribute('data-uitdrukking')) t = uitdrukkingTyp(t, k);
   else if (veld.hasAttribute('data-berekening')) t = rekenTyp(t, k);
   else if (k === 'WIS') t = t.slice(0, -1);
   else if (k === 'LEEG') t = '';
@@ -370,12 +361,7 @@ function typ(k) {
   teken();
   if (k === 'REGEL') return zeg('Nieuwe regel.');
   // Een uitdrukking die te lezen is, leest een schermlezer voor zoals de site hem leest, zoals "a kwadraat".
-  // In het vak voor tussenstappen alleen de regel waar de leerling typt.
-  zeg(
-    (veld.hasAttribute('data-uitdrukking') && UITDRUKKING.zeg?.(t)) ||
-      uitspraak(veld.hasAttribute('data-stappen') ? t.split('\n').pop() : t) ||
-      'leeg',
-  );
+  zeg((veld.hasAttribute('data-uitdrukking') && UITDRUKKING.zeg?.(t)) || uitspraak(t) || 'leeg');
 }
 // Een toets in een veld voor een berekening. Een rekenteken krijgt een spatie ervoor en erna. Een min na een getal of
 // een haakje sluiten is een aftrekmin, en anders een negatieve min, die vast aan het getal erachter staat.
@@ -400,10 +386,46 @@ function uitdrukkingTyp(t, k) {
   if (k === '+' && (!kaal || kaal.endsWith('\n'))) return t;
   if (k === '+' || k === '-' || k === '*' || k === '=' || k === 'OF')
     return `${kaal} ${{ '+': '+', '-': '−', '*': '·', '=': '=', OF: 'of' }[k]} `;
+  // ± (#393) staat net als een min tussen twee termen met spaties, en anders vast aan wat erachter komt (x = ±√5).
+  if (k === '±') return /[\da-z)²³]$/.test(kaal) ? `${kaal} ± ` : `${t}±`;
   if (k === ' ') return /\d$/.test(t) ? `${t} ` : t;
   return t + k;
 }
 const veldNodig = (el) => (el.value ? ` ${el.value}` : ' leeg');
+
+// Het tabblad Stappen (#393) staat in een eigen bestand, dat pas laadt als er een vraag met tussenstappen is (een
+// verborgen bron in het formulier, zie stappenBron in question-form.js). Lukt het laden niet, dan is het tabblad er
+// niet, en probeert de volgende render() het opnieuw.
+let stappen = null;
+let stappenLaden = null;
+const heeftBron = () => !!document.querySelector('#pform input[data-stappen]');
+const heeftStappen = () => !!paneel?.querySelector('#rh-pan-stappen:not([hidden])');
+const laadStappen = () =>
+  (stappenLaden ||= import('./rekenhulp-stappen.js')
+    .then((m) => {
+      m.begin({ paneel, zeg, teken, toets, veldNaam, uitspraak, uitdrukkingTyp });
+      stappen = m;
+    })
+    .catch((e) => {
+      stappenLaden = null;
+      throw e;
+    }));
+// De knop Typ je tussenstappen bij de vraag: open de Rekenhulp bij het tabblad Stappen, met de focus in het vak.
+function toonStappen() {
+  if (!h().open) zet(true, false, true);
+  return laadStappen().then(
+    () => {
+      synchroniseer();
+      if (!heeftStappen()) return;
+      zetTab('stappen');
+      paneel.querySelector('#rh-stappen').focus();
+    },
+    () =>
+      zeg(
+        'Het tabblad Stappen kon niet worden geladen. Controleer je verbinding en probeer het opnieuw.',
+      ),
+  );
+}
 
 // Klapt de toetsen in of uit. Ingeklapt blijven alleen de tabbladen en de knoppen Volgende veld en Controleer over,
 // zodat de vraag meer ruimte krijgt. Alleen op een telefoon is er een knop voor.
@@ -416,19 +438,27 @@ function klap(in_, stil = false) {
   if (!stil) zeg(in_ ? 'Toetsen ingeklapt.' : 'Toetsen uitgeklapt.');
 }
 
-// Wisselt tussen Rekenen en Toetsenbord. Beide staan in dezelfde plek, dus het paneel blijft even hoog.
+// Wisselt tussen de tabbladen. Ze staan op dezelfde plek, dus het paneel blijft even hoog.
+const TABS = ['rekenen', 'toetsenbord', 'stappen'];
+// De tabbladen die er bij deze vraag zijn, en het tabblad dat je ziet: Stappen alleen bij een vraag met tussenstappen.
+const tabs = () => TABS.filter((t) => t !== 'stappen' || heeftStappen());
+const tabNu = () => (tabs().includes(h().tab) ? h().tab : 'rekenen');
 function zetTab(tab) {
   h().tab = tab;
   // Een tabblad kiezen klapt de toetsen uit.
   if (h().klap) klap(false, true);
-  for (const t of ['rekenen', 'toetsenbord']) {
-    const aan = t === tab;
+  toonTab();
+  teken();
+}
+function toonTab() {
+  const nu = tabNu();
+  for (const t of TABS) {
+    const aan = t === nu;
     const knop = paneel.querySelector(`#rh-tab-${t}`);
     knop.setAttribute('aria-selected', String(aan));
     knop.tabIndex = aan ? 0 : -1;
-    paneel.querySelector(`#rh-pan-${t}`).classList.toggle('weg', !aan);
+    paneel.querySelector(`#rh-pan-${t}`)?.classList.toggle('weg', !aan);
   }
-  teken();
 }
 
 // Zolang de Rekenhulp open staat, opent een tik in een veld geen toetsenbord van het systeem. Daarna krijgt het veld zijn
@@ -467,19 +497,41 @@ function toetsenbord(e) {
     e.stopPropagation();
     return oefModus() ? klap(!h().klap) : zet(false, true);
   }
+  // In het vak voor tussenstappen typt een fysiek toetsenbord gewoon, met Enter voor een nieuwe regel. Ctrl+Enter (of
+  // Cmd+Enter) kijkt na, net als in een vak voor een uitdrukking.
+  if (e.target.id === 'rh-stappen') {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      typ('CONTROLEER');
+    }
+    return;
+  }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  // De tabbladen: met de pijltjes naar het andere tabblad.
+  // De tabbladen: met de pijltjes naar het vorige of volgende tabblad, met Home en End naar het eerste of laatste.
   if (
     e.target.getAttribute('role') === 'tab' &&
-    (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
+    ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)
   ) {
     e.preventDefault();
-    zetTab(h().tab === 'rekenen' ? 'toetsenbord' : 'rekenen');
-    paneel.querySelector(`#rh-tab-${h().tab}`).focus();
+    const lijst = tabs(),
+      nu = lijst.indexOf(tabNu());
+    const naar =
+      e.key === 'Home'
+        ? 0
+        : e.key === 'End'
+          ? lijst.length - 1
+          : (nu + (e.key === 'ArrowRight' ? 1 : -1) + lijst.length) % lijst.length;
+    zetTab(lijst[naar]);
+    paneel.querySelector(`#rh-tab-${tabNu()}`).focus();
     return;
   }
   // Een knop doet zelf iets met Enter en spatie.
   if (e.target.closest('button') && (e.key === 'Enter' || e.key === ' ')) return;
+  // Op het tabblad Stappen typen de toetsen in het vak (rekenhulp-stappen.js).
+  if (tabNu() === 'stappen') {
+    if (stappen?.toets(e)) e.preventDefault();
+    return;
+  }
   const kaart = {
     '*': '×',
     '/': '÷',
@@ -613,11 +665,20 @@ function synchroniseer() {
   if (!paneel) return;
   const form = document.getElementById('pform');
   if (!form?.dataset.vraag) {
-    // Een scherm zonder vraag met de Rekenhulp: het paneel gaat dicht.
+    // Een scherm zonder vraag met de Rekenhulp: het paneel gaat dicht. Komt de leerling terug bij de vraag, dan staan
+    // de tussenstappen in de bron (main.js bewaart ze bij het weggaan).
     if (h().open) zet(false);
     h().vraag = null;
+    stappen?.zet(null);
     return;
   }
+  // Ook als het paneel dicht is, zodat het tabblad Stappen klopt zodra het opengaat. Is het bestand er nog niet, dan
+  // komt het tabblad zodra het geladen is.
+  if (stappen) stappen.zet(form);
+  else if (heeftBron())
+    laadStappen()
+      .then(() => synchroniseer())
+      .catch(() => {});
   const nieuw = h().vraag !== form.dataset.vraag;
   if (nieuw) {
     h().vraag = form.dataset.vraag;
@@ -641,8 +702,17 @@ function synchroniseer() {
   if (nieuw || h().niveau !== form.dataset.rek) bouwToetsen();
   zetInvoer(true);
   markeerDoel();
+  toonTab();
   teken();
   if (nieuw) zetRuimte(true);
 }
 
-export { zet, synchroniseer, uitdrukkingToetsen, uitdrukkingTyp, rekenToetsenHTML };
+export {
+  zet,
+  synchroniseer,
+  toonStappen,
+  uitdrukkingToetsen,
+  uitdrukkingTyp,
+  rekenToetsenHTML,
+  toets,
+};

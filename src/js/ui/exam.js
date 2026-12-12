@@ -121,7 +121,8 @@ function finishTest(iconen) {
         : { each: x.q.mc ? [false] : x.q.fields.map(() => false), ok: false };
     x.c = c;
     // De tussenstappen tellen niet mee (#393). Bij een fout antwoord staat in de uitslag wel in welke regel
-    // het misging. Dat wordt nu bepaald, want de uitslag heeft het onderwerp later niet meer nodig.
+    // het misging. Dat wordt nu bepaald, want de uitslag heeft het onderwerp later niet meer nodig. De
+    // tussenstappen staan in de Rekenhulp, en die is er in de proeftoets nog niet (#214): tot dan zijn ze leeg.
     if (!c.ok && x.q.tussenstappen) x.tussen = STAPPEN.melding?.(x.q, x.vals) || '';
     x.got = c.each.filter(Boolean).length;
     x.max = c.each.length;

@@ -4,7 +4,7 @@ import { BEREKENING, UITDRUKKING } from '../math.js';
 import { pathFor } from '../routes.js';
 import { topicOf } from '../stof.js';
 import { esc, T } from '../typeset.js';
-import { klaar as interactiefKlaar, stappenVeld, uitdrukkingVeld } from './interactief.js';
+import { klaar as interactiefKlaar, uitdrukkingVeld } from './interactief.js';
 import { MAX_TEKST, meldVoetHTML, melding, WAT } from './melden.js';
 import { app, state } from './state.js';
 
@@ -31,10 +31,32 @@ function fieldsHTML(q, pfx, vals = [], marks = null, locked = false) {
     })
     .join(
       '',
-    )}${q.teken ? '<div class="teken-knoppen"></div>' : ''}${q.tussenstappen && interactiefKlaar() ? stappenVeld(q, pfx, vals[q.fields.length], locked) : ''}</div>`;
+    )}${q.teken ? '<div class="teken-knoppen"></div>' : ''}${pfx === 'p' && q.tussenstappen ? stappenBron(q, pfx, vals[q.fields.length], locked) : ''}</div>${pfx === 'p' && q.tussenstappen ? STAPPEN_KNOP : ''}`;
 }
-// De waarden van de velden. Heeft de vraag een vak voor tussenstappen (#393), dan staat wat daarin staat er
-// als laatste achter. Het nakijken kijkt alleen naar de velden, dus het telt niet mee.
+
+// De tussenstappen bij een vergelijking (#393) typt de leerling in het tabblad Stappen van de Rekenhulp. Dat paneel
+// staat buiten het scherm, dus wat erin staat, staat ook in een verborgen veld in het formulier: zo komt het met
+// readVals in de waarden van de vraag, en blijft het bij de vraag als het scherm opnieuw wordt getekend. De
+// Rekenhulp is er alleen bij oefenen, nog niet in de proeftoets (#214). data-stappen is de onbekende, en
+// data-namen zijn de namen van de velden voor Neem over (stapNaam).
+function stappenBron(q, pfx, waarde, locked) {
+  const namen = q.fields.map(stapNaam).join('|');
+  return `<input type="hidden" id="${pfx}st" data-stappen="${q.tussenstappen.x}" data-namen="${esc(namen)}" value="${esc(waarde ?? '').replace(/"/g, '&quot;')}"${locked ? ' disabled' : ''}>`;
+}
+// De naam van een antwoordveld voor Neem over in het tabblad Stappen: wat vlak voor de laatste = in de tekst voor
+// het veld staat, zoals x bij "∨ x =" of "f(x) = g(x) geeft x =", en x^2 bij "x^2 =". Een veld zonder = ervoor,
+// zoals een coördinaat in A(…, …), een keuzelijst of een veld voor een berekening, heeft geen naam.
+function stapNaam(f) {
+  if (f.sel || f.teken || f.berekening || f.uitdrukking) return '';
+  return /(?:^|\s)([^\s=(),:]+)\s*=\s*$/.exec(f.pre ?? '')?.[1] ?? '';
+}
+// Zo vindt de leerling het tabblad Stappen, zonder dat de Rekenhulp vanzelf opent. Op een telefoon staat de
+// Rekenhulp er al; dan gaat de knop naar het tabblad.
+const PEN_ICON =
+  '<svg class="icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M3 13l.6-2.9 7.2-7.2a1.4 1.4 0 0 1 2 0l.3.3a1.4 1.4 0 0 1 0 2L5.9 12.4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9.5 5.2l1.3 1.3" stroke="currentColor" stroke-width="1.5"/></svg>';
+const STAPPEN_KNOP = `<p class="small stappen-open"><button class="btn quiet stappen-knop" type="button" data-act="stappen">${PEN_ICON}<span class="bt">Typ je tussenstappen</span></button><span class="muted">In de Rekenhulp. Hoeft niet en telt niet mee.</span></p>`;
+// De waarden van de velden. Heeft de vraag tussenstappen (#393), dan staat wat daarin staat er als laatste
+// achter. Het nakijken kijkt alleen naar de velden, dus het telt niet mee.
 function readVals(q, pfx) {
   if (q.mc) {
     const c = app.querySelector(`input[name="${pfx}mc"]:checked`);
@@ -191,4 +213,4 @@ function meldHTML(skill, q) {
   return { button, panel };
 }
 
-export { fieldsHTML, readVals, unreadable, empty, shareHTML, meldHTML, rekenhulpHTML };
+export { fieldsHTML, readVals, unreadable, empty, shareHTML, meldHTML, rekenhulpHTML, stapNaam };

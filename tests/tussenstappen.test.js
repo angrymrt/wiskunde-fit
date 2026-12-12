@@ -8,11 +8,15 @@ import {
   stapOordeel as oordeel,
   stappenMelding as melding,
   stappenZien as zien,
+  stappenOvernemen as overnemen,
 } from '../src/js/tussenstappen.js';
 import { TOPICS, makeQuestion } from '../src/js/topics/index.js';
 import { checkAnswer, fillState } from '../src/js/answers.js';
-import { fieldsHTML } from '../src/js/ui/question-form.js';
-import { uitdrukkingToetsen, uitdrukkingTyp } from '../src/js/ui/rekenhulp.js';
+import { fieldsHTML, rekNiveau, stapNaam } from '../src/js/ui/question-form.js';
+import { toets, uitdrukkingToetsen, uitdrukkingTyp } from '../src/js/ui/rekenhulp.js';
+import { stapToetsenHTML as stapToetsen } from '../src/js/ui/rekenhulp-stappen.js';
+
+const stapToetsenHTML = (x) => stapToetsen(x, toets);
 
 const allemaal = (doel, lijst, verwacht) => {
   for (const r of lijst)
@@ -225,6 +229,8 @@ test('de uitwerking en de goede oplossingen zijn nooit fout in de tussenstappen'
       const q = makeQuestion(skill, seed),
         doel = q.tussenstappen;
       assert.ok(doel, `${skill.id} seed ${seed} zonder tussenstappen`);
+      // De tussenstappen staan in de Rekenhulp, dus die moet er zijn.
+      assert.notEqual(rekNiveau(skill, q), false, `${skill.id} seed ${seed} zonder Rekenhulp`);
       for (const s of q.steps.filter((x) => typeof x === 'string'))
         assert.notEqual(oordeel(s, doel), 'fout', `${skill.id} seed ${seed}: ${s}`);
       const goed = juisteRegel(q, doel.x);
@@ -238,27 +244,31 @@ test('de uitwerking en de goede oplossingen zijn nooit fout in de tussenstappen'
     }
 });
 
-test('het vak staat onder de antwoordvelden, heeft een label en telt niet mee', () => {
+test('het formulier heeft een verborgen bron en een knop naar het tabblad Stappen, en het telt niet mee', () => {
   const q = makeQuestion(
     TOPICS.flatMap((t) => t.skills).find((s) => s.id === 337),
     5,
   );
   const goed = q.fields.map((f) => String(f.a));
-  const h = fieldsHTML(q, 'p', [...goed, 'x = 1\nx = 2']);
+  const h = fieldsHTML(q, 'p', [...goed, 'x = 1\nx = "2" <b>']);
+  // Het vak zelf staat in de Rekenhulp. In het formulier staat wat erin staat, veilig als HTML.
   assert.match(
     h,
-    /<label class="fld uitdr tussen"><span>Je tussenstappen <span class="muted">\(hoeft niet\)<\/span><\/span><textarea id="pst"/,
+    /<input type="hidden" id="pst" data-stappen="x" data-namen="x\|x" value="x = 1\nx = &quot;2&quot; &lt;b&gt;">/,
   );
-  assert.match(h, /data-stappen="x"/);
-  assert.match(h, /aria-describedby="pstu pstz"/);
-  assert.match(h, />x = 1\nx = 2<\/textarea>/);
-  assert.ok(h.indexOf('id="pf1"') < h.indexOf('id="pst"'), 'onder de antwoordvelden');
-  // Een vraag zonder vak heeft het niet.
+  assert.doesNotMatch(h, /<textarea/);
+  assert.match(h, /<button class="btn quiet stappen-knop" type="button" data-act="stappen">/);
+  assert.match(h, /Typ je tussenstappen/);
+  // Na het nakijken kan de leerling het nog lezen, maar niet meer wijzigen.
+  assert.match(fieldsHTML(q, 'p', goed, null, true), /id="pst"[^>]* disabled>/);
+  // In de proeftoets is er (nog) geen Rekenhulp (#214), en dus ook geen tussenstappen.
+  assert.doesNotMatch(fieldsHTML(q, 't', goed), /data-stappen|data-act="stappen"/);
+  // Een vraag zonder tussenstappen heeft het niet.
   const zonder = makeQuestion(
     TOPICS.flatMap((t) => t.skills).find((s) => s.id === 328),
     5,
   );
-  assert.doesNotMatch(fieldsHTML(zonder, 'p', []), /data-stappen/);
+  assert.doesNotMatch(fieldsHTML(zonder, 'p', []), /data-stappen|data-act="stappen"/);
   // Leeg of vol: het nakijken en of de vraag is ingevuld, gaan alleen over de velden.
   assert.ok(checkAnswer(q, [...goed, 'x = 99']).ok);
   assert.ok(checkAnswer(q, [...goed, '']).ok);
@@ -267,13 +277,185 @@ test('het vak staat onder de antwoordvelden, heeft een label en telt niet mee', 
   assert.equal(fillState(q, ['', '', 'x = 1']), 'leeg');
 });
 
-test('de Rekenhulp heeft bij tussenstappen = en of', () => {
-  const t = uitdrukkingToetsen('x=');
-  assert.match(t, /data-k="V:="[^>]*aria-label="is gelijk aan"/);
-  assert.match(t, /data-k="V:OF"[^>]*>of</);
-  assert.doesNotMatch(t, /class="v">=/);
-  assert.doesNotMatch(uitdrukkingToetsen('x'), /V:=/);
+test('het tabblad Stappen heeft de toetsen die het vak nodig heeft, in vier rijen van zeven', () => {
+  const t = stapToetsenHTML('x');
+  const toetsen = [...t.matchAll(/data-k="S:([^"]*)"/g)].map((m) => m[1]);
+  for (const k of [
+    ...'0123456789',
+    'x',
+    '=',
+    'OF',
+    'REGEL',
+    '(',
+    ')',
+    '√',
+    '/',
+    '^',
+    '^2',
+    '+',
+    '-',
+    '*',
+    ',',
+    '±',
+    'WIS',
+    'LEEG',
+  ])
+    assert.ok(toetsen.includes(k), k);
+  // 26 toetsen en Leeg over twee kolommen: precies vier rijen.
+  assert.equal(toetsen.length, 27);
+  assert.match(t, /style="grid-column: span 2"[^>]*data-k="S:LEEG"/);
+  // Elke toets heeft een naam voor een schermlezer, behalve een cijfer.
+  for (const [, k, naam] of t.matchAll(/data-k="S:([^"]*)"( aria-label="[^"]+")?/g))
+    if (!/^\d$/.test(k)) assert.ok(naam, k);
+  // Bij een andere onbekende staat die letter er.
+  assert.match(stapToetsenHTML('t'), /data-k="S:t"/);
+  assert.doesNotMatch(stapToetsenHTML('t'), /data-k="S:x"/);
+  // Het toetsenbord bij een uitdrukking heeft geen = en of meer.
+  assert.doesNotMatch(uitdrukkingToetsen('x'), /V:=|V:OF/);
   assert.equal(uitdrukkingTyp('x^2 - 6x + 5', '='), 'x^2 - 6x + 5 = ');
   assert.equal(uitdrukkingTyp('x^2 = ', '-'), 'x^2 = −');
   assert.equal(uitdrukkingTyp('x = 1 ', 'OF'), 'x = 1 of ');
+  assert.equal(uitdrukkingTyp('x = 3 ', '±'), 'x = 3 ± ');
+  assert.equal(uitdrukkingTyp('x = ', '±'), 'x = ±');
+  assert.equal(uitdrukkingTyp('(x + 1)', '^2'), '(x + 1)^2');
+});
+
+// De antwoordvelden van een vraag zoals de Rekenhulp ze aan Neem over geeft.
+const veldenVan = (q, vals = []) =>
+  q.fields.map((f, i) => ({
+    naam: stapNaam(f),
+    waarde: vals[i] ?? '',
+    punt: /coördinaat/.test(f.label ?? ''),
+  }));
+const soort = (id) => TOPICS.flatMap((t) => t.skills).find((s) => s.id === id);
+
+test('Neem over zet de laatste regel letterlijk in de velden voor de onbekende', () => {
+  const q = makeQuestion(soort(337), 5);
+  const v = veldenVan(q);
+  // Niets uitrekenen, omschrijven of afronden: wat er staat, komt in het veld.
+  assert.deepEqual(overnemen('x^2 - 3x - 4 = 0\nx = 1 of x = -4', v), {
+    vul: [
+      [0, '1'],
+      [1, '-4'],
+    ],
+  });
+  assert.deepEqual(overnemen('x = 1 ∨ x = −4\n\n  ', v).vul, [
+    [0, '1'],
+    [1, '−4'],
+  ]);
+  assert.deepEqual(overnemen('x=1,5 v x=2 1/2', v).vul, [
+    [0, '1,5'],
+    [1, '2 1/2'],
+  ]);
+  assert.deepEqual(overnemen('x ≈ 0,56 of x ≈ -3,56', v).vul, [
+    [0, '0,56'],
+    [1, '-3,56'],
+  ]);
+  assert.deepEqual(overnemen('X = 4 of X = 6', v).vul, [
+    [0, '4'],
+    [1, '6'],
+  ]);
+  // Eén oplossing komt in het eerste lege veld voor x.
+  assert.deepEqual(overnemen('x = 4', v).vul, [[0, '4']]);
+  assert.deepEqual(overnemen('x = 4', veldenVan(q, ['1', ''])).vul, [[1, '4']]);
+  assert.match(overnemen('x = 4', veldenVan(q, ['1', '2'])).reden, /al ingevuld/);
+  // Twee oplossingen vervangen wat er stond.
+  assert.deepEqual(overnemen('x = 3 of x = 5', veldenVan(q, ['1', '2'])).vul, [
+    [0, '3'],
+    [1, '5'],
+  ]);
+});
+
+test('Neem over vult niets in als de laatste regel niet bij de velden past, en zegt waarom', () => {
+  const v = veldenVan(makeQuestion(soort(337), 5));
+  const reden = (regel, velden = v, x = 'x') => {
+    const uit = overnemen(regel, velden, x);
+    assert.equal(uit.vul, undefined, regel);
+    return uit.reden;
+  };
+  assert.match(reden(''), /nog niets/);
+  assert.match(reden('x^2 - 3x - 4 = 0'), /nog geen oplossing/);
+  assert.match(reden('(x + 1)(x - 4) = 0'), /nog geen oplossing/);
+  assert.match(reden('x - 1 = 0 of x + 4 = 0'), /nog geen oplossing/);
+  assert.match(reden('x = 3x - 2'), /nog geen oplossing/);
+  assert.match(reden('x = 1 of x'), /nog geen oplossing/);
+  assert.match(reden('x = (3 ± √25)/2'), /±/);
+  assert.match(reden('x < 1 of x > 4'), /ongelijkheid/);
+  assert.match(reden('x = (3 + √25)/2 of x = (3 - √25)/2'), /nog geen getal. Reken het eerst uit/);
+  assert.match(reden('x = √17'), /nog geen getal/);
+  assert.match(reden('x = 1 of x = 2 of x = 3'), /3 oplossingen voor x, maar er zijn 2 velden/);
+  assert.match(reden('D = 25'), /geen antwoordveld voor D/);
+  assert.match(reden('t = 3 of t = 7'), /heet de onbekende x, niet t/);
+});
+
+test('Neem over bij elke vraagsoort met tussenstappen', () => {
+  const q = (id, seed = 1) => makeQuestion(soort(id), seed);
+  // Twee velden voor x, met of zonder een keuzelijst erachter of ervoor: de keuzelijst blijft zoals hij is.
+  for (const id of [329, 330, 337, 348, 347, 361, 362, 363, 364, 366])
+    for (let seed = 1; seed <= 20; seed++) {
+      const v = q(id, seed);
+      const plekken = v.fields.flatMap((f, i) => (f.grp === 'x' ? [i] : []));
+      if (plekken.length !== 2) continue;
+      assert.deepEqual(
+        overnemen('x = 1 of x = -4', veldenVan(v)).vul,
+        [
+          [plekken[0], '1'],
+          [plekken[1], '-4'],
+        ],
+        `${id} seed ${seed}`,
+      );
+    }
+  // Een verhaal met t: de velden voor t, niet het veld voor hoe lang het duurt.
+  const t = q(365);
+  assert.deepEqual(overnemen('t = 3 of t = 7', veldenVan(t), 't').vul, [
+    [0, '3'],
+    [1, '7'],
+  ]);
+  assert.match(overnemen('x = 3 of x = 7', veldenVan(t), 't').reden, /heet de onbekende t, niet x/);
+  // Punten met een x- en een y-coördinaat: welke x bij welk punt hoort, kiest de leerling zelf.
+  for (const id of [338, 339, 340])
+    assert.match(overnemen('x = 1 of x = 4', veldenVan(q(id))).reden, /vraagt om punten/, `${id}`);
+  // Een lengte, een zijde of a, b en c: geen veld voor x.
+  for (const id of [341, 350, 327])
+    assert.match(overnemen('x = 1 of x = 4', veldenVan(q(id))).reden, /geen antwoordveld voor x/);
+  // a, b en c: die kun je wel overnemen, als je ze zo opschrijft.
+  assert.deepEqual(overnemen('a = 2 of b = -1 of c = 0', veldenVan(q(327))).vul, [
+    [0, '2'],
+    [1, '-1'],
+    [2, '0'],
+  ]);
+  // Eén veld voor x, met ervoor p (een gegeven oplossing): alleen de andere oplossing past.
+  const p = q(333);
+  assert.deepEqual(overnemen('x = 4,5', veldenVan(p)).vul, [[1, '4,5']]);
+  assert.match(
+    overnemen('x = 2 of x = 4,5', veldenVan(p)).reden,
+    /2 oplossingen voor x, maar er is één veld/,
+  );
+  // Een verhaal met x en h: x = 8 past in het veld voor x, twee oplossingen niet.
+  const golf = q(342);
+  assert.deepEqual(overnemen('x = 8', veldenVan(golf)).vul, [[0, '8']]);
+  assert.match(overnemen('x = 0 of x = 8', veldenVan(golf)).reden, /er is één veld/);
+  // Herleiden tot x² = c: het veld voor x^2.
+  for (let seed = 1; seed <= 40; seed++) {
+    const c = q(345, seed);
+    if (stapNaam(c.fields[0]) !== 'x^2') continue;
+    assert.deepEqual(overnemen('x^2 = 16', veldenVan(c)).vul, [[0, '16']]);
+    assert.deepEqual(overnemen('x² = 16', veldenVan(c)).vul, [[0, '16']]);
+    assert.match(overnemen('x = 4 of x = -4', veldenVan(c)).reden, /geen antwoordveld voor x/);
+    break;
+  }
+});
+
+test('de naam van een veld voor Neem over komt uit de tekst ervoor', () => {
+  assert.equal(stapNaam({ pre: 'x =' }), 'x');
+  assert.equal(stapNaam({ pre: '∨ x =' }), 'x');
+  assert.equal(stapNaam({ pre: 'f(x) = g(x) geeft x =' }), 'x');
+  assert.equal(stapNaam({ pre: 'K = 35 geeft t =' }), 't');
+  assert.equal(stapNaam({ pre: 'De andere oplossing: x =' }), 'x');
+  assert.equal(stapNaam({ pre: 'x^2 =' }), 'x^2');
+  assert.equal(stapNaam({ pre: 'A(' }), '');
+  assert.equal(stapNaam({ pre: 'C(0,' }), '');
+  assert.equal(stapNaam({ pre: 'Dus de plaat is' }), '');
+  assert.equal(stapNaam({ pre: 'x =', sel: ['a', 'b'] }), '');
+  assert.equal(stapNaam({}), '');
 });

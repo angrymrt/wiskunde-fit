@@ -418,13 +418,14 @@ function watchPracticeBar() {
   barWatch = new IntersectionObserver(([e]) => bar.classList.toggle('away', e.isIntersecting));
   barWatch.observe(button);
 }
-// In het vak voor een uitdrukking geeft Enter een nieuwe regel voor de volgende stap (#319), net als in het vak
-// voor tussenstappen (#393). Ctrl+Enter (of Cmd+Enter) kijkt na, net als Enter in een gewoon veld.
+// In het vak voor een uitdrukking geeft Enter een nieuwe regel voor de volgende stap (#319). Ctrl+Enter (of
+// Cmd+Enter) kijkt na, net als Enter in een gewoon veld. Het vak voor tussenstappen (#393) staat in de Rekenhulp,
+// die dat zelf doet.
 app.addEventListener('keydown', (e) => {
   if (
     e.key !== 'Enter' ||
     !(e.ctrlKey || e.metaKey) ||
-    !e.target.matches?.('textarea[data-uitdrukking], textarea[data-stappen]')
+    !e.target.matches?.('textarea[data-uitdrukking]')
   )
     return;
   e.preventDefault();
@@ -565,11 +566,12 @@ app.addEventListener('click', async (e) => {
     });
     return;
   }
-  if (a === 'rekenhulp') {
+  // De knop Typ je tussenstappen (#393) opent de Rekenhulp bij het tabblad Stappen.
+  if (a === 'rekenhulp' || a === 'stappen') {
     // Een tweede klik tijdens het laden zou het paneel meteen weer sluiten.
     if (rekenhulpLaden && !rekenhulp) return;
     laadRekenhulp()
-      .then((m) => m.zet(!state.rekenhulp.open))
+      .then((m) => (a === 'stappen' ? m.toonStappen() : m.zet(!state.rekenhulp.open)))
       .catch(() => {
         melding.textContent =
           'De rekenhulp kon niet worden geladen. Controleer je verbinding en probeer het opnieuw.';
