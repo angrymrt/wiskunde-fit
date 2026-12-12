@@ -104,10 +104,25 @@ function tegen(lr, vr) {
   return lr.some((u) => !vr.some((t) => dichtbij(u, t))) ? 'fout' : null;
 }
 
+// Een noemer zonder haakjes, zoals in (-5 ± √49)/2·2. De site leest dat van links naar rechts, maar de
+// leerling kan /(2·2) bedoelen, zoals onder een breukstreep in de abc-formule.
+const GETAL = String.raw`(\(\s*[-−–‒]?\s*\d+(?:[.,]\d+)?\s*\)|[-−–‒]?\s*\d+(?:[.,]\d+)?)`;
+const NOEMER = new RegExp(String.raw`/\s*${GETAL}\s*[·*×∙⋅]\s*${GETAL}`, 'g');
+
 // Het oordeel over één regel: 'goed', 'fout' of null als de site het niet zeker weet. doel is wat TS
-// maakt. Past de regel bij een van de vergelijkingen uit de vraag, dan is hij goed; fout alleen als hij
-// bij geen enkele past.
+// maakt. Een regel die je op twee manieren kunt lezen, is alleen fout als hij in beide lezingen fout is.
 function oordeel(regel, doel) {
+  const uit = lezing(regel, doel);
+  if (uit !== 'fout') return uit;
+  const ander = regel.replace(NOEMER, '/($1*$2)');
+  return ander !== regel && lezing(ander, doel) !== 'fout' ? null : 'fout';
+}
+
+// Het oordeel over een regel zoals de site hem leest. Past de regel bij een van de vergelijkingen uit de
+// vraag, dan is hij goed; fout alleen als hij bij geen enkele past. Heeft de vraag meer vergelijkingen, dan
+// is een regel die oplossingen uit verschillende ervan verzamelt ook niet fout, zoals de x-coördinaten van
+// meer punten.
+function lezing(regel, doel) {
   const x = doel.x;
   if (/[<>≤≥]/.test(regel)) return null;
   const lijst = delen(regel);
@@ -124,8 +139,14 @@ function oordeel(regel, doel) {
     if (!o) return null;
     lr.push(...o);
   }
-  const uit = doel.vgl.map((v) => tegen(lr, oplossingen([...v].reverse()) ?? []));
-  return uit.includes('goed') ? 'goed' : uit.every((u) => u === 'fout') ? 'fout' : null;
+  const vr = doel.vgl.map((v) => oplossingen([...v].reverse()) ?? []),
+    uit = vr.map((v) => tegen(lr, v));
+  if (uit.includes('goed')) return 'goed';
+  if (!uit.every((u) => u === 'fout')) return null;
+  const samen = vr.flat();
+  return vr.length > 1 && lr.length && lr.every((u) => samen.some((t) => dichtbij(u, t)))
+    ? null
+    : 'fout';
 }
 
 // Een regel zoals de site hem leest, in wiskundezetting, met ∨ tussen de delen. Een kant die de site niet

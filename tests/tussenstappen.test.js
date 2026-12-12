@@ -129,6 +129,44 @@ test('bij meer vergelijkingen in de vraag past een regel bij een ervan', () => {
   ]);
   allemaal(doel, ['x = -1 of x = 3', 'x = -1 of x = 4', 'x = 0', 'x^2 - 3x - 4 = 0'], 'goed');
   allemaal(doel, ['x = 1 of x = 3', 'x = 2'], 'fout');
+  // Oplossingen uit verschillende vergelijkingen op een regel, zoals de x-coördinaten van meer punten.
+  allemaal(
+    doel,
+    [
+      'x = -1 of x = 3 of x = 4',
+      'x = 0 of x = -1 of x = 3',
+      'x = 0 of x = 4',
+      'x^2 - 2x - 3 = 0 of x^2 - 3x - 4 = 0',
+    ],
+    null,
+  );
+  allemaal(doel, ['x = -1 of x = 3 of x = 5', 'x = 0 of x = 2'], 'fout');
+});
+
+test('de abc-formule met 2·a in de noemer zonder haakjes is niet fout', () => {
+  // 2x² + 5x − 3 = 0, met de oplossingen −3 en 0,5.
+  const doel = TS([[2, 5, -3]]);
+  allemaal(
+    doel,
+    [
+      'x = (-5 ± √49)/2·2',
+      'x = (-5 ± √49)/2*2',
+      'x = (-5 ± √49)/2 · 2',
+      'x = (-5 ± √49)/2×2',
+      'x = (-5 + √49)/2·2 of x = (-5 - √49)/2·2',
+    ],
+    null,
+  );
+  allemaal(doel, ['x = (-5 ± √49)/(2·2)', 'x = (-5 ± √49)/4'], 'goed');
+  allemaal(
+    doel,
+    ['x = (5 ± √49)/2·2', 'x = (-5 ± √1)/2·2', 'x = (-5 ± √49)/2·3', 'x = (-5 ± √49)/2'],
+    'fout',
+  );
+  // Met een negatieve a.
+  const min = TS([[-2, -5, 3]]);
+  allemaal(min, ['x = (5 ± √49)/2·-2', 'x = (5 ± √49)/2 · (−2)'], null);
+  allemaal(min, ['x = (-5 ± √49)/2·-2'], 'fout');
 });
 
 test('de melding noemt de eerste foute regel, en alleen als er een is', () => {
