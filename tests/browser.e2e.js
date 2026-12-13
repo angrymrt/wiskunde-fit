@@ -2986,6 +2986,15 @@ test('de Rekenhulp rekent en neemt de uitkomst over in het veld', async () => {
       assert.equal(await p.textContent('#rh-som'), '−24');
       await toets('7');
       assert.equal(await p.textContent('#rh-som'), '7');
+      // Na = kwadrateert x² het hele getal, ook als de uitkomst negatief is (#413). Zelf getypt blijft −24² negatief.
+      await toets('C', '5', '−', '2', '9', '=', '²');
+      assert.equal(await p.textContent('#rh-som'), '(−24)²');
+      assert.equal(await p.textContent('#rh-uit'), '= 576');
+      await toets('C', '−', '2', '4', '²');
+      assert.equal(await p.textContent('#rh-uit'), '= −576');
+      await toets('C', '−', '3', '=', '^', '2');
+      assert.equal(await p.textContent('#rh-som'), '(−3)^2');
+      assert.equal(await p.textContent('#rh-uit'), '= 9');
       // Een som die niet kan, geeft een melding en niets om over te nemen.
       // Zolang je typt, staat er geen melding. Pas na = komt die, en bij de volgende toets is hij weg.
       await toets('C', '5', '÷', '0');
@@ -3850,6 +3859,47 @@ test('een formule typ je op één regel, met je berekening bij Stappen (#336)', 
     await p.fill('#pf0', '5x + 1');
     await p.press('#pf0', 'Enter');
     await p.waitForSelector('#pfb');
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('een ontbinding typ je op één regel, met de knop voor tussenstappen (#337)', async () => {
+  const browser = await launch();
+  try {
+    const errors = [];
+    const p = await browser.newPage({
+      reducedMotion: 'reduce',
+      viewport: { width: 1100, height: 900 },
+    });
+    p.on('pageerror', (e) => errors.push(e.message));
+    await p.goto(at('/ontbinden-in-factoren/oefenen?soort=77&seed=k3x9q'));
+    await p.waitForSelector('input#pf0[data-product]');
+    await p.click('[data-act="stappen"]');
+    await p.waitForSelector('#rekenhulp:not([hidden])');
+    assert.equal(await p.getAttribute('#rh-stappen', 'placeholder'), 'Typ hier je tussenstappen');
+    // Een som met een uitkomst is geen ontbinding: die komt niet in het veld.
+    await p.keyboard.type('3 + -7 = -4');
+    await p.click('#rh-stapneem');
+    assert.match(await p.textContent('#rh-stapzien'), /nog geen ontbinding/);
+    assert.equal(await p.inputValue('#pf0'), '');
+    await p.focus('#rh-stappen');
+    await p.keyboard.press('Enter');
+    await p.keyboard.type('(x - 3)(x - 10)');
+    await p.click('#rh-stapneem');
+    assert.equal(await p.inputValue('#pf0'), '(x - 3)(x - 10)');
+    await p.screenshot({ path: `${shotDir}ontbinding-met-stappen.png` });
+    // Het tabblad Toetsenbord heeft bij deze regel geen toets voor een nieuwe regel.
+    await p.focus('#pf0');
+    await p.click('#rh-tab-toetsenbord');
+    assert.equal(await p.$('#rh-invtoetsen [data-k="V:REGEL"]'), null);
+    await p.press('#pf0', 'Enter');
+    await p.waitForSelector('#pfb');
+    // Bij x buiten haakjes is er geen knop.
+    await p.goto(at('/ontbinden-in-factoren/oefenen?soort=74&seed=k3x9q'));
+    await p.waitForSelector('input#pf0[data-product]');
+    assert.equal(await p.$('[data-act="stappen"]'), null);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

@@ -18,7 +18,7 @@
 //
 // Bewust niet: afronden of een breuk maken. De leerling rondt zelf af en maakt zelf een breuk.
 import { UITDRUKKING } from '../math.js';
-import { uitkomst, wisselTeken } from '../rekenen.js';
+import { plakbaar, uitkomst, wisselTeken } from '../rekenen.js';
 import { oefModus } from './oef-modus.js';
 import { state } from './state.js';
 
@@ -268,7 +268,7 @@ function teken() {
   // Bij een veld voor een berekening krijgt het tabblad Toetsenbord rekentekens en haakjes, en bij een uitdrukking ook
   // de letters, de macht, de wortel en de breukstreep.
   const soort = veld?.hasAttribute('data-uitdrukking')
-    ? `u${veld.dataset.uitdrukking}${veld.dataset.formule ? '!' : ''}`
+    ? `u${veld.dataset.uitdrukking}${veld.dataset.formule || veld.hasAttribute('data-product') ? '!' : ''}`
     : veld?.hasAttribute('data-berekening')
       ? 'reken'
       : '';
@@ -333,6 +333,8 @@ function druk(k) {
   } else {
     // Na een uitkomst begint een getal een nieuwe som, en een teken gaat verder met de uitkomst.
     if (h().vers && !['+', '−', '×', '÷', '^', '²'].includes(k)) h().som = '';
+    // x² en xʸ na een negatieve uitkomst nemen het hele getal (#413): (−24)², want −24² is −576.
+    if (h().vers && ['^', '²'].includes(k)) h().som = plakbaar(h().som);
     h().vers = false;
     h().som += k;
     // Na een inverse gaat 2nd weer uit, zoals op een rekenmachine.

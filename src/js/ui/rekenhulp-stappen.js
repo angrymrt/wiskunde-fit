@@ -61,6 +61,8 @@ const UITLEG = {
 const NEEM_UITLEG = {
   nakijken: ' Neem over zet de laatste regel in de antwoordvelden.',
   vrij: ' Neem over zet wat achter de laatste = staat in het gekozen antwoordveld, of een regel als x = 3 in het veld voor x.',
+  ontbinding:
+    ' Neem over zet wat achter de laatste = staat in het veld, als dat een product met haakjes is.',
 };
 
 const PANEEL = `<div class="rh-pan rh-stap weg" role="tabpanel" id="rh-pan-stappen" aria-labelledby="rh-tab-stappen" hidden>
@@ -121,17 +123,22 @@ function zet(form) {
     r.paneel.querySelector('#rh-staptoetsen').innerHTML = stapToetsenHTML(letters, of, r.toets);
   }
   const x = bron?.dataset.stappen;
-  v.placeholder = form.querySelector('[data-formule]')
-    ? 'Bijvoorbeeld:\n7 = 2 · 3 + b\nb = 1'
-    : x
-      ? `Bijvoorbeeld:\n${x}^2 - 6${x} + 5 = 0\n${x} = 1 of ${x} = 5`
-      : 'Bijvoorbeeld:\n12 · 3 = 36\n36 + 4 = 40';
+  // Bij een ontbinding (#337) past geen voorbeeld met een som of een oplossing.
+  const ontbinding = !!form.querySelector('[data-product]');
+  v.placeholder = ontbinding
+    ? 'Typ hier je tussenstappen'
+    : form.querySelector('[data-formule]')
+      ? 'Bijvoorbeeld:\n7 = 2 · 3 + b\nb = 1'
+      : x
+        ? `Bijvoorbeeld:\n${x}^2 - 6${x} + 5 = 0\n${x} = 1 of ${x} = 5`
+        : 'Bijvoorbeeld:\n12 · 3 = 36\n36 + 4 = 40';
   // Neem over is er alleen als er een veld is om in te vullen: niet bij meerkeuze, alleen keuzelijsten of een
   // tekening.
   const vullen = !!form.querySelector('.fld input[type="text"]');
   neemKnop().hidden = !vullen;
   r.paneel.querySelector('#rh-stapuitleg').textContent =
-    UITLEG[x ? 'nakijken' : 'vrij'] + (vullen ? NEEM_UITLEG[x ? 'nakijken' : 'vrij'] : '');
+    UITLEG[x ? 'nakijken' : 'vrij'] +
+    (vullen ? NEEM_UITLEG[ontbinding ? 'ontbinding' : x ? 'nakijken' : 'vrij'] : '');
   // Na Toon uitwerking of een goed antwoord is de vraag klaar: dan kun je het vak lezen, maar niet meer wijzigen.
   const klaar = bron ? bron.disabled : !!form.querySelector('#nextq');
   v.readOnly = klaar;
