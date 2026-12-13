@@ -216,9 +216,11 @@ function veldenVan(form) {
           ? 'keuze'
           : el.dataset.formule
             ? 'formule'
-            : el.hasAttribute('data-berekening')
-              ? 'berekening'
-              : 'getal';
+            : el.hasAttribute('data-product')
+              ? 'product'
+              : el.hasAttribute('data-berekening')
+                ? 'berekening'
+                : 'getal';
       return {
         i,
         el,
@@ -254,7 +256,12 @@ function neemOver() {
       lijst[i].el.dispatchEvent(new Event('input', { bubbles: true }));
     }
     const wat = uit.vul
-      .map(([i, w]) => `${r.veldNaam(lijst[i].el).replace(/\s*[=:]$/, '')}: ${w}`)
+      // Voor een ontbinding staat de som uit de vraag voor het veld: die noemen we niet nog eens.
+      .map(([i, w]) =>
+        lijst[i].soort === 'product'
+          ? w
+          : `${r.veldNaam(lijst[i].el).replace(/\s*[=:]$/, '')}: ${w}`,
+      )
       .join('; ');
     h().stapMelding = { ok: true, tekst: `Ingevuld: ${wat}. Kijk het na met Controleer.` };
     r.gevuld();

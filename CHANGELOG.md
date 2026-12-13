@@ -2,6 +2,12 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.36.3
+
+### Verbeterd
+
+- **Zelf ontbinden.** Bij x buiten haakjes en Ontbinden met product en som typ je nu de hele ontbinding, zoals `(x + 2)(x - 9)`, in plaats van losse getallen. De factoren mogen in elke volgorde. Bij product en som kun je je berekening typen bij Stappen in de Rekenhulp.
+
 ## 1.36.2
 
 ### Verbeterd
