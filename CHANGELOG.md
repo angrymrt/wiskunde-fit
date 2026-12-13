@@ -2,6 +2,12 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.36.1
+
+### Verbeterd
+
+- **Zelf de formule typen.** Bij Lineaire formule opstellen typ je nu de hele formule, zoals `y = 2x - 3`, en niet meer a en b apart. De `y =` mag je weglaten.
+
 ## 1.36.0
 
 ### Nieuw

@@ -2897,7 +2897,7 @@ test('de Rekenhulp rekent en neemt de uitkomst over in het veld', async () => {
   const browser = await launch();
   try {
     const errors = [];
-    const link = '/lineaire-formule-opstellen/oefenen?soort=5&seed=k3x9q';
+    const link = '/vergelijkingen-met-twee-variabelen/oefenen?soort=33&seed=k3x9q';
     for (const [naam, viewport, kleur] of [
       ['telefoon', { width: 390, height: 700 }, 'light'],
       ['telefoon-donker', { width: 390, height: 700 }, 'dark'],
@@ -3040,7 +3040,7 @@ test('de Rekenhulp rekent met sin, cos en tan, en de toets 2nd zet ze om in hun 
   const browser = await launch();
   try {
     const errors = [];
-    const slug = 'lineaire-formule-opstellen';
+    const slug = 'vergelijkingen-met-twee-variabelen';
     for (const kleur of ['light', 'dark']) {
       // Het smalste scherm waar de site op moet werken.
       const p = await browser.newPage({
@@ -3050,7 +3050,7 @@ test('de Rekenhulp rekent met sin, cos en tan, en de toets 2nd zet ze om in hun 
       });
       p.on('pageerror', (e) => errors.push(e.message));
       p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-      await p.goto(at(`/${slug}/oefenen?soort=5&seed=k3x9q`));
+      await p.goto(at(`/${slug}/oefenen?soort=33&seed=k3x9q`));
       await p.waitForSelector('#pform');
       await p.click('[data-act="rekenhulp"]');
       await p.waitForSelector('#rekenhulp:not([hidden])');
@@ -3173,7 +3173,7 @@ test('de Rekenhulp houdt zich aan de velden: groep, typen, vergrendeld, HTML, la
       }
     }
     assert.ok(groep, 'er is een vraag met een groep velden');
-    const link = '/lineaire-formule-opstellen/oefenen?soort=5&seed=k3x9q';
+    const link = '/vergelijkingen-met-twee-variabelen/oefenen?soort=33&seed=k3x9q';
     const open = async (p, url) => {
       await p.goto(at(url));
       await p.waitForSelector('#pform');
@@ -3332,7 +3332,7 @@ test('het tabblad Toetsenbord typt in het veld, en het toetsenbord van het syste
   const browser = await launch();
   try {
     const errors = [];
-    const link = '/lineaire-formule-opstellen/oefenen?soort=5&seed=k3x9q';
+    const link = '/vergelijkingen-met-twee-variabelen/oefenen?soort=33&seed=k3x9q';
     // Op een telefoon (volledig scherm, #222) opent het paneel vanzelf en is er geen knop.
     const open = async (p, telefoon = false) => {
       await p.goto(at(link));
@@ -3527,7 +3527,7 @@ test('een berekening typ je zelf, ook met de Rekenhulp, en de site rekent hem na
     await p.click('.rh [data-k="V:CONTROLEER"]');
     assert.equal(await p.textContent('#pfb'), 'Goed gedaan!');
     // Bij een vraag zonder berekening heeft het tabblad weer de gewone toetsen.
-    await p.goto(at('/lineaire-formule-opstellen/oefenen?soort=5&seed=k3x9q'));
+    await p.goto(at('/vergelijkingen-met-twee-variabelen/oefenen?soort=33&seed=k3x9q'));
     await p.waitForSelector('#pform');
     await p.click('[data-act="rekenhulp"]');
     await p.waitForSelector('#rekenhulp:not([hidden])');
@@ -3932,7 +3932,7 @@ test('op een telefoon is het oefenen een volledig scherm met een vaste kop en vo
   const browser = await launch();
   try {
     const errors = [];
-    const link = '/lineaire-formule-opstellen/oefenen?soort=5&seed=k3x9q';
+    const link = '/vergelijkingen-met-twee-variabelen/oefenen?soort=33&seed=k3x9q';
     const oef = (p) => p.evaluate(() => document.documentElement.classList.contains('oef'));
     // Zonder aanraken, ook op een smal scherm, blijft het oefenscherm zoals het was.
     {

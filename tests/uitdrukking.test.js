@@ -537,3 +537,13 @@ test('een exponent met haakjes: een berekening met alleen getallen (#326)', () =
   );
   assert.equal(U('a^4 · a^3 = a^(4 + 3)'), `${U('a^4 · a^3')} = ${UITDRUKKING.html('a^(4 + 3)')}`);
 });
+
+test('bij een formule mag de letter links van = erbij, maar geen andere (#336)', () => {
+  const q = metUitdrukking({ fields: [UF('P =', '4n + 10', { links: 'P', letters: 'n' })] });
+  const veld = q.fields[0];
+  for (const goed of ['4n + 10', 'P = 4n + 10', 'p=10+4n', 'P = 2n + 2n + 10\nP = 4n + 10'])
+    assert.ok(checkField(veld, goed), goed);
+  assert.ok(!checkField(veld, 'n = 4n + 10'));
+  assert.equal(findTrap(q, ['n = 4n + 10']).id, 'andere-letter');
+  assert.equal(findTrap(q, ['P = 4n + 10']), null);
+});

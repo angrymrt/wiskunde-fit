@@ -3,6 +3,32 @@ import { graph } from '../figures.js';
 import { ri, nz, pick, coin, until, gcd, Q, qv, qSub, qMul, near, fr, lin } from '../math.js';
 import { F, plug, LV } from './shared.js';
 import { T, dt } from '../typeset.js';
+import { UF, metUitdrukking, invullen, antwoordVan } from '../uitdrukking.js';
+
+// Het veld waarin de leerling de hele formule typt (#336), zoals y = 2x - 3. x is de letter rechts, zoals
+// bij P = 4n + 10.
+const veld = (y, a, b, x = 'x') =>
+  UF(`${y} =`, lin(a, b, x).replace(/[{}]/g, ''), { links: y, letters: x });
+// Het goede antwoord met een getal voor de letter, om het in v na te rekenen.
+const bij = (f, x, t) => invullen(f.a, { [x]: t });
+// De a en b van de formule die de leerling typte, of null als dat geen lineaire formule met x is.
+function getypt(raw, x = 'x') {
+  try {
+    const y = (t) => invullen(antwoordVan(raw), { [x]: t });
+    const b = y(0),
+      a = y(1) - b;
+    return near(y(3), 3 * a + b) ? [a, b] : null;
+  } catch {
+    return null;
+  }
+}
+// Een valkuil die naar a en b van de getypte formule kijkt. f krijgt [a, b].
+const opAB =
+  (f, x = 'x') =>
+  (v, raw = []) => {
+    const ab = getypt(raw[0], x);
+    return !!ab && f(ab);
+  };
 
 function s11read() {
   const [b, run, rise] = until(
@@ -10,9 +36,10 @@ function s11read() {
     ([b, run, rise]) => !(b + rise < -5 || b + rise > 6 || (gcd(rise, run) > 1 && run > 2)),
   );
   const a = Q(rise, run),
-    l = pick('klmn');
-  return {
-    q: T(`Stel de formule op van lijn ${l}. Schrijf hem als y = ax + b. Vul a en b in.`),
+    l = pick('klmn'),
+    y = veld('y', a, b);
+  return metUitdrukking({
+    q: T(`Stel de formule op van lijn ${l}. Schrijf hem als y = ax + b.`),
     fig: graph({
       coords: false,
       lines: [{ a: qv(a), b, name: l }],
@@ -21,7 +48,7 @@ function s11read() {
         { x: run, y: b + rise },
       ],
     }),
-    fields: [F('a =', a), F('b =', b)],
+    fields: [y],
     hint: T(
       'Lees b af waar de lijn de y-as snijdt. Kies daarna nog een roosterpunt op de lijn. Dan is a = {verticaal/horizontaal}.',
     ),
@@ -33,17 +60,17 @@ function s11read() {
     traps: [
       {
         id: 'teken-van-a',
-        f: (v) => near(v[0], -qv(a)),
+        f: opAB(([p]) => near(p, -qv(a))),
         m: 'Kijk naar de richting: gaat de lijn naar rechts omlaag, dan is a negatief. Gaat hij omhoog, dan is a positief.',
       },
       {
         id: 'breuk-omgedraaid',
-        f: (v) => near(v[0], run / rise) && !near(run / rise, qv(a)),
+        f: opAB(([p]) => near(p, run / rise) && !near(run / rise, qv(a))),
         m: 'Je hebt de breuk omgedraaid. Reken a uit als verticaal gedeeld door horizontaal.',
       },
     ],
-    v: () => near(qv(a) * run + b, b + rise),
-  };
+    v: () => near(bij(y, 'x', 0), b) && near(bij(y, 'x', run), b + rise),
+  });
 }
 function s11two() {
   const px = nz(-6, 6),
@@ -58,12 +85,13 @@ function s11two() {
   const a = Q(rise, run),
     qy = py + rise,
     b = qSub(py, qMul(a, px)),
-    l = pick('klmn');
-  return {
+    l = pick('klmn'),
+    y = veld('y', a, b);
+  return metUitdrukking({
     q: T(
       `De lijn ${l} gaat door P(${px}, ${py}) en Q(${qx}, ${qy}). Stel de formule op: y = ax + b.`,
     ),
-    fields: [F('a =', a), F('b =', b)],
+    fields: [y],
     hint: T(`a = {verschil in y/verschil in x}. Vul daarna P in de formule in om b te vinden.`),
     steps: [
       `a = {${qy} - ${py < 0 ? '-' + -py : py}/${qx} - ${px < 0 ? '-' + -px : px}} = {${rise}/${run}}${a.d === run ? '' : ' = ' + fr(a)}`,
@@ -75,17 +103,17 @@ function s11two() {
     traps: [
       {
         id: 'volgorde-aftrekken',
-        f: (v) => near(v[0], -qv(a)),
+        f: opAB(([p]) => near(p, -qv(a))),
         m: 'Let op de volgorde. Trek bij y en bij x de coördinaten in dezelfde volgorde af.',
       },
       {
         id: 'breuk-omgedraaid',
-        f: (v) => near(v[0], run / rise) && !near(run / rise, qv(a)),
+        f: opAB(([p]) => near(p, run / rise) && !near(run / rise, qv(a))),
         m: 'Je hebt de breuk omgedraaid. Het is verschil in y gedeeld door verschil in x.',
       },
     ],
-    v: () => near(qv(a) * px + qv(b), py) && near(qv(a) * qx + qv(b), qy),
-  };
+    v: () => near(bij(y, 'x', px), py) && near(bij(y, 'x', qx), qy),
+  });
 }
 function s11par() {
   const e = coin();
@@ -111,10 +139,11 @@ function s11par() {
     intro = `De lijn l is {{evenwijdig|evenwijdig}} met k: y = ${lin(a, c)} en gaat door P(${px}, ${py}).`;
     first = `l // k, dus a = rc_l = rc_k = ${fr(a)}.`;
   }
-  const b = qSub(py, qMul(a, px));
-  return {
+  const b = qSub(py, qMul(a, px)),
+    y = veld('y', a, b);
+  return metUitdrukking({
     q: T(`${intro} Stel de formule van l op: y = ax + b.`),
-    fields: [F('a =', a), F('b =', b)],
+    fields: [y],
     hint: T('{{evenwijdig|Evenwijdige}} lijnen hebben dezelfde a. Vul daarna P in om b te vinden.'),
     steps: [
       first,
@@ -126,12 +155,13 @@ function s11par() {
     traps: [
       {
         id: 'andere-a-dan-evenwijdige-lijn',
-        f: (v) => !near(v[0], qv(a)),
+        f: opAB(([p]) => !near(p, qv(a))),
         m: 'Evenwijdige lijnen stijgen even hard. Neem dezelfde a als lijn k.',
       },
     ],
-    v: () => near(qv(a) * px + qv(b), py),
-  };
+    // De lijn gaat door P en stijgt even hard als lijn k.
+    v: () => near(bij(y, 'x', px), py) && near(bij(y, 'x', px + 1) - py, qv(a)),
+  });
 }
 // Met de richtingscoëfficiënt en een punt bereken je b. De lijn is niet altijd evenwijdig met een andere.
 function s11rc() {
@@ -139,14 +169,15 @@ function s11rc() {
     x = nz(-8, 8),
     y = ri(-20, 24),
     b = y - a * x,
-    l = pick('kmpq');
-  return {
+    l = pick('kmpq'),
+    formule = veld('y', a, b);
+  return metUitdrukking({
     q: T(
       coin()
         ? `Het punt P(${x}, ${y}) ligt op de lijn ${l}: y = ${lin(a, 0)} + b. Stel de formule van ${l} op.`
         : `Van de lijn ${l}: y = ax + b is rc_${l} = ${a}. Lijn ${l} gaat door het punt P(${x}, ${y}). Stel de formule van ${l} op.`,
     ),
-    fields: [F('a =', a), F('b =', b)],
+    fields: [formule],
     hint: T(`Je weet a al. Vul x = ${x} en y = ${y} in de formule in en bereken b.`),
     steps: [
       `y = ${lin(a, 0)} + b door P(${x}, ${y}) geeft ${a}*${x} + b = ${y}`,
@@ -157,24 +188,25 @@ function s11rc() {
     traps: [
       {
         id: 'teken-van-b',
-        f: (v) => near(v[1], y + a * x),
+        f: opAB(([, q]) => near(q, y + a * x)),
         m: 'Let op het teken: het getal bij b gaat naar de andere kant van het is-gelijkteken.',
       },
     ],
-    v: () => a * x + b === y,
-  };
+    v: () => bij(formule, 'x', x) === y && bij(formule, 'x', x + 1) - y === a,
+  });
 }
 // Twee bijzondere lijnen: horizontaal (a = 0) en door de oorsprong (b = 0).
 function s11special() {
   const l = pick('klmn');
   if (coin()) {
     const x = nz(-6, 6),
-      y = nz(-9, 9);
-    return {
+      y = nz(-9, 9),
+      formule = veld('y', 0, y);
+    return metUitdrukking({
       q: T(
         `De lijn ${l} hoort bij een {{constant-verband|constant verband}} en gaat door het punt (${x}, ${y}). Geef de formule van ${l} in de vorm y = ax + b.`,
       ),
-      fields: [F('a =', 0), F('b =', y)],
+      fields: [formule],
       hint: T(
         'Bij een {{constant-verband|constant verband}} is a = 0. De grafiek is een horizontale lijn, dus y is overal hetzelfde.',
       ),
@@ -185,21 +217,22 @@ function s11special() {
       traps: [
         {
           id: 'x-als-b',
-          f: (v) => near(v[1], x) && x !== y,
+          f: opAB(([p, q]) => near(p, 0) && near(q, x) && x !== y),
           m: 'Bij een horizontale lijn is b de y-coördinaat van het punt, niet de x-coördinaat.',
         },
       ],
-      v: () => [-3, x, 7].every((t) => 0 * t + y === y),
-    };
+      v: () => [-3, x, 7].every((t) => bij(formule, 'x', t) === y),
+    });
   }
   const x = pick([-4, -3, -2, 2, 3, 4, 5, 6]),
     y = nz(-12, 12),
-    a = Q(y, x);
-  return {
+    a = Q(y, x),
+    formule = veld('y', a, 0);
+  return metUitdrukking({
     q: T(
       `De lijn ${l} hoort bij een {{recht-evenredig-verband|recht evenredig verband}} en gaat door het punt (${x}, ${y}). Geef de formule van ${l} in de vorm y = ax + b.`,
     ),
-    fields: [F('a =', a), F('b =', 0)],
+    fields: [formule],
     hint: T(
       'Bij een {{recht-evenredig-verband|recht evenredig verband}} gaat de lijn door de {{oorsprong|oorsprong}}, dus b = 0.',
     ),
@@ -212,12 +245,12 @@ function s11special() {
     traps: [
       {
         id: 'breuk-omgedraaid',
-        f: (v) => near(v[0], x / y) && !near(x / y, y / x),
+        f: opAB(([p]) => near(p, x / y) && !near(x / y, y / x)),
         m: 'Je hebt de breuk omgedraaid. Deel de y-coördinaat door de x-coördinaat.',
       },
     ],
-    v: () => near(qv(a) * x, y),
-  };
+    v: () => near(bij(formule, 'x', x), y) && near(bij(formule, 'x', 0), 0),
+  });
 }
 function s12scale() {
   const xs = pick([25, 50, 100, 250]),
@@ -230,8 +263,9 @@ function s12scale() {
     run = r0 * xs,
     rise = c0 * ys,
     a = Q(rise, run),
-    [y, x] = pick(LV);
-  return {
+    [y, x] = pick(LV),
+    formule = veld(y, a, b, x);
+  return metUitdrukking({
     q: T(`Stel de formule op bij de grafiek: ${y} = a​${x} + b. Let op de schaal op de assen.`),
     fig: graph({
       xr: [0, 6],
@@ -248,7 +282,7 @@ function s12scale() {
         { x: run, y: b + rise },
       ],
     }),
-    fields: [F('a =', a), F('b =', b)],
+    fields: [formule],
     hint: 'Lees twee punten af met de getallen op de assen, niet met het aantal hokjes.',
     steps: [
       `Door (0, ${b}), dus b = ${b}.`,
@@ -258,12 +292,12 @@ function s12scale() {
     traps: [
       {
         id: 'hokjes-geteld',
-        f: (v) => near(v[0], c0 / r0) && !near(c0 / r0, qv(a)),
+        f: opAB(([p]) => near(p, c0 / r0) && !near(c0 / r0, qv(a)), x),
         m: 'Je hebt hokjes geteld. Reken met de getallen die bij de assen staan.',
       },
     ],
-    v: () => near(qv(a) * run + b, b + rise),
-  };
+    v: () => near(bij(formule, x, 0), b) && near(bij(formule, x, run), b + rise),
+  });
 }
 const STORIES = [
   () => {
@@ -348,21 +382,22 @@ function storyFits(s) {
   return s.t.includes(`${s.y} is`) && s.t.includes(` ${s.x} `);
 }
 function s12story() {
-  const s = pick(STORIES)();
-  return {
+  const s = pick(STORIES)(),
+    formule = veld(s.y, s.a, s.b, s.x);
+  return metUitdrukking({
     q: T(`${s.t} Stel de formule op: ${s.y} = a​${s.x} + b.`),
-    fields: [F('a =', s.a), F('b =', s.b)],
+    fields: [formule],
     hint: 'b is het startgetal. a is wat er per stap bij komt of af gaat. Gaat er iets af, dan is a negatief.',
     steps: [...s.why, `Dus ${s.y} = ${lin(s.a, s.b, s.x)}.`],
     traps: [
       {
         id: 'teken-van-a',
-        f: (v) => near(v[0], -s.a),
+        f: opAB(([p]) => near(p, -s.a), s.x),
         m: 'Kijk of de hoeveelheid toeneemt of afneemt. Bij afnemen is a negatief.',
       },
     ],
-    v: () => storyFits(s),
-  };
+    v: () => storyFits(s) && [0, 2].every((t) => bij(formule, s.x, t) === s.a * t + s.b),
+  });
 }
 function s12table() {
   const stap = 10,
@@ -374,14 +409,15 @@ function s12table() {
     ['t', 0, 10, 20, 30],
     ['L', b, b + a * 10, b + a * 20, b + a * 30],
   ].map((r) => r.map(String));
-  return {
+  const formule = veld('L', a, b, 't');
+  return metUitdrukking({
     q:
       T(
         `De tabel hoort bij een lineair verband. L is het aantal leden van een sportclub, t is de tijd in jaren.`,
       ) +
       dt(rows) +
       T(`Stel de formule op en bereken L voor t = ${t}.`),
-    fields: [F('a =', a), F('b =', b), F('L =', a * t + b)],
+    fields: [formule, { ...F(`t = ${t} geeft L =`, a * t + b), br: true }],
     hint: T(
       `De tabel gaat met stappen van ${stap} jaar. Deel de toename door ${stap} om de toename per jaar te krijgen.`,
     ),
@@ -394,7 +430,7 @@ function s12table() {
     traps: [
       {
         id: 'toename-per-stap',
-        f: (v) => near(v[0], a * stap),
+        f: opAB(([p]) => near(p, a * stap), 't'),
         m: 'Dat is de toename per 10 jaar. Je zoekt de toename per jaar.',
       },
     ],
@@ -405,13 +441,14 @@ function s12table() {
         ls = rows[1].slice(1).map(Number),
         slope = (ls[ls.length - 1] - ls[0]) / (ts[ts.length - 1] - ts[0]);
       return (
+        bij(formule, 't', t) === a * t + b &&
         slope === a &&
         ls[0] - slope * ts[0] === b &&
         ls[0] + slope * (t - ts[0]) === a * t + b &&
         !ts.includes(t)
       );
     },
-  };
+  });
 }
 
 export default {
