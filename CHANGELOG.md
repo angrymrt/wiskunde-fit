@@ -6,7 +6,7 @@ De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een gesl
 
 ### Verbeterd
 
-- **Zelf de formule typen.** Bij Lineaire formule opstellen typ je nu de hele formule, zoals `y = 2x - 3`, en niet meer a en b apart. De `y =` mag je weglaten.
+- **Zelf de formule typen.** Bij Lineaire formule opstellen typ je nu de hele formule, zoals `y = 2x - 3`, en niet meer a en b apart. De `y =` mag je weglaten. Je berekening typ je bij Stappen in de Rekenhulp; reken je a of b uit met een vergelijking, dan zegt de site bij een fout antwoord in welke regel het misging.
 
 ## 1.36.0
 

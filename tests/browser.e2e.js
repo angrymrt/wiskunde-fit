@@ -3801,6 +3801,50 @@ test('tussenstappen staan in het tabblad Stappen van de Rekenhulp, met Neem over
   }
 });
 
+test('een formule typ je op één regel, met je berekening bij Stappen (#336)', async () => {
+  const browser = await launch();
+  try {
+    const errors = [];
+    const p = await browser.newPage({
+      reducedMotion: 'reduce',
+      viewport: { width: 1100, height: 900 },
+      colorScheme: 'dark',
+    });
+    p.on('pageerror', (e) => errors.push(e.message));
+    // l is evenwijdig met k: y = 5x + 2 en gaat door P(−8, 9), dus y = 5x + 49.
+    await p.goto(at('/lineaire-formule-opstellen/oefenen?soort=7&seed=19kc7f9'));
+    await p.waitForSelector('input#pf0[data-formule="y"]');
+    assert.equal(await p.$('#pform textarea'), null);
+    await p.click('[data-act="stappen"]');
+    await p.waitForSelector('#rekenhulp:not([hidden])');
+    await p.keyboard.type('9 = 5*-8 + b');
+    await p.keyboard.press('Enter');
+    await p.keyboard.type('b = 49');
+    // Een uitkomst voor b is nog geen formule.
+    await p.click('#rh-stapneem');
+    assert.match(await p.textContent('#rh-stapzien'), /nog geen formule/);
+    assert.equal(await p.inputValue('#pf0'), '');
+    await p.focus('#rh-stappen');
+    await p.keyboard.press('Enter');
+    await p.keyboard.type('y = 5x + 49');
+    await p.click('#rh-stapneem');
+    assert.equal(await p.inputValue('#pf0'), '5x + 49');
+    assert.match(await p.textContent('#pf0z .sr'), /Zo lees ik het: y is /);
+    await p.screenshot({ path: `${shotDir}formule-met-stappen.png` });
+    // Het tabblad Toetsenbord heeft bij deze regel geen toets voor een nieuwe regel.
+    await p.focus('#pf0');
+    await p.click('#rh-tab-toetsenbord');
+    assert.equal(await p.$('#rh-invtoetsen [data-k="V:REGEL"]'), null);
+    // Enter in het veld kijkt na.
+    await p.fill('#pf0', '5x + 1');
+    await p.press('#pf0', 'Enter');
+    await p.waitForSelector('#pfb');
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
 test('het tabblad Stappen staat bij bijna elke vraag, als vak voor je tussenstappen met Neem over (#32)', async () => {
   const browser = await launch();
   try {

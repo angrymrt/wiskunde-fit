@@ -17,6 +17,7 @@ import { UITDRUKKING } from '../src/js/math.js';
 import { VALKUIL_ID } from '../src/js/tel.js';
 import { T, wortelsIn } from '../src/js/typeset.js';
 import { TOPICS, makeQuestion } from '../src/js/topics/index.js';
+import { uitdrukkingVeld } from '../src/js/ui/uitdrukking-veld.js';
 
 const veld = (a, opties = {}) => UF('', a, opties);
 // Geeft 'goed', 'fout', 'onleesbaar' of de reden waarom het niet herleid is.
@@ -552,6 +553,15 @@ test('bij een formule mag de letter links van = erbij, maar geen andere (#336)',
   assert.ok(!checkField(veld, 'b = 10'));
   // Bij een fout antwoord wijst de site geen goede kladregel aan.
   assert.equal(findTrap(q, ['a = 4\nP = 4n + 9']), null);
+});
+
+test('een formule is één regel, met alleen de formule eronder (#336)', () => {
+  const q = metUitdrukking({ fields: [UF('y =', '5x + 49', { links: 'y', letters: 'x' })] });
+  const h = uitdrukkingVeld(q, 0, 'p', '5x + 49');
+  assert.match(h, /<input type="text" id="pf0" [^>]*data-uitdrukking="x"[^>]*data-formule="y"/);
+  assert.doesNotMatch(h, /<textarea|Tussenstappen mogen/);
+  assert.equal((h.match(/uitdr-stap/g) ?? []).length, 0);
+  assert.match(h, /Zo lees ik het: y is 5/);
 });
 
 test('een letter met = zonder iets erachter blijft de uitdrukking zelf (#336)', () => {

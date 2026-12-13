@@ -4,6 +4,7 @@ import { ri, nz, pick, coin, until, gcd, Q, qv, qSub, qMul, near, fr, lin } from
 import { F, plug, LV } from './shared.js';
 import { T, dt } from '../typeset.js';
 import { UF, metUitdrukking, invullen, antwoordVan } from '../uitdrukking.js';
+import { TS } from '../tussenstappen.js';
 
 // Het veld waarin de leerling de hele formule typt (#336), zoals y = 2x - 3. x is de letter rechts, zoals
 // bij P = 4n + 10.
@@ -92,6 +93,7 @@ function s11two() {
       `De lijn ${l} gaat door P(${px}, ${py}) en Q(${qx}, ${qy}). Stel de formule op: y = ax + b.`,
     ),
     fields: [y],
+    tussenstappen: TS([[0, 1, -qv(b)]], 'b'),
     hint: T(`a = {verschil in y/verschil in x}. Vul daarna P in de formule in om b te vinden.`),
     steps: [
       `a = {${qy} - ${py < 0 ? '-' + -py : py}/${qx} - ${px < 0 ? '-' + -px : px}} = {${rise}/${run}}${a.d === run ? '' : ' = ' + fr(a)}`,
@@ -144,6 +146,7 @@ function s11par() {
   return metUitdrukking({
     q: T(`${intro} Stel de formule van l op: y = ax + b.`),
     fields: [y],
+    tussenstappen: TS([[0, 1, -qv(b)]], 'b'),
     hint: T('{{evenwijdig|Evenwijdige}} lijnen hebben dezelfde a. Vul daarna P in om b te vinden.'),
     steps: [
       first,
@@ -178,6 +181,7 @@ function s11rc() {
         : `Van de lijn ${l}: y = ax + b is rc_${l} = ${a}. Lijn ${l} gaat door het punt P(${x}, ${y}). Stel de formule van ${l} op.`,
     ),
     fields: [formule],
+    tussenstappen: TS([[0, 1, -b]], 'b'),
     hint: T(`Je weet a al. Vul x = ${x} en y = ${y} in de formule in en bereken b.`),
     steps: [
       `y = ${lin(a, 0)} + b door P(${x}, ${y}) geeft ${a}*${x} + b = ${y}`,
@@ -207,6 +211,7 @@ function s11special() {
         `De lijn ${l} hoort bij een {{constant-verband|constant verband}} en gaat door het punt (${x}, ${y}). Geef de formule van ${l} in de vorm y = ax + b.`,
       ),
       fields: [formule],
+      tussenstappen: TS([[0, 1, -y]], 'b'),
       hint: T(
         'Bij een {{constant-verband|constant verband}} is a = 0. De grafiek is een horizontale lijn, dus y is overal hetzelfde.',
       ),
@@ -233,6 +238,7 @@ function s11special() {
       `De lijn ${l} hoort bij een {{recht-evenredig-verband|recht evenredig verband}} en gaat door het punt (${x}, ${y}). Geef de formule van ${l} in de vorm y = ax + b.`,
     ),
     fields: [formule],
+    tussenstappen: TS([[0, x, -y]], 'a'),
     hint: T(
       'Bij een {{recht-evenredig-verband|recht evenredig verband}} gaat de lijn door de {{oorsprong|oorsprong}}, dus b = 0.',
     ),

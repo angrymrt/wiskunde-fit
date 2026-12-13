@@ -404,11 +404,8 @@ function lees(raw) {
 // Een regel mag ook beginnen met de letter links van =, zoals y = 2x + 3 (#336). Die letter is geen stap,
 // als er nog iets achter komt: 'a =' alleen blijft de uitdrukking a.
 const LINKS = /^[ \t]*[a-z][ \t]*=(?=\s*\S)/gim;
-// Een regel als a = 2 boven het antwoord is kladwerk, en telt niet als stap.
-const KLAD = /^[ \t]*[a-z][ \t]*=[ \t]*[-−]?\d[\d ,/]*\n(?=\s*\S)/gim;
 const stappen = (raw) =>
   String(raw ?? '')
-    .replace(KLAD, '')
     .replace(LINKS, '')
     .split(/[\n=]/)
     .map((s) => s.trim())

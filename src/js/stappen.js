@@ -67,8 +67,8 @@ function zien(raw, letters = 'x') {
 //
 // velden zijn de antwoordvelden van de vraag, in volgorde: { naam, waarde, punt, soort, eenheid }. naam is wat vlak
 // voor de laatste = in de tekst voor het veld staat (stapNaam in ui/question-form.js), zoals x, x^2 of AB, of '' bij
-// een veld zonder naam. soort is 'getal' (ook als het ontbreekt), 'berekening', of 'keuze' bij een keuzelijst of een
-// tekening: die vult het nooit. punt is een coördinaat, en eenheid de tekst achter het veld, zoals cm.
+// een veld zonder naam. soort is 'getal' (ook als het ontbreekt), 'berekening', 'formule', of 'keuze' bij een
+// keuzelijst of een tekening: die vult het nooit. punt is een coördinaat, en eenheid de tekst achter het veld, zoals cm.
 //
 // Er zijn twee manieren:
 // - Met namen: elk deel van de regel is naam = getal, en de naam is die van een veld. x = 1 of x = −4 zet 1 en −4
@@ -109,11 +109,36 @@ function zonderEenheid(t, eenheid = '') {
   return past ? m[1].trim() : s;
 }
 
+// Een veld voor een formule (#336) heeft als naam de letter links van = en als letter die van rechts. Het krijgt wat
+// er achter y = staat, of de hele regel als die de letter van de formule heeft. Een getal alleen met y = ervoor, en
+// niet als een ander veld ook y heet: L = 914 is dan de uitkomst en geen formule.
+function formuleUit(regel, velden, v) {
+  const kanten = regel.split(/=|≈/).map((k) => k.trim());
+  const metNaam = kanten.length === 2 && naamVan(kanten[0]) === v.naam;
+  if (kanten.length > 1 && !metNaam) return null;
+  const R = kanten[kanten.length - 1];
+  if (!R || !leesbaar(R, v.letter)) return null;
+  const andere = velden.some((w) => w !== v && w.naam === v.naam);
+  return R.includes(v.letter) || (metNaam && !andere) ? R : null;
+}
+
 function overnemen(raw, velden, opties) {
   const o = typeof opties === 'object' && opties ? opties : { x: opties ?? 'x' };
   const x = o.x || null;
   const regel = regels(raw).pop();
   if (!regel) return { reden: 'Er staat nog niets in je tussenstappen.' };
+  const f = velden.findIndex((v) => v.soort === 'formule');
+  if (f >= 0) {
+    const v = velden[f],
+      waarde = formuleUit(regel, velden, v);
+    if (waarde) return { vul: [[f, waarde]] };
+    // Een ander veld, zoals een uitkomst bij de formule, gaat zoals altijd.
+    velden = velden.map((w) => (w === v ? { soort: 'keuze' } : w));
+    if (!velden.some(vulbaar))
+      return {
+        reden: `De laatste regel is nog geen formule. Overnemen kan met een regel zoals ${v.naam} = 2${v.letter} + 1.`,
+      };
+  }
   if (!velden.some(vulbaar))
     return { reden: 'Bij deze vraag is er geen veld om iets in te zetten.' };
   // Hoe een regel met een naam eruitziet, met de naam van de onbekende of anders van het eerste veld.
