@@ -401,27 +401,34 @@ function lees(raw) {
 // Stappen (#319). De leerling mag tussenstappen schrijven, elk op een eigen regel of met = ertussen,
 // zoals '3(a + 2) = 3a + 6'. Een = aan het begin of eind van een regel mag ook. De laatste stap is het
 // antwoord: alleen die moet herleid zijn.
-// Een regel mag ook beginnen met de letter links van =, zoals y = 2x + 3 (#336). Die letter is geen stap.
-const LINKS = /^[ \t]*([a-z])[ \t]*=/gim;
+// Een regel mag ook beginnen met de letter links van =, zoals y = 2x + 3 (#336). Die letter is geen stap,
+// als er nog iets achter komt: 'a =' alleen blijft de uitdrukking a.
+const LINKS = /^[ \t]*[a-z][ \t]*=(?=\s*\S)/gim;
+// Een regel als a = 2 boven het antwoord is kladwerk, en telt niet als stap.
+const KLAD = /^[ \t]*[a-z][ \t]*=[ \t]*[-−]?\d[\d ,/]*\n(?=\s*\S)/gim;
 const stappen = (raw) =>
   String(raw ?? '')
+    .replace(KLAD, '')
     .replace(LINKS, '')
     .split(/[\n=]/)
     .map((s) => s.trim())
     .filter(Boolean);
 const antwoordVan = (raw) => stappen(raw).pop() ?? '';
-// Heeft het veld een letter links van = (de optie links), dan is een andere letter daar fout.
-const andereLetter = (f, raw) =>
-  !!f.uitdrukking?.links &&
-  [...String(raw ?? '').matchAll(LINKS)].some(
-    (m) => m[1].toLowerCase() !== f.uitdrukking.links.toLowerCase(),
-  );
+// Heeft het veld een letter links van = (de optie links), dan is een andere letter vóór het antwoord
+// fout. Regels erboven, zoals a = 2, tellen niet: alleen de laatste regel, of 'y =' met het antwoord eronder.
+const andereLetter = (f, raw) => {
+  const links = f.uitdrukking?.links;
+  const letter =
+    links && String(raw ?? '').match(/^[ \t]*([a-z])[ \t]*=\s*[^\n]*\s*(?![^])/im)?.[1];
+  return !!letter && letter.toLowerCase() !== links.toLowerCase();
+};
 // Het nummer (vanaf 0) van de eerste stap die niet gelijk is aan het goede antwoord, en dus ook niet aan
 // de opgave. Null bij één stap, of als elke stap gelijk is. Een stap die niet te lezen is, telt als fout.
 function eersteFouteStap(f, raw) {
   const lijst = stappen(raw),
     v = lees(f.a);
-  if (lijst.length < 2 || !v) return null;
+  // Bij een formule (links) zijn eerdere regels geen herleidstappen, zoals a = 1 of y = 3x + b.
+  if (f.uitdrukking?.links || lijst.length < 2 || !v) return null;
   const k = lijst.findIndex((s) => {
     const r = lees(s);
     try {

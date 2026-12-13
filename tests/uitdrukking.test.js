@@ -546,4 +546,16 @@ test('bij een formule mag de letter links van = erbij, maar geen andere (#336)',
   assert.ok(!checkField(veld, 'n = 4n + 10'));
   assert.equal(findTrap(q, ['n = 4n + 10']).id, 'andere-letter');
   assert.equal(findTrap(q, ['P = 4n + 10']), null);
+  // Kladregels met een andere letter boven het antwoord mogen.
+  for (const goed of ['a = 4\nb = 10\nP = 4n + 10', 'b = 10\n4n + 10', 'P =\n4n + 10\n'])
+    assert.ok(checkField(veld, goed), goed);
+  assert.ok(!checkField(veld, 'b = 10'));
+  // Bij een fout antwoord wijst de site geen goede kladregel aan.
+  assert.equal(findTrap(q, ['a = 4\nP = 4n + 9']), null);
+});
+
+test('een letter met = zonder iets erachter blijft de uitdrukking zelf (#336)', () => {
+  const veld = UF('', 'a');
+  for (const goed of ['a =', 'a', '3a - 2a\na =', '3a - 2a = a'])
+    assert.ok(checkField(veld, goed), goed);
 });
