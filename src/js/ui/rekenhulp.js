@@ -10,7 +10,8 @@
 // tik in een veld brengt een telefoon naar het tabblad Toetsenbord. Een fysiek toetsenbord werkt gewoon door.
 //
 // Bijna elke vraag heeft een derde tabblad, Stappen (#32, #393): een vak voor je tussenstappen, een stap per regel, en
-// Neem over, dat de laatste regel letterlijk in een antwoordveld zet. Niet bij een veld voor een uitdrukking, dat al een
+// Neem over, dat de laatste regel letterlijk in een antwoordveld zet. Niet bij een veld voor een uitdrukking (wel bij
+// een formule van één regel), dat al een
 // eigen vak voor stappen heeft (#319). Het tabblad staat in rekenhulp-stappen.js, dat pas laadt als de leerling het
 // opent, of bij een vraag waarvan de site de tussenstappen nakijkt. Een tabblad dat er alleen bij sommige vragen is,
 // werkt via TABS en tabs().
@@ -90,8 +91,12 @@ const UITDR = [
 ]; // prettier-ignore
 // De toetsen bij een uitdrukking, met de letters erachter. Leeg vult de rest van de onderste rij, of staat op een eigen
 // rij als die vol is.
-function uitdrukkingToetsen(letters) {
-  const lijst = [...UITDR, ...[...letters].map((l) => [`<span class="v">${l}</span>`, l, '', l])];
+// Een formule (#336) is één regel: daar is de toets voor een nieuwe regel er niet.
+function uitdrukkingToetsen(letters, eenRegel = false) {
+  const lijst = [
+    ...UITDR.filter((t) => !eenRegel || t[1] !== 'REGEL'),
+    ...[...letters].map((l) => [`<span class="v">${l}</span>`, l, '', l]),
+  ];
   const rest = 6 - (lijst.length % 6);
   const leeg = toets(['Leeg', 'V:LEEG', 'fn', 'Maak het veld leeg']);
   return (
@@ -261,7 +266,7 @@ function teken() {
   // Bij een veld voor een berekening krijgt het tabblad Toetsenbord rekentekens en haakjes, en bij een uitdrukking ook
   // de letters, de macht, de wortel en de breukstreep.
   const soort = veld?.hasAttribute('data-uitdrukking')
-    ? `u${veld.dataset.uitdrukking}`
+    ? `u${veld.dataset.uitdrukking}${veld.dataset.formule ? '!' : ''}`
     : veld?.hasAttribute('data-berekening')
       ? 'reken'
       : '';
@@ -269,7 +274,7 @@ function teken() {
     rekenToetsen = soort;
     const vak = paneel.querySelector('#rh-invtoetsen');
     vak.innerHTML = uitdrukking()
-      ? uitdrukkingToetsen(soort.slice(1))
+      ? uitdrukkingToetsen(soort.slice(1).replace('!', ''), soort.endsWith('!'))
       : (soort ? REKEN : INVOER).map(toets).join('');
     vak.classList.toggle('rh-reken', soort === 'reken');
     vak.classList.toggle('rh-uitdr', uitdrukking());

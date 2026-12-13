@@ -17,6 +17,7 @@ import { UITDRUKKING } from '../src/js/math.js';
 import { VALKUIL_ID } from '../src/js/tel.js';
 import { T, wortelsIn } from '../src/js/typeset.js';
 import { TOPICS, makeQuestion } from '../src/js/topics/index.js';
+import { uitdrukkingVeld } from '../src/js/ui/uitdrukking-veld.js';
 
 const veld = (a, opties = {}) => UF('', a, opties);
 // Geeft 'goed', 'fout', 'onleesbaar' of de reden waarom het niet herleid is.
@@ -536,4 +537,39 @@ test('een exponent met haakjes: een berekening met alleen getallen (#326)', () =
     'a tot de macht haakje openen 4 plus 3 haakje sluiten',
   );
   assert.equal(U('a^4 · a^3 = a^(4 + 3)'), `${U('a^4 · a^3')} = ${UITDRUKKING.html('a^(4 + 3)')}`);
+});
+
+test('bij een formule mag de letter links van = erbij, maar geen andere (#336)', () => {
+  const q = metUitdrukking({ fields: [UF('P =', '4n + 10', { links: 'P', letters: 'n' })] });
+  const veld = q.fields[0];
+  for (const goed of ['4n + 10', 'P = 4n + 10', 'p=10+4n', 'P = 2n + 2n + 10\nP = 4n + 10'])
+    assert.ok(checkField(veld, goed), goed);
+  assert.ok(!checkField(veld, 'n = 4n + 10'));
+  assert.equal(findTrap(q, ['n = 4n + 10']).id, 'andere-letter');
+  assert.equal(findTrap(q, ['P = 4n + 10']), null);
+  // Kladregels met een andere letter boven het antwoord mogen.
+  for (const goed of ['a = 4\nb = 10\nP = 4n + 10', 'b = 10\n4n + 10', 'P =\n4n + 10\n'])
+    assert.ok(checkField(veld, goed), goed);
+  assert.ok(!checkField(veld, 'b = 10'));
+  // Bij een fout antwoord wijst de site geen goede kladregel aan.
+  assert.equal(findTrap(q, ['a = 4\nP = 4n + 9']), null);
+});
+
+test('een formule is één regel, met alleen de formule eronder (#336)', () => {
+  const q = metUitdrukking({ fields: [UF('y =', '5x + 49', { links: 'y', letters: 'x' })] });
+  const h = uitdrukkingVeld(q, 0, 'p', '5x + 49');
+  assert.match(h, /<input type="text" id="pf0" [^>]*data-uitdrukking="x"[^>]*data-formule="y"/);
+  assert.doesNotMatch(h, /<textarea|Tussenstappen mogen/);
+  assert.equal((h.match(/uitdr-stap/g) ?? []).length, 0);
+  assert.match(h, /Zo lees ik het: y is 5/);
+  // Met een andere letter links van = staat er niet y = 49.
+  const b = uitdrukkingVeld(q, 0, 'p', 'b = 49');
+  assert.match(b, /Links van = hoort de letter y\./);
+  assert.doesNotMatch(b, /Zo lees ik het/);
+});
+
+test('een letter met = zonder iets erachter blijft de uitdrukking zelf (#336)', () => {
+  const veld = UF('', 'a');
+  for (const goed of ['a =', 'a', '3a - 2a\na =', '3a - 2a = a'])
+    assert.ok(checkField(veld, goed), goed);
 });

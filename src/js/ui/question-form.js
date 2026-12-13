@@ -133,7 +133,7 @@ function rekenhulpHTML(skill, q) {
 }
 
 // Het tabblad Stappen (#32): bij elke vraag met een Rekenhulp, behalve bij een veld voor een uitdrukking, want dat
-// heeft al een eigen vak voor stappen (#319). Het formulier zegt welke letters de toetsen krijgen (data-stap), of
+// heeft al een eigen vak voor stappen (#319). Een formule (#336) is één regel en heeft het tabblad wel. Het formulier zegt welke letters de toetsen krijgen (data-stap), of
 // ± en of erbij horen (data-stap-of), en de namen van de velden voor Neem over (data-namen, met stapNaam).
 function stapAttrs(q) {
   const s = stapToetsen(q);
@@ -161,16 +161,20 @@ function vraagLetters(q) {
 // letters, zoals x, t, x^2 of A en B bij AB, en dan de letters uit de vraag (vraagLetters), hoogstens vier. Een woord
 // als lengte telt niet. ± en of horen bij een vraag met tussenstappen, en bij een vraag met x = … ∨ x = ….
 function stapToetsen(q) {
-  if (q.fields?.some((f) => f.uitdrukking)) return null;
+  if (q.fields?.some((f) => f.uitdrukking && !f.uitdrukking.links)) return null;
+  // Bij een formule (#336) horen de letter van de formule en de letter links van = bij de toetsen.
+  const formule = q.fields?.find((f) => f.uitdrukking?.links)?.uitdrukking;
   const namen = (q.fields ?? []).map(stapNaam).filter((n) => /^[a-z]{1,2}(\^2)?$/i.test(n));
   const letters = [
     ...new Set([
       ...(q.tussenstappen?.x ?? ''),
+      ...(formule ? `${formule.letters}${formule.links}` : ''),
       ...namen.join('').replace(/\^2/g, ''),
       ...vraagLetters(q),
     ]),
   ].slice(0, 4);
-  const of = !!q.tussenstappen || !!q.fields?.some((f) => /^\s*∨/.test(f.pre ?? ''));
+  // Bij een formule is de vergelijking lineair: ± en of hebben daar geen zin.
+  const of = (!!q.tussenstappen && !formule) || !!q.fields?.some((f) => /^\s*∨/.test(f.pre ?? ''));
   return { letters: letters.join(''), of };
 }
 

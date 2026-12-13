@@ -2,16 +2,31 @@
 // vak met meer regels, zodat de leerling stap voor stap kan herleiden (#319): elke stap op een eigen
 // regel, en de laatste stap is het antwoord. Onder het veld staat hoe de site leest wat er staat, in
 // wiskundezetting, elke stap op een eigen regel met = ervoor. Het lezen zelf staat in uitdrukking.js,
-// dat met het onderwerp laadt. Dit bestand staat in interactief.js, dat ook met een onderwerp laadt, zodat
+// dat met het onderwerp laadt. Een formule is de uitzondering: die is één regel (#336). Dit bestand staat in interactief.js, dat ook met een onderwerp laadt, zodat
 // het eerste bezoek niet groter wordt. Het veld maken kan zonder DOM; alleen toonUitdrukking gebruikt die.
 import { UITDRUKKING } from '../math.js';
 import { esc, T } from '../typeset.js';
+
+// Bij een formule (de optie links, #336) is het veld één regel: de formule zelf. De berekening typt de leerling in het
+// tabblad Stappen van de Rekenhulp.
+function formuleZienHTML(waarde, links) {
+  const lijst = UITDRUKKING.stappen?.(waarde) ?? [],
+    s = lijst[lijst.length - 1];
+  if (!s) return '';
+  // Een andere letter links van =, zoals b = 49, is fout: toon dan niet y = 49.
+  const letter = /^\s*([a-z])\s*=\s*\S/i.exec(String(waarde).trim().split('\n')[0])?.[1];
+  if (letter && letter.toLowerCase() !== links.toLowerCase())
+    return `<span class="muted">Links van = hoort de letter ${esc(links)}.</span>`;
+  if (!UITDRUKKING.lees(s)) return '<span class="muted">Dit kan ik nog niet lezen.</span>';
+  return `<span aria-hidden="true"><span class="muted">Zo lees ik het:</span> ${T(`${links} =`)} ${UITDRUKKING.html(s)}</span><span class="sr">Zo lees ik het: ${esc(links)} is ${esc(UITDRUKKING.zeg(s))}.</span>`;
+}
 
 // Wat onder het veld staat. Het zichtbare deel is voor een schermlezer verborgen, want die leest de
 // opmaak slecht voor. In plaats daarvan staat er een zin in woorden. Het veld verwijst ernaar met
 // aria-describedby, zodat een schermlezer hem voorleest als je naar het veld gaat, en niet bij elke toets.
 // Bij meer stappen leest een schermlezer alleen de laatste stap voor, want daar typt de leerling.
-function zienHTML(waarde) {
+function zienHTML(waarde, links) {
+  if (links) return formuleZienHTML(waarde, links);
   const lijst = UITDRUKKING.stappen ? UITDRUKKING.stappen(waarde) : [];
   if (!lijst.length) return '';
   const rij = (s, k) =>
@@ -32,19 +47,25 @@ function uitdrukkingVeld(q, i, pfx, waarde, cl, locked) {
     id = `${pfx}f${i}`,
     letters = String(f.uitdrukking.letters ?? '').replace(/[^a-z]/g, ''),
     naam = f.label ? `aria-label="${esc(f.label)}"` : f.pre ? '' : `aria-label="Antwoord ${i + 1}"`,
+    links = f.uitdrukking.links,
     tip =
-      q.fields.findIndex((g) => g.uitdrukking) === i
-        ? '<p class="small muted">Een macht typ je als a^3, een wortel als √5 of wortel 5, een breuk als 2a/(3c) en een gemengd getal als 2 1/3. Tussenstappen mogen: zet elke stap op een nieuwe regel. De laatste stap is je antwoord. Nakijken doe je met Controleer, of met Ctrl+Enter.</p>'
-        : '';
-  const input = `<textarea id="${id}" rows="3" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="600" data-uitdrukking="${letters}" aria-keyshortcuts="Control+Enter" ${naam} aria-describedby="${pfx}q ${id}z" ${locked ? 'disabled' : ''}>${esc(waarde ?? '')}</textarea>`;
-  return `<label class="fld uitdr ${cl}">${f.pre ? `<span>${T(f.pre)}</span>` : ''}${input}</label><div class="uitdr-zien" id="${id}z">${zienHTML(waarde)}</div>${tip}`;
+      q.fields.findIndex((g) => g.uitdrukking) !== i
+        ? ''
+        : links
+          ? `<p class="small muted">Typ de formule op één regel. Een breuk typ je als 2/3${esc(letters)}. Je berekening kun je in de Rekenhulp typen, bij Stappen.</p>`
+          : '<p class="small muted">Een macht typ je als a^3, een wortel als √5 of wortel 5, een breuk als 2a/(3c) en een gemengd getal als 2 1/3. Tussenstappen mogen: zet elke stap op een nieuwe regel. De laatste stap is je antwoord. Nakijken doe je met Controleer, of met Ctrl+Enter.</p>';
+  const attrs = `inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-uitdrukking="${letters}" ${naam} aria-describedby="${pfx}q ${id}z" ${locked ? 'disabled' : ''}`;
+  const input = links
+    ? `<input type="text" id="${id}" ${attrs} maxlength="200" data-formule="${esc(links)}" value="${esc(waarde ?? '').replace(/"/g, '&quot;')}">`
+    : `<textarea id="${id}" rows="3" ${attrs} maxlength="600" aria-keyshortcuts="Control+Enter">${esc(waarde ?? '')}</textarea>`;
+  return `<label class="fld uitdr ${cl}">${f.pre ? `<span>${T(f.pre)}</span>` : ''}${input}</label><div class="uitdr-zien" id="${id}z">${zienHTML(waarde, links)}</div>${tip}`;
 }
 
 // Na elke toets in zo'n veld: zet onder het veld hoe het eruitziet.
 function toonUitdrukking(el) {
   if (!el?.hasAttribute?.('data-uitdrukking')) return;
   const zien = document.getElementById(`${el.id}z`);
-  if (zien) zien.innerHTML = zienHTML(el.value);
+  if (zien) zien.innerHTML = zienHTML(el.value, el.dataset.formule);
 }
 
 export { uitdrukkingVeld, toonUitdrukking };
