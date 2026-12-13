@@ -123,7 +123,7 @@ function zonderEenheid(t, eenheid = '') {
 // niet als een ander veld ook y heet: L = 914 is dan de uitkomst en geen formule.
 function formuleUit(regel, velden, v) {
   const kanten = regel.split(/=|≈/).map((k) => k.trim());
-  const metNaam = kanten.length === 2 && naamVan(kanten[0]) === v.naam;
+  const metNaam = kanten.length === 2 && [v.naam, v.functie].includes(naamVan(kanten[0]));
   if (kanten.length > 1 && !metNaam) return null;
   const R = kanten[kanten.length - 1];
   if (!R || !leesbaar(R, v.letter)) return null;
@@ -163,7 +163,7 @@ function overnemen(raw, velden, opties) {
     velden = velden.map((w) => (w === v ? { soort: 'keuze' } : w));
     if (!velden.some(vulbaar))
       return {
-        reden: `De laatste regel is nog geen formule. Overnemen kan met een regel zoals ${v.naam} = 2${v.letter} + 1.`,
+        reden: `De laatste regel is nog geen formule. Overnemen kan met een regel zoals ${v.functie ? `${v.functie} = 2(x + 1)^2 - 3` : `${v.naam} = 2${v.letter} + 1`}.`,
       };
   }
   if (!velden.some(vulbaar))

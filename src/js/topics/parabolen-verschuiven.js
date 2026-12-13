@@ -1,6 +1,7 @@
 // Onderwerp: Parabolen verschuiven. Vraaggeneratoren staan bovenaan, de uitleg en de lijst met vraagsoorten onderaan.
 import { nz, pick, coin, near, d, sg, Q, qv, fr, dlin, until } from '../math.js';
 import { F, H, coef, vertexForm } from './shared.js';
+import { UF, metUitdrukking, invullen, topGetallen } from '../uitdrukking.js';
 import { graph } from '../figures.js';
 import { T, esc } from '../typeset.js';
 
@@ -106,7 +107,6 @@ const howText = (h, v) => [
     : []),
 ];
 
-const SIGN = ['+', '−'];
 function s35shift() {
   const a = pick([...A_FORM, 0.5, 0.3, -0.2]),
     base = pick(['ax2', 'ax2q', 'apq', 'apq']),
@@ -128,57 +128,31 @@ function s35shift() {
     R = q + v,
     fn = vertexForm(a, p, q),
     gn = vertexForm(a, P, R),
+    // Zoals een leerling het typt: {1/2} wordt 1/2.
+    goed = gn.replace(/[{}]/g, ''),
     // De formule direct na het vervangen van x en het optellen, zoals in het boek.
     inner = p ? `(${h ? dlin(1, -h) : 'x'}${sg(-p)})` : h ? `(${dlin(1, -h)})` : 'x',
     raw = `${coef(a)}${inner}^2${q ? sg(q) : ''}${v ? sg(v) : ''}`,
-    lead = `g(x) = ${coef(a)}`,
-    fields = [],
-    iP = P ? 0 : -1,
-    iR = P ? 2 : 0;
-  if (P)
-    fields.push(
-      { sel: SIGN, a: P > 0 ? '−' : '+', pre: `${lead}(x`, label: 'Het teken in de haakjes' },
-      { ...F('', Math.abs(P), ')^2'), label: 'Het getal in de haakjes' },
-    );
-  if (R)
-    fields.push(
-      {
-        sel: SIGN,
-        a: R > 0 ? '+' : '−',
-        pre: P ? '' : `${lead}x^2`,
-        label: 'Het teken voor het getal achter het kwadraat',
-      },
-      { ...F('', Math.abs(R)), label: 'Het getal achter het kwadraat' },
-    );
-  // Het getal met teken zoals de leerling het invult: P in (x − P) en R in + R.
-  const sign = (s) => (s === '+' ? 1 : s === '−' ? -1 : NaN),
-    gotP = (w) => (P ? -sign(w[iP]) * w[iP + 1] : 0),
-    gotR = (w) => (R ? sign(w[iR]) * w[iR + 1] : 0),
-    // Een getal met een min erbij, zoals + en −3 voor − 3. Wiskundig kan dat hetzelfde zijn, maar
-    // het teken hoort in de lijst. Deze valkuil staat voor de andere.
-    traps = [
-      {
-        id: 'getal-met-teken',
-        f: (w) => fields.some((f, i) => !f.sel && w[i] < 0),
-        m: 'Typ het getal zonder min. Het teken kies je in de lijst ervoor.',
-      },
-    ];
+    // p en q zoals de leerling ze typt, of niets als het niet in de vorm a(x − p)² + q staat.
+    gotP = (w) => topGetallen(w[0])?.p ?? NaN,
+    gotR = (w) => topGetallen(w[0])?.q ?? NaN,
+    traps = [];
   if (h)
     traps.push({
       id: 'links-rechts-omgedraaid',
-      f: (w) => near(gotP(w), p - h),
+      f: (_, raw) => near(gotP(raw), p - h),
       m: 'Let op het teken. Bij n naar rechts vervang je x door x − n, en bij n naar links door x + n. Naar links geeft dus een plus.',
     });
   if (v)
     traps.push({
       id: 'omhoog-omlaag-omgedraaid',
-      f: (w) => near(gotR(w), q - v),
+      f: (_, raw) => near(gotR(raw), q - v),
       m: 'Bij omhoog tel je het getal op, bij omlaag trek je het af.',
     });
   if (p && h)
     traps.push({
       id: 'p-vergeten',
-      f: (w) => near(gotP(w), h),
+      f: (_, raw) => near(gotP(raw), h),
       m: minus(
         `In de formule van f staat al (${dlin(1, -p)}). Vervang daarin x door ${dlin(1, -h)}, en schrijf het korter.`,
       ),
@@ -186,15 +160,14 @@ function s35shift() {
   if (q && v)
     traps.push({
       id: 'q-vergeten',
-      f: (w) => near(gotR(w), v),
+      f: (_, raw) => near(gotR(raw), v),
       m: minus(`Het getal ${q} uit de formule van f blijft staan. Tel de verschuiving erbij op.`),
     });
-  return {
+  return metUitdrukking({
     q: T(
-      `De grafiek van f(x) = ${fn} schuif je ${moveText(h, v)}. Zo krijg je de grafiek van g. Wat is de formule van g? Kies het teken in de lijst en typ het getal zonder teken.`,
+      `De grafiek van f(x) = ${fn} schuif je ${moveText(h, v)}. Zo krijg je de grafiek van g. Wat is de formule van g?`,
     ),
-    fields,
-    compact: true,
+    fields: [UF('g(x) =', goed, { links: 'y', topvorm: 'g(x)', letters: 'x' })],
     hint: T(
       'n naar rechts: vervang x door x - n. n naar links: vervang x door x + n. n omhoog of omlaag: zet + n of - n achter het voorschrift.',
     ),
@@ -204,14 +177,12 @@ function s35shift() {
       ...(raw !== gn ? [`Dus g(x) = ${gn}`] : []),
     ],
     traps,
-    // De ingevulde formule van g, vergeleken met f(x − h) + v.
+    // De formule van g in het antwoord, vergeleken met f(x − h) + v.
     v: () => {
-      const w = fields.map((f) => f.a),
-        g = (x) => qv(a) * (x - gotP(w)) ** 2 + gotR(w),
-        f = (x) => qv(a) * (x - p) ** 2 + q;
-      return [-3, -1, 0, 2, 5].every((x) => near(g(x), f(x - h) + v));
+      const f = (x) => qv(a) * (x - p) ** 2 + q;
+      return [-3, -1, 0, 2, 5].every((x) => near(invullen(goed, { x }), f(x - h) + v));
     },
-  };
+  });
 }
 
 function s35howshift() {

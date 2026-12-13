@@ -112,12 +112,15 @@ Een veld voor een **uitdrukking** (#304) laat de leerling een herleid antwoord z
 | `breuk: 'ervoor'` | Een breuk met een getal als noemer staat vóór de letter: `1/8x` en niet `x/8`.                  |
 | `wortelUitNoemer` | Met `true` mag er geen wortel in de noemer staan: `5/6√2` en niet `5/(3√2)`. Standaard mag het. |
 | `links`           | De letter links van `=` bij een formule, zoals `y`. Die mag de leerling erbij typen.            |
+| `topvorm`         | De naam van de functie, zoals `'g(x)'`, bij een formule als a(x − p)² + q. Zie hieronder.       |
 
 Zonder `product` of `links` is het veld een vak met meer regels (#319): de leerling mag tussenstappen schrijven, elk op een eigen regel of met `=` ertussen, en de laatste stap is het antwoord. Nakijken en valkuilen kijken alleen naar die laatste stap. Is het antwoord fout, dan zet `metUitdrukking` vóór de melding van de valkuil in welke stap het misging, en valt anders de valkuil `stap-fout`. Daar hoeft een generator niets voor te doen. Een letter met `=` aan het begin van een regel, zoals `y =`, is geen stap, als er nog iets achter komt.
 
 Een veld met `links` is een **formule** (#336) en is één regel, geen vak met stappen. De berekening typt de leerling in het tabblad Stappen van de Rekenhulp, dat zo’n vraag wel heeft. Reken je er a of b uit met een vergelijking, geef de vraag dan ook `tussenstappen` (zie hieronder), met de onbekende a of b. Neem over zet daar `5x + 49` of `y = 5x + 49` in het veld, en niet `b = 49`.
 
 Met `product: true` moet het antwoord een product van twee factoren zijn, zoals `(x + 2)(x − 9)` of `x(2x − 7)` (#337): elke factor is de letter zelf of iets van de eerste graad tussen haakjes, met hele getallen. Het veld is dan één regel. De volgorde maakt niet uit. Is het gelijk maar geen product, dan valt de valkuil `geen-product` of `andere-factoren`. Voor een valkuil op de getallen geeft `factorGetallen(tekst, letter)` de p en q van `(x + p)(x + q)`. Zo'n vraag houdt het tabblad Stappen, en met `stappenKnop: true` staat de knop Typ je tussenstappen onder het veld, zonder dat de site de regels nakijkt.
+
+Met `topvorm: 'g(x)'` (samen met `links: 'y'`) moet het antwoord een formule als a(x − p)² + q zijn, zoals `2(x + 3)^2 - 5` (#339): een getal keer één kwadraat, x vooraan tussen de haakjes en hoogstens één getal erachter. De leerling mag `y =` of `g(x) =` erbij typen. Is het gelijk maar niet in die vorm, dan valt een valkuil uit `NIET_TOPVORM`, zoals `uitgeschreven` of `q-niet-samen`, of een uit `NIET_HERLEID`, zoals `plus-en-min`. Voor een valkuil op de getallen geeft `topGetallen(tekst)` de p en q. Schrijf een half in het antwoord als `1/2`, niet als `{1/2}`, zoals `vertexForm` doet.
 
 Een valkuil bij een uitdrukking geef je een foute uitdrukking in `als` in plaats van een `f`. Hij valt als het antwoord daaraan gelijk is, in elke volgorde en schrijfwijze. `als` mag ook een lijst zijn, en `veld` is het nummer van het veld (standaard het eerste met een uitdrukking). `metUitdrukking` maakt er een gewone valkuil van; `npm test` faalt als een valkuil geen `f` heeft.
 
