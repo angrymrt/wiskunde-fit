@@ -12,6 +12,8 @@ import {
   leesUitdrukking as lees,
   uitdrukkingHTML as html,
   uitdrukkingZeg as zeg,
+  ontbondenFout,
+  NIET_ONTBONDEN,
 } from './uitdrukking.js';
 
 // De regels in het vak, zonder lege regels. Anders dan bij een uitdrukking (#319) knipt = een regel niet in
@@ -73,7 +75,8 @@ function zien(raw, letters = 'x') {
 //
 // velden zijn de antwoordvelden van de vraag, in volgorde: { naam, waarde, punt, soort, eenheid }. naam is wat vlak
 // voor de laatste = in de tekst voor het veld staat (stapNaam in ui/question-form.js), zoals x, x^2 of AB, of '' bij
-// een veld zonder naam. soort is 'getal' (ook als het ontbreekt), 'berekening', 'formule', of 'keuze' bij een
+// een veld zonder naam. soort is 'getal' (ook als het ontbreekt), 'berekening', 'formule', 'product' (een
+// ontbinding, #337: die krijgt alleen een product), of 'keuze' bij een
 // keuzelijst of een tekening: die vult het nooit. punt is een coördinaat, en eenheid de tekst achter het veld, zoals cm.
 //
 // Er zijn twee manieren:
@@ -128,11 +131,29 @@ function formuleUit(regel, velden, v) {
   return R.includes(v.letter) || (metNaam && !andere) ? R : null;
 }
 
+// Een veld voor een ontbinding (#337) krijgt wat er achter de laatste = staat, als dat een product is.
+// Zo komt van 3 + -7 = -4 niet -4 in het veld.
+function productUit(regel) {
+  const R = regel.split(/=|≈/).pop().trim(),
+    r = R && lees(R);
+  return r && !NIET_ONTBONDEN[ontbondenFout(r)] ? R : null;
+}
+
 function overnemen(raw, velden, opties) {
   const o = typeof opties === 'object' && opties ? opties : { x: opties ?? 'x' };
   const x = o.x || null;
   const regel = regels(raw).pop();
   if (!regel) return { reden: 'Er staat nog niets in je tussenstappen.' };
+  const p = velden.findIndex((v) => v.soort === 'product');
+  if (p >= 0) {
+    const waarde = productUit(regel);
+    return waarde
+      ? { vul: [[p, waarde]] }
+      : {
+          reden:
+            'De laatste regel is nog geen ontbinding. Overnemen kan met een regel die een product met haakjes is.',
+        };
+  }
   const f = velden.findIndex((v) => v.soort === 'formule');
   if (f >= 0) {
     const v = velden[f],

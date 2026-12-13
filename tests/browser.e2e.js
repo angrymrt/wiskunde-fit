@@ -3865,6 +3865,47 @@ test('een formule typ je op één regel, met je berekening bij Stappen (#336)', 
   }
 });
 
+test('een ontbinding typ je op één regel, met de knop voor tussenstappen (#337)', async () => {
+  const browser = await launch();
+  try {
+    const errors = [];
+    const p = await browser.newPage({
+      reducedMotion: 'reduce',
+      viewport: { width: 1100, height: 900 },
+    });
+    p.on('pageerror', (e) => errors.push(e.message));
+    await p.goto(at('/ontbinden-in-factoren/oefenen?soort=77&seed=k3x9q'));
+    await p.waitForSelector('input#pf0[data-product]');
+    await p.click('[data-act="stappen"]');
+    await p.waitForSelector('#rekenhulp:not([hidden])');
+    assert.equal(await p.getAttribute('#rh-stappen', 'placeholder'), 'Typ hier je tussenstappen');
+    // Een som met een uitkomst is geen ontbinding: die komt niet in het veld.
+    await p.keyboard.type('3 + -7 = -4');
+    await p.click('#rh-stapneem');
+    assert.match(await p.textContent('#rh-stapzien'), /nog geen ontbinding/);
+    assert.equal(await p.inputValue('#pf0'), '');
+    await p.focus('#rh-stappen');
+    await p.keyboard.press('Enter');
+    await p.keyboard.type('(x - 3)(x - 10)');
+    await p.click('#rh-stapneem');
+    assert.equal(await p.inputValue('#pf0'), '(x - 3)(x - 10)');
+    await p.screenshot({ path: `${shotDir}ontbinding-met-stappen.png` });
+    // Het tabblad Toetsenbord heeft bij deze regel geen toets voor een nieuwe regel.
+    await p.focus('#pf0');
+    await p.click('#rh-tab-toetsenbord');
+    assert.equal(await p.$('#rh-invtoetsen [data-k="V:REGEL"]'), null);
+    await p.press('#pf0', 'Enter');
+    await p.waitForSelector('#pfb');
+    // Bij x buiten haakjes is er geen knop.
+    await p.goto(at('/ontbinden-in-factoren/oefenen?soort=74&seed=k3x9q'));
+    await p.waitForSelector('input#pf0[data-product]');
+    assert.equal(await p.$('[data-act="stappen"]'), null);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
 test('het tabblad Stappen staat bij bijna elke vraag, als vak voor je tussenstappen met Neem over (#32)', async () => {
   const browser = await launch();
   try {

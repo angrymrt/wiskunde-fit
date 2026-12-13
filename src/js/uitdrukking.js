@@ -425,7 +425,7 @@ function eersteFouteStap(f, raw) {
   const lijst = stappen(raw),
     v = lees(f.a);
   // Bij een formule (links) zijn eerdere regels geen herleidstappen, zoals a = 1 of y = 3x + b.
-  if (f.uitdrukking?.links || lijst.length < 2 || !v) return null;
+  if (f.uitdrukking?.links || f.uitdrukking?.product || lijst.length < 2 || !v) return null;
   const k = lijst.findIndex((s) => {
     const r = lees(s);
     try {
@@ -628,6 +628,53 @@ function herleidFout(r, opties = {}, verwacht = null) {
 }
 
 // ---------------------------------------------------------------------------------------------------
+// Ontbonden (#337). Met de optie product is het antwoord een product van twee factoren, zoals
+// (x + 2)(x − 9) of x(2x − 7): elke factor is de letter zelf of iets van de eerste graad tussen haakjes,
+// met hele getallen. Geeft de reden waarom het dat niet is, of null.
+const NIET_ONTBONDEN = {
+  'geen-product': 'Dit is nog geen product. Schrijf het als factoren met haakjes.',
+  'andere-factoren':
+    'Het is wel een product, maar zo is het niet ontbonden. Zet geen los getal voor de haakjes en houd hele getallen tussen de haakjes.',
+};
+function ontbondenFout(r) {
+  const fs = factoren(kaal(r.boom).n);
+  if (fs.length < 2) return 'geen-product';
+  if (fs.length > 2) return 'andere-factoren';
+  for (const f of fs) {
+    const { n } = kaal(f);
+    if (n.k === 'letter') continue;
+    if ((f.k === 'min' ? f.a : f).k !== 'haakjes') return 'andere-factoren';
+    const fout = somFout(termen(n), {}, true);
+    if (fout) return fout;
+    const { t } = waarde(n);
+    if (graad(t) !== 1 || [...t.values()].some((x) => x.c.d !== 1 || x.r !== 1))
+      return 'andere-factoren';
+  }
+  return null;
+}
+// De getallen p en q van een antwoord als (x + p)(x + q) met deze letter, of null. Voor een valkuil.
+function factorGetallen(raw, letter) {
+  const r = lees(antwoordVan(raw));
+  if (!r || r.boom.k === 'min' || NIET_ONTBONDEN[ontbondenFout(r)]) return null;
+  const uit = factoren(kaal(r.boom).n).map((f) => {
+    const termenIn = [...waarde(f).t.values()],
+      met = termenIn.filter((t) => Object.keys(t.m).length),
+      los = termenIn.find((t) => !Object.keys(t.m).length);
+    const past =
+      met.length === 1 &&
+      Object.keys(met[0].m).join() === letter &&
+      met[0].m[letter] === 1 &&
+      Math.abs(met[0].c.n) === 1 &&
+      met[0].c.d === 1 &&
+      met[0].r === 1;
+    return past ? { s: met[0].c.n, n: los ? los.c.n / los.c.d : 0 } : null;
+  });
+  // (−x − 2)(−x − 3) is hetzelfde als (x + 2)(x + 3).
+  if (uit.length !== 2 || uit.some((x) => !x) || uit[0].s !== uit[1].s) return null;
+  return uit.map((x) => x.s * x.n);
+}
+
+// ---------------------------------------------------------------------------------------------------
 // Nakijken. Een veld met een uitdrukking heeft het goede antwoord als tekst in a, zoals '12a^3b^6', en
 // de opties in uitdrukking (zie UF). Geeft { gelijk, fout, goed }: gelijk als de waarde klopt, fout met
 // de reden als het niet herleid is, en goed als het allebei klopt.
@@ -638,7 +685,7 @@ function oordeel(f, raw) {
     return { gelijk: false, fout: null, goed: false };
   let fout = null;
   try {
-    fout = herleidFout(r, f.uitdrukking, v);
+    fout = f.uitdrukking.product ? ontbondenFout(r) : herleidFout(r, f.uitdrukking, v);
   } catch (e) {
     // Een getal dat te groot is om na te gaan: dan telt het als herleid.
     if (e !== KAPOT) throw e;
@@ -673,10 +720,17 @@ function herleidValkuilen(fields) {
     if (k !== vorig) [vorig, vorigeReden] = [k, bepaal(raw)];
     return vorigeReden;
   };
-  return Object.keys(NIET_HERLEID).map((id) => ({
+  const herleid = Object.keys(NIET_HERLEID).map((id) => [
+    id,
+    `Je antwoord klopt, maar het is nog niet helemaal herleid. ${NIET_HERLEID[id]}`,
+  ]);
+  const ontbonden = fields.some((f) => f.uitdrukking?.product)
+    ? Object.entries(NIET_ONTBONDEN)
+    : [];
+  return [...ontbonden, ...herleid].map(([id, m]) => ({
     id,
     f: (v, raw) => reden(raw) === id,
-    m: `Je antwoord klopt, maar het is nog niet helemaal herleid. ${NIET_HERLEID[id]}`,
+    m,
   }));
 }
 
@@ -795,13 +849,15 @@ function zeg(n) {
 //   een breuk met een getal als noemer vóór de letter moet, zoals ⅛x en niet x/8.
 // - wortelUitNoemer: true als er geen wortel in de noemer mag staan, zoals ⅚√2 en niet 5/(3√2).
 // - links: de letter links van =, bij een formule. De leerling mag die erbij typen, maar geen andere.
+// - product: true als het antwoord een product van factoren moet zijn (#337), zoals (x + 2)(x − 9). Het
+//   veld is dan één regel.
 // toon is het goede antwoord als HTML, voor de uitslag van de proeftoets.
 function UF(pre, a, opties = {}) {
   const r = lees(a);
   if (!r) throw new Error(`Het antwoord is niet te lezen: ${a}`);
   const letters = opties.letters ?? [...new Set(normaal(a).match(/[a-z]/g) ?? [])].sort().join('');
   const f = { pre, a, uitdrukking: { ...opties, letters }, toon: html(r.boom) };
-  const fout = herleidFout(r, f.uitdrukking, r);
+  const fout = opties.product ? ontbondenFout(r) : herleidFout(r, f.uitdrukking, r);
   if (fout) throw new Error(`Het antwoord ${a} is niet herleid: ${fout}`);
   return f;
 }
@@ -919,6 +975,9 @@ export {
   invullen,
   antwoordVan,
   metUitdrukking,
+  factorGetallen,
+  ontbondenFout,
+  NIET_ONTBONDEN,
   lees as leesUitdrukking,
   html as uitdrukkingHTML,
   zeg as uitdrukkingZeg,

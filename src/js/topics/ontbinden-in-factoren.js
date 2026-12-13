@@ -2,6 +2,7 @@
 import { nz, pick, coin, gcd, near, until } from '../math.js';
 import { F, H, MC, quad, factors, setTrap } from './shared.js';
 import { T, dt } from '../typeset.js';
+import { UF, metUitdrukking, invullen, factorGetallen } from '../uitdrukking.js';
 
 // Meestal x, soms een andere letter, zoals in het boek.
 const letter = () => (coin() || coin() ? 'x' : pick(['a', 'p', 't']));
@@ -66,30 +67,35 @@ function pairSteps(b, c, v) {
     )}`,
   ];
 }
-// De valkuilen bij twee getallen met product c en som b, voor een groep van twee velden.
-// Met v gaat het om de velden in (x + …)(x + …). Wie daar de getallen zonder teken of met het
-// verkeerde teken invult, denkt vaak niets fout over de ontbinding, maar over wat in het veld hoort.
-function pairTraps(p, q, v) {
+// De valkuilen bij twee getallen met product c en som b, voor de twee velden van Product en som.
+function pairTraps(p, q) {
   const b = p + q,
-    c = p * q,
-    sign = v
-      ? `Er staat (${v} + …), dus je vult het getal met zijn teken in: voor (${v} − 4) typ je −4, en voor (${v} + 4) typ je 4.`
-      : null;
+    c = p * q;
   return [
-    ...(v ? [setTrap('teken-in-haakjes', [Math.abs(p), Math.abs(q)], [p, q], sign)] : []),
     setTrap(
       'tekens-omgedraaid',
       [-p, -q],
       [p, q],
-      sign ||
-        `Het product klopt, maar de som niet: die is nu ${-b} in plaats van ${b}. Draai de tekens van allebei de getallen om.`.replace(
-          /-/g,
-          '−',
-        ),
+      `Het product klopt, maar de som niet: die is nu ${-b} in plaats van ${b}. Draai de tekens van allebei de getallen om.`.replace(
+        /-/g,
+        '−',
+      ),
     ),
+    ...sumTraps(p, q, (v) => v),
+  ].filter(Boolean);
+}
+// Het product klopt maar de som niet, of andersom. getallen haalt de twee getallen uit het antwoord.
+function sumTraps(p, q, getallen) {
+  const b = p + q,
+    c = p * q,
+    fout = (som, product) => (v, raw) => {
+      const g = getallen(v, raw);
+      return !!g && near(g[0] * g[1], c) === product && near(g[0] + g[1], b) === som;
+    };
+  return [
     {
       id: 'som-klopt-niet',
-      f: (v) => near(v[0] * v[1], c) && !near(v[0] + v[1], b),
+      f: fout(false, true),
       m: `Het product klopt, maar de som niet. Zoek een ander paar getallen met product ${c}.`.replace(
         /-/g,
         '−',
@@ -97,13 +103,38 @@ function pairTraps(p, q, v) {
     },
     {
       id: 'product-klopt-niet',
-      f: (v) => near(v[0] + v[1], b) && !near(v[0] * v[1], c),
+      f: fout(true, false),
       m: `De som klopt, maar het product niet. Zoek een ander paar getallen met som ${b}.`.replace(
         /-/g,
         '−',
       ),
     },
-  ].filter(Boolean);
+  ];
+}
+// De valkuilen voor de ontbinding (x + p)(x + q) zelf. teken-in-haakjes: allebei de tekens plus, terwijl het
+// ene getal negatief is en het andere positief.
+function factorTraps(p, q, v) {
+  const fs = (r, s) => `(${v} + ${r})(${v} + ${s})`.replace(/\+ -/g, '- ');
+  return [
+    ...(p * q < 0
+      ? [
+          {
+            id: 'teken-in-haakjes',
+            als: fs(Math.abs(p), Math.abs(q)),
+            m: 'Het product is negatief, dus in de ene haakjes staat een plus en in de andere een min.',
+          },
+        ]
+      : []),
+    {
+      id: 'tekens-omgedraaid',
+      als: fs(-p, -q),
+      m: `Het product klopt, maar de som niet: die is nu ${-(p + q)} in plaats van ${p + q}. Draai de tekens in allebei de haakjes om.`.replace(
+        /-/g,
+        '−',
+      ),
+    },
+    ...sumTraps(p, q, (_, raw) => factorGetallen(raw[0], v)),
+  ];
 }
 // x² + bx + c met b = p + q en c = pq moet bij precies dit paar horen.
 const pairOk = (p, q) => {
@@ -120,51 +151,39 @@ function s33common() {
     (b) => !(gcd(a, b) !== 1 && a > 1),
   );
   const poly = quad([a, b, 0], undefined, v),
-    fields =
-      a === 1
-        ? [{ ...F(`${v}(${v} +`, b, ')'), label: `Het getal tussen de haakjes na ${v} +` }]
-        : [
-            { ...F(`${v}(`, a, `${v} +`), label: `Het getal voor ${v} tussen de haakjes` },
-            { ...F('', b, ')'), label: `Het getal zonder ${v} tussen de haakjes` },
-          ],
-    last = fields.length - 1;
+    // Het antwoord v(av + b), en hetzelfde met een fout getal voor de valkuilen.
+    met = (n) => `${v}(${quad([0, a, n], undefined, v)})`;
   const traps = [
     {
       id: 'teken-vergeten',
-      f: (v) => near(v[last], -b),
+      als: met(-b),
       m: 'Het teken hoort bij het getal. Staat er een min voor de term, dan staat die min ook tussen de haakjes.',
     },
   ];
   if (Math.abs(b) === 1)
     traps.push({
       id: 'een-wordt-nul',
-      f: (v) => near(v[last], 0),
+      als: met(0),
       m: `Haal je x buiten haakjes, dan blijft er van x het getal 1 over en niet 0, want x = 1 · x.`.replace(
         /x/g,
         v,
       ),
     });
-  return {
+  const antwoord = met(b);
+  return metUitdrukking({
     q: T(`{{ontbinden-in-factoren|Ontbind in factoren}}: ${poly}`),
-    fields,
-    compact: true,
-    hint: T(
-      `In elke {{term|term}} zit een ${v}. Haal ${v} buiten haakjes.${b < 0 ? ' Is een getal negatief, vul dan bijvoorbeeld -3 in.' : ''}`,
-    ),
+    fields: [UF(`${poly} =`, antwoord, { product: true })],
+    hint: T(`In elke {{term|term}} zit een ${v}. Haal ${v} buiten haakjes.`),
     steps: [
       a === 1
         ? `${v}^2 = ${v}*${v} en ${quad([0, b, 0], undefined, v)} = ${Math.abs(b) === 1 ? (b < 0 ? '-' : '') + `1*${v}` : `${b}*${v}`}`
         : `${a}${v}^2 = ${v}*${a}${v} en ${quad([0, b, 0], undefined, v)} = ${b}*${v}`,
-      `Dus ${poly} = ${v}(${quad([0, a, b], undefined, v)})`,
+      `Dus ${poly} = ${antwoord}`,
     ],
     traps,
-    // Haakjes weer wegwerken: x · (ax + b) moet bij elke x hetzelfde geven als ax² + bx.
-    v: () =>
-      [-2, 1, 3].every((x) => {
-        const [A, B] = fields.length === 1 ? [1, fields[0].a] : fields.map((f) => f.a);
-        return near(x * (A * x + B), a * x * x + b * x);
-      }),
-  };
+    // Haakjes weer wegwerken: het antwoord moet bij elke x hetzelfde geven als ax² + bx.
+    v: () => [-2, 1, 3].every((x) => invullen(antwoord, { [v]: x }) === a * x * x + b * x),
+  });
 }
 
 function s33pair() {
@@ -269,24 +288,26 @@ function s33factor() {
   );
   const v = letter(),
     b = p + q,
-    c = p * q;
-  return {
-    q: T(
-      `{{ontbinden-in-factoren|Ontbind in factoren}}: ${quad([1, b, c], undefined, v)}. Staat er een min in de haakjes, typ dan een minteken voor het getal.`,
-    ),
-    fields: [
-      { ...F(`(${v} +`, p, ')'), grp: 'factor', label: 'Getal in de eerste haakjes' },
-      { ...F(`(${v} +`, q, ')'), grp: 'factor', label: 'Getal in de tweede haakjes' },
-    ],
-    compact: true,
-    hint: T(
-      `Zoek twee getallen met product ${c} en som ${b}. Is een getal negatief, vul dan bijvoorbeeld -3 in: (${v} + -3) is hetzelfde als (${v} - 3).`,
-    ),
+    c = p * q,
+    poly = quad([1, b, c], undefined, v),
+    antwoord = factors(
+      [
+        [1, p],
+        [1, q],
+      ],
+      v,
+    );
+  return metUitdrukking({
+    q: T(`{{ontbinden-in-factoren|Ontbind in factoren}}: ${poly}`),
+    fields: [UF(`${poly} =`, antwoord, { product: true })],
+    // De knop Typ je tussenstappen: zoeken naar product en som is rekenwerk (#337).
+    stappenKnop: true,
+    hint: T(`Zoek twee getallen met product ${c} en som ${b}.`),
     steps: pairSteps(b, c, v),
-    traps: pairTraps(p, q, v),
+    traps: factorTraps(p, q, v),
     // De haakjes weer wegwerken moet bij elke x hetzelfde geven.
-    v: () => [-3, 0, 2, 5].every((x) => near((x + p) * (x + q), x * x + b * x + c)),
-  };
+    v: () => [-3, 0, 2, 5].every((x) => invullen(antwoord, { [v]: x }) === x * x + b * x + c),
+  });
 }
 
 export default {

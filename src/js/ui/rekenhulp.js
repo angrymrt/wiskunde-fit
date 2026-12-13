@@ -268,7 +268,7 @@ function teken() {
   // Bij een veld voor een berekening krijgt het tabblad Toetsenbord rekentekens en haakjes, en bij een uitdrukking ook
   // de letters, de macht, de wortel en de breukstreep.
   const soort = veld?.hasAttribute('data-uitdrukking')
-    ? `u${veld.dataset.uitdrukking}${veld.dataset.formule ? '!' : ''}`
+    ? `u${veld.dataset.uitdrukking}${veld.dataset.formule || veld.hasAttribute('data-product') ? '!' : ''}`
     : veld?.hasAttribute('data-berekening')
       ? 'reken'
       : '';

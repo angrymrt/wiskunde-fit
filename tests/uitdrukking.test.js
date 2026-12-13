@@ -1,6 +1,7 @@
 // Een uitdrukking die de leerling zelf typt (#304): lezen, gelijk aan het goede antwoord (in elke volgorde),
 // herleid of niet, de valkuilen en hoe hij eruitziet. Er is nog geen vraagsoort met zo'n veld; de vraag
 // hieronder is alleen voor de test.
+import { overnemen } from '../src/js/stappen.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { checkAnswer, checkField, findTrap } from '../src/js/answers.js';
@@ -8,6 +9,7 @@ import {
   U,
   UF,
   invullen,
+  factorGetallen,
   leesUitdrukking as lees,
   metUitdrukking,
   NIET_HERLEID,
@@ -572,4 +574,44 @@ test('een letter met = zonder iets erachter blijft de uitdrukking zelf (#336)', 
   const veld = UF('', 'a');
   for (const goed of ['a =', 'a', '3a - 2a\na =', '3a - 2a = a'])
     assert.ok(checkField(veld, goed), goed);
+});
+
+test('een ontbinding (#337) is goed als het een product is, in elke volgorde', () => {
+  const veld = UF('', '(x + 3)(x - 7)', { product: true });
+  const q = metUitdrukking({ fields: [veld] });
+  const nakijken = (a) => checkAnswer(q, [a]).ok;
+  const valkuil = (a) => findTrap(q, [a])?.id;
+  for (const goed of [
+    '(x+3)(x-7)',
+    '(x - 7)(x + 3)',
+    '(3 + x)*(x − 7)',
+    '(-x - 3)(7 - x)',
+    'x^2 - 4x - 21 = (x + 3)(x - 7)',
+  ])
+    assert.ok(nakijken(goed), goed);
+  assert.equal(valkuil('x^2 - 4x - 21'), 'geen-product');
+  assert.equal(valkuil('x(x - 4) - 21'), 'geen-product');
+  assert.equal(valkuil('1(x + 3)(x - 7)'), 'andere-factoren');
+  assert.equal(valkuil('(x + -7)(x + 3)'), 'plus-en-min');
+  assert.ok(!nakijken('(x - 3)(x + 7)'));
+  assert.deepEqual(factorGetallen('(x-3)(x+7)', 'x'), [-3, 7]);
+  assert.deepEqual(factorGetallen('x(x+7)', 'x'), [0, 7]);
+  assert.equal(factorGetallen('(a-3)(a+7)', 'x'), null);
+  assert.equal(factorGetallen('(2x-3)(x+7)', 'x'), null);
+
+  const buiten = metUitdrukking({ fields: [UF('', 'x(2x - 7)', { product: true })] });
+  for (const goed of ['x(2x - 7)', '(2x-7)x', '-x(7 - 2x)'])
+    assert.ok(checkAnswer(buiten, [goed]).ok, goed);
+  assert.equal(findTrap(buiten, ['2x(x - 3,5)'])?.id, 'andere-factoren');
+  assert.equal(findTrap(buiten, ['2x^2 - 7x'])?.id, 'geen-product');
+});
+
+test('Neem over zet bij een ontbinding (#337) alleen een product in het veld', () => {
+  const velden = [{ soort: 'product', naam: '', letter: 'x' }];
+  assert.deepEqual(overnemen('x^2 + 10x + 21 = (x + 3)(x + 7)', velden).vul, [
+    [0, '(x + 3)(x + 7)'],
+  ]);
+  assert.deepEqual(overnemen('x(x + 4)', velden).vul, [[0, 'x(x + 4)']]);
+  for (const regel of ['3 + -7 = -4', '3 · 7 = 21', 'x^2 + 10x + 21'])
+    assert.match(overnemen(regel, velden).reden, /nog geen ontbinding/, regel);
 });

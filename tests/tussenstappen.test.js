@@ -747,8 +747,10 @@ test('het tabblad Stappen staat bij elke vraag met een Rekenhulp, behalve bij ee
       const q = makeQuestion(skill, seed);
       const rek = rekenhulpHTML(skill, q);
       const s = stapTab(q);
-      // Een formule (#336) is één regel en heeft het tabblad wel.
-      const uitdr = q.fields?.some((f) => f.uitdrukking && !f.uitdrukking.links);
+      // Een formule (#336) en een ontbinding (#337) zijn één regel en hebben het tabblad wel.
+      const uitdr = q.fields?.some(
+        (f) => f.uitdrukking && !f.uitdrukking.links && !f.uitdrukking.product,
+      );
       const formule = q.fields?.find((f) => f.uitdrukking?.links)?.uitdrukking;
       assert.equal(!s, !!uitdr, `${skill.id} seed ${seed}`);
       // Zonder Rekenhulp (rek: false) is er ook geen tabblad.

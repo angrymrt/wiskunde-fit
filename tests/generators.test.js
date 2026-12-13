@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DOMAINS, TOPICS, makeQuestion } from '../src/js/topics/index.js';
+import { factorGetallen } from '../src/js/uitdrukking.js';
 import { flipTrap, orFields, MC } from '../src/js/topics/shared.js';
 import { chart, drawnHTML, graph } from '../src/js/figures.js';
 import { fr, near, parseSeed, Q, rd, seedText } from '../src/js/math.js';
@@ -365,21 +366,21 @@ test('wie bij een oplossing 0 door x deelt, krijgt nul-vergeten', () => {
   }
 });
 
-// Uit de review van #76: bij (t + …)(t + …) typt wie (t − 4)(t − 7) bedoelt soms 4 en 7. De melding
-// gaat dan over het teken in het veld, en niet over product en som.
-test('ontbinden: getallen zonder teken in (x + …) krijgen een melding over het teken', () => {
+// Uit de review van #76 en #337: wie bij (t − 4)(t + 7) twee plussen typt, krijgt een melding over de tekens.
+test('ontbinden: twee plussen bij een negatief product krijgen een melding over de tekens', () => {
   const topic = TOPICS.find((t) => t.slug === 'ontbinden-in-factoren'),
     skill = topic.skills.find((k) => k.id === 77);
   let checked = 0;
   eachQuestion(topic, skill, (q) => {
-    const [p, r] = q.fields.map((f) => f.a);
-    if (p > 0 && r > 0) return;
+    const [p, r] = factorGetallen(q.fields[0].a, q.fields[0].uitdrukking.letters);
+    if (p * r > 0) return;
     checked++;
-    const trap = findTrap(q, [String(Math.abs(p)), String(Math.abs(r))]);
+    const v = q.fields[0].uitdrukking.letters;
+    const trap = findTrap(q, [`(${v} + ${Math.abs(p)})(${v} + ${Math.abs(r)})`]);
     assert.equal(trap?.id, 'teken-in-haakjes', q.q);
-    assert.match(trap.m, /met zijn teken/);
+    assert.match(trap.m, /een plus en in de andere een min/);
   });
-  assert.ok(checked > 50, 'genoeg vragen met een negatief getal');
+  assert.ok(checked > 50, 'genoeg vragen met een negatief product');
 });
 
 test('bij een lijn tekenen is elk paar punten op de lijn goed', () => {
