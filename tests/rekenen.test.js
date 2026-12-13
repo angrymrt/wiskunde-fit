@@ -2,7 +2,7 @@
 // uitkomst eruitziet.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rekenUit, toon, plakbaar, uitkomst, RekenFout } from '../src/js/rekenen.js';
+import { rekenUit, toon, plakbaar, uitkomst, wisselTeken, RekenFout } from '../src/js/rekenen.js';
 
 const is = (som, verwacht, ans) => assert.equal(rekenUit(som, ans), verwacht, som);
 const fout = (som, melding) =>
@@ -242,4 +242,43 @@ test('de voorbeelden van het prototype geven de goede antwoorden', () => {
   assert.equal(toon(rekenUit('(5+9)÷2')), '7');
   assert.equal(toon(rekenUit('(5−9)÷2')), '−2');
   assert.equal(toon(rekenUit('3÷4+5÷6')), '1,58333333333');
+});
+
+test('± draait het teken van het laatste getal om, en weer terug', () => {
+  const gevallen = [
+    ['', '−'],
+    ['5', '−5'],
+    ['8×3', '8×−3'],
+    ['5+4', '5+−4'],
+    ['5−4', '5−−4'],
+    ['8×', '8×−'],
+    ['5−', '5−−'],
+    ['7,5', '−7,5'],
+    ['ANS', '−ANS'],
+    ['2π', '−2π'],
+    ['3(4+1)', '−3(4+1)'],
+    ['6÷(1+2)', '6÷−(1+2)'],
+    ['9+√16', '9+−√16'],
+    ['2×tan(31', '2×tan(−31'],
+    ['5tan(31)', '−5tan(31)'],
+    ['3²', '−3²'],
+    ['3²²', '−3²²'],
+    ['2^5', '2^−5'],
+    ['10^2', '10^−2'],
+    ['2^3π', '−2^3π'],
+    ['2^3(4)', '−2^3(4)'],
+    ['2^−3√4', '−2^−3√4'],
+  ];
+  for (const [voor, na] of gevallen) {
+    assert.equal(wisselTeken(voor), na, voor);
+    assert.equal(wisselTeken(na), voor, `terug van ${na}`);
+  }
+  // Nog een controle op een andere manier: bij één getal of product is de uitkomst het tegengestelde.
+  for (const som of ['5', '7,5', '2π', '3(4+1)', '3²', '2^3π', '2^3(4)', '√16', '5tan(31)'])
+    assert.equal(rekenUit(wisselTeken(som)), -rekenUit(som), som);
+});
+
+test('een getal achter x² komt niet in de exponent', () => {
+  assert.equal(rekenUit('3²5'), 45);
+  assert.equal(rekenUit('3²²'), 81);
 });

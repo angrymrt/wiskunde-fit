@@ -3262,8 +3262,15 @@ button.rh-neem[disabled] {
 }
 .rh-toetsen {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 6px;
+}
+.rh-toets.rh-dubbel {
+  grid-column: span 2;
+}
+/* De = is twee kolommen breed en twee rijen hoog. */
+.rh-toets.rh-groot {
+  grid-area: span 2 / span 2;
 }
 .rh-toets {
   min-height: 44px;
