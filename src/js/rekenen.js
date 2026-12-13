@@ -176,6 +176,37 @@ export function toon(x) {
 export const plakbaar = (tekst) => (tekst.startsWith('−') ? `(${tekst})` : tekst);
 
 // De uitkomst van een som voor in de Rekenhulp: het getal in tekst, of een melding. Een lege som geeft null.
+// De toets ± van het tabblad Rekenen (#37): draait het teken van het laatste stuk van de som om. Dat is een getal, π,
+// ANS of wat tussen haakjes staat, met √, sin, cos, tan en x² erbij. Staat er iets zonder teken voor, zoals 2π of
+// 3(4+1), dan hoort dat erbij: een min ertussen zou er aftrekken van maken. Eindigt de som niet op een getal, dan komt
+// er een min klaar voor het volgende getal, of gaat die weer weg.
+export function wisselTeken(som) {
+  // Een min is een teken van het getal, en geen aftrekken, aan het begin en na een rekenteken, ( of √.
+  const teken = (i) => som[i] === '−' && (i === 0 || '+−×÷(^√'.includes(som[i - 1]));
+  let begin = som.length;
+  for (;;) {
+    let kop = som.slice(0, begin).replace(/\^2$/, '');
+    const getal = /(?:\d+(?:,\d*)?|,\d+|ANS|π)$/.exec(kop);
+    if (getal) kop = kop.slice(0, getal.index);
+    else if (kop.endsWith(')')) {
+      let diep = 0,
+        i = kop.length;
+      do {
+        i--;
+        if (kop[i] === ')') diep++;
+        else if (kop[i] === '(') diep--;
+      } while (i > 0 && diep);
+      kop = kop.slice(0, i);
+    } else break;
+    begin = kop.replace(/(?:√|(?:sin|cos|tan)(?:⁻¹)?)+$/, '').length;
+    if (!/[\dSπ),]$/.test(som.slice(0, begin))) break;
+  }
+  const leeg = begin === som.length; // Er staat geen getal achteraan.
+  if (teken(begin - 1)) return som.slice(0, begin - 1) + som.slice(begin);
+  if (leeg) return `${som}−`;
+  return `${som.slice(0, begin)}−${som.slice(begin)}`;
+}
+
 export function uitkomst(som, ans = 0) {
   try {
     // Het getal is wat de leerling ziet, dus ANS na 0,1 + 0,2 is 0,3 en niet 0,30000000000000004. Dat zijn 12

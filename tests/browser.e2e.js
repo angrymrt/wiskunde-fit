@@ -2932,7 +2932,7 @@ test('de Rekenhulp rekent en neemt de uitkomst over in het veld', async () => {
       );
       assert.equal(
         await p.$$eval('#rh-toetsen .rh-toets', (e) => e.length),
-        25,
+        26,
         'uitgebreid heeft 5 extra toetsen',
       );
       // De vraag en de velden blijven boven het paneel zichtbaar. De pagina schuift zacht, dus wacht tot ze stilstaat.
@@ -2975,6 +2975,17 @@ test('de Rekenhulp rekent en neemt de uitkomst over in het veld', async () => {
       await toets('C', '2', '÷', '3');
       assert.equal(await p.textContent('#rh-uit'), '= 0,666666666667');
       assert.equal(await p.$('#rh-neem-breuk'), null);
+      // ± draait het teken van het laatste getal om (#37), en nog een keer weer terug.
+      await toets('C', '8', '×', '3', 'TEKEN');
+      assert.equal(await p.textContent('#rh-som'), '8×−3');
+      assert.equal(await p.textContent('#rh-uit'), '= −24');
+      await toets('TEKEN');
+      assert.equal(await p.textContent('#rh-som'), '8×3');
+      // Na = draait ± de uitkomst om, en een volgend getal begint een nieuwe som.
+      await toets('=', 'TEKEN');
+      assert.equal(await p.textContent('#rh-som'), '−24');
+      await toets('7');
+      assert.equal(await p.textContent('#rh-som'), '7');
       // Een som die niet kan, geeft een melding en niets om over te nemen.
       // Zolang je typt, staat er geen melding. Pas na = komt die, en bij de volgende toets is hij weg.
       await toets('C', '5', '÷', '0');

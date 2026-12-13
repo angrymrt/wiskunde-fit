@@ -143,7 +143,7 @@ test('de niveaus voor goniometrie', () => {
 
 test('een niveau maakt het paneel niet hoger: hoogstens vijf toetsen boven de cijfers', () => {
   const basis = toetsen('simpel').length;
-  assert.equal(basis, 20);
+  assert.equal(basis, 21);
   for (const niveau of REK_NIVEAUS) {
     const n = toetsen(niveau).length;
     assert.ok(n <= basis + 5, `${niveau}: ${n} toetsen`);

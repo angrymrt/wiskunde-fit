@@ -17,23 +17,24 @@
 //
 // Bewust niet: afronden of een breuk maken. De leerling rondt zelf af en maakt zelf een breuk.
 import { UITDRUKKING } from '../math.js';
-import { uitkomst } from '../rekenen.js';
+import { uitkomst, wisselTeken } from '../rekenen.js';
 import { oefModus } from './oef-modus.js';
 import { state } from './state.js';
 
 const h = () => state.rekenhulp;
 
-// Vijf kolommen, vier rijen. Behalve bij de simpele Rekenhulp komt er een rij met vijf functies bovenaan, die hangt af
-// van het niveau van de vraag (rek, zie rekNiveau in question-form.js). [tekst, waarde, soort, naam voor een schermlezer]
+// Zes kolommen, vier rijen, met een grote =. Behalve bij de simpele Rekenhulp komt er een rij met vijf functies
+// bovenaan (ANS is dubbel breed), die hangt af van het niveau van de vraag (rek, zie rekNiveau in question-form.js).
+// [tekst, waarde, soort, naam voor een schermlezer]
 const BASIS = [
-  ['7'], ['8'], ['9'], ['÷', '÷', 'op', 'gedeeld door'], ['⌫', 'WIS', 'fn', 'Wis het laatste teken'],
-  ['4'], ['5'], ['6'], ['×', '×', 'op', 'keer'], ['(', '(', 'fn', 'haakje openen'],
-  ['1'], ['2'], ['3'], ['−', '−', 'op', 'min'], [')', ')', 'fn', 'haakje sluiten'],
-  ['0'], [',', ',', '', 'komma'], ['C', 'C', 'fn', 'Wis alles'], ['+', '+', 'op', 'plus'], ['=', '=', 'go', 'is gelijk aan'],
+  ['7'], ['8'], ['9'], ['÷', '÷', 'op', 'gedeeld door'], ['⌫', 'WIS', 'fn', 'Wis het laatste teken'], ['C', 'C', 'fn', 'Wis alles'],
+  ['4'], ['5'], ['6'], ['×', '×', 'op', 'keer'], ['(', '(', 'fn', 'haakje openen'], [')', ')', 'fn', 'haakje sluiten'],
+  ['1'], ['2'], ['3'], ['−', '−', 'op', 'min'], ['=', '=', 'go rh-groot', 'is gelijk aan'],
+  ['0'], [',', ',', '', 'komma'], ['±', 'TEKEN', 'op', 'Maak negatief, of weer positief'], ['+', '+', 'op', 'plus'],
 ]; // prettier-ignore
 const KWADRAAT = ['x²', '^2', 'fn', 'kwadraat'];
 const WORTEL = ['√', '√', 'fn', 'wortel'];
-const ANS = ['ANS', 'ANS', 'fn', 'vorige uitkomst'];
+const ANS = ['ANS', 'ANS', 'fn rh-dubbel', 'vorige uitkomst'];
 // Goniometrie (#359), altijd in graden. Een toets zet de functie met een haakje openen in de som, zoals tan(, want
 // tan⁻¹(19÷50) is wat anders dan tan⁻¹ 19 ÷ 50. Het haakje sluiten mag de leerling vergeten: dat doet rekenen.js.
 const GONIO = { sin: 'sinus', cos: 'cosinus', tan: 'tangens' };
@@ -300,7 +301,11 @@ function druk(k) {
   }
   // De melding van een eerdere = verdwijnt bij de volgende toets.
   h().fout = null;
-  if (k === 'C') {
+  if (k === 'TEKEN') {
+    // Na een uitkomst draait ± die om, en blijft een volgend getal een nieuwe som beginnen.
+    h().som = wisselTeken(h().som);
+    zeg(uitspraak(h().som) || 'leeg');
+  } else if (k === 'C') {
     h().som = '';
     h().vers = false;
     zeg('Gewist.');
