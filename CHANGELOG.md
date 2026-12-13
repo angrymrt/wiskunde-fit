@@ -2,6 +2,12 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.36.3
+
+### Hersteld
+
+- Rekenhulp: was de uitkomst negatief en drukte je daarna op x² of xʸ, dan kreeg je een negatief antwoord. Na 5 − 29 = gaf x² bijvoorbeeld −576 in plaats van 576. De Rekenhulp zet de uitkomst nu tussen haakjes: (−24)².
+
 ## 1.36.2
 
 ### Verbeterd

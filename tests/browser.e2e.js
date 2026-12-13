@@ -2986,6 +2986,15 @@ test('de Rekenhulp rekent en neemt de uitkomst over in het veld', async () => {
       assert.equal(await p.textContent('#rh-som'), '−24');
       await toets('7');
       assert.equal(await p.textContent('#rh-som'), '7');
+      // Na = kwadrateert x² het hele getal, ook als de uitkomst negatief is (#413). Zelf getypt blijft −24² negatief.
+      await toets('C', '5', '−', '2', '9', '=', '²');
+      assert.equal(await p.textContent('#rh-som'), '(−24)²');
+      assert.equal(await p.textContent('#rh-uit'), '= 576');
+      await toets('C', '−', '2', '4', '²');
+      assert.equal(await p.textContent('#rh-uit'), '= −576');
+      await toets('C', '−', '3', '=', '^', '2');
+      assert.equal(await p.textContent('#rh-som'), '(−3)^2');
+      assert.equal(await p.textContent('#rh-uit'), '= 9');
       // Een som die niet kan, geeft een melding en niets om over te nemen.
       // Zolang je typt, staat er geen melding. Pas na = komt die, en bij de volgende toets is hij weg.
       await toets('C', '5', '÷', '0');
