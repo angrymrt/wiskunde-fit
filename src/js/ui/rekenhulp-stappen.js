@@ -145,9 +145,10 @@ function teken() {
   const v = vak(),
     zienVak = r.paneel.querySelector('#rh-stapzien'),
     bron = bronVan(),
-    // Bij een formule (#336) gaan de regels ook over x en y, niet alleen over de onbekende van de vergelijking.
+    // Bij een formule (#336) gaan de regels ook over x en y, niet alleen over de onbekende van de vergelijking. De
+    // letter links van = kan een hoofdletter zijn, zoals S.
     letters = formNu()?.querySelector('[data-formule]')
-      ? lettersNu().replace(/[A-Z]/g, '')
+      ? lettersNu()
       : (bron?.dataset.stappen ?? lettersNu().replace(/[A-Z]/g, ''));
   const m = h().stapMelding;
   zienVak.classList.toggle('fout', !!m && !m.ok);

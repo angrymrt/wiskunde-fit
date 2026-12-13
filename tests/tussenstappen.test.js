@@ -426,6 +426,14 @@ test('Neem over zet dezelfde oplossing niet twee keer in de velden', () => {
   assert.equal(overnemen('x = 1 of x = 1', veldenVan(q, ['1', '5'])).reden, 'x = 1 staat er al.');
 });
 
+test('Zo lees ik het houdt een hoofdletter bij een formule (#336)', () => {
+  const h = zien('S = 5t + 60', 'tS');
+  assert.match(h, /<span class="v">S<\/span> = /);
+  assert.doesNotMatch(h, />s</);
+  // Een hoofdletter in een berekening zou klein worden: dan staat de regel er als tekst.
+  assert.match(zien('S - 60 = 5t', 'tS'), /<span class="uitdr-stap">S - 60 = 5t<\/span>/);
+});
+
 test('Neem over zet een formule in het veld voor de formule (#336)', () => {
   const y = { naam: 'y', letter: 'x', soort: 'formule', waarde: '' };
   for (const [regel, waarde] of [

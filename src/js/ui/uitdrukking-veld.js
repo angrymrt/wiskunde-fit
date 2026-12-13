@@ -13,6 +13,10 @@ function formuleZienHTML(waarde, links) {
   const lijst = UITDRUKKING.stappen?.(waarde) ?? [],
     s = lijst[lijst.length - 1];
   if (!s) return '';
+  // Een andere letter links van =, zoals b = 49, is fout: toon dan niet y = 49.
+  const letter = /^\s*([a-z])\s*=\s*\S/i.exec(String(waarde).trim().split('\n')[0])?.[1];
+  if (letter && letter.toLowerCase() !== links.toLowerCase())
+    return `<span class="muted">Links van = hoort de letter ${esc(links)}.</span>`;
   if (!UITDRUKKING.lees(s)) return '<span class="muted">Dit kan ik nog niet lezen.</span>';
   return `<span aria-hidden="true"><span class="muted">Zo lees ik het:</span> ${T(`${links} =`)} ${UITDRUKKING.html(s)}</span><span class="sr">Zo lees ik het: ${esc(links)} is ${esc(UITDRUKKING.zeg(s))}.</span>`;
 }

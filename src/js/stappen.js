@@ -7,7 +7,7 @@
 // tussenstappen nakijkt. Geen DOM: de tests draaien het in Node.
 import { parseNum } from './answers.js';
 import { BEREKENING } from './math.js';
-import { esc } from './typeset.js';
+import { esc, T } from './typeset.js';
 import {
   leesUitdrukking as lees,
   uitdrukkingHTML as html,
@@ -38,9 +38,15 @@ const leesbaar = (s, letters) => !vreemd(s, letters) && lees(s);
 // het van "ik denk 3 of 4" geen ∨. Veilig als HTML: html maakt het uit de boom, en tekst gaat door esc.
 function regelHTML(regel, letters = 'x') {
   const delen = regel.split(OF).map((d) => d.split(/(=|≈)/));
-  if (delen.some((d) => d.some((s, i) => i % 2 === 0 && !leesbaar(s, letters)))) return esc(regel);
+  // Een kant met alleen een hoofdletter, zoals de S van S = 5t + 60, blijft een hoofdletter. In een berekening maakt
+  // het lezen er een kleine letter van, dus dan staat de regel er als tekst.
+  const hoofd = (s) => /^[A-Z]$/.test(s.trim()) && String(letters).includes(s.trim());
+  const kan = (s) => hoofd(s) || (!/[A-Z]/.test(s) && leesbaar(s, letters));
+  if (delen.some((d) => d.some((s, i) => i % 2 === 0 && !kan(s)))) return esc(regel);
   return delen
-    .map((d) => d.map((s, i) => (i % 2 ? ` ${s} ` : html(lees(s).boom))).join(''))
+    .map((d) =>
+      d.map((s, i) => (i % 2 ? ` ${s} ` : hoofd(s) ? T(s.trim()) : html(lees(s).boom))).join(''),
+    )
     .join(' ∨ ');
 }
 // Hoe een schermlezer een regel voorleest, zodat je hoort hoe de site hem leest. Een regel die de site niet kan

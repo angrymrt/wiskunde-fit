@@ -562,6 +562,10 @@ test('een formule is één regel, met alleen de formule eronder (#336)', () => {
   assert.doesNotMatch(h, /<textarea|Tussenstappen mogen/);
   assert.equal((h.match(/uitdr-stap/g) ?? []).length, 0);
   assert.match(h, /Zo lees ik het: y is 5/);
+  // Met een andere letter links van = staat er niet y = 49.
+  const b = uitdrukkingVeld(q, 0, 'p', 'b = 49');
+  assert.match(b, /Links van = hoort de letter y\./);
+  assert.doesNotMatch(b, /Zo lees ik het/);
 });
 
 test('een letter met = zonder iets erachter blijft de uitdrukking zelf (#336)', () => {
