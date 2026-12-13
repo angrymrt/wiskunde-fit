@@ -2016,6 +2016,7 @@ ol.how {
   margin-top: -6px;
 }
 .fld.uitdr textarea,
+.fld.uitdr input,
 .fld.bereken input {
   width: 100%;
   max-width: 22em;

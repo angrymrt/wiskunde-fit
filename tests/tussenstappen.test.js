@@ -204,12 +204,12 @@ test('onder het vak staat hoe de site elke regel leest', () => {
   assert.throws(() => TS([[1, 2, 3]], 'xy'));
 });
 
-// De vraagsoorten waarbij de leerling zelf een vergelijking herleidt of oplost, met het vak. Nu alleen in
-// hoofdstuk 7 van havo 3. Niet bij 328 (de discriminant), 331 (het aantal oplossingen), 332 (een parameter),
+// De vraagsoorten waarbij de leerling zelf een vergelijking herleidt of oplost, met het vak: in hoofdstuk 7 van
+// havo 3, en bij de formules waarin je a of b met een vergelijking uitrekent (6, 7, 9 en 10, #336). Niet bij 328 (de discriminant), 331 (het aantal oplossingen), 332 (een parameter),
 // 346 (alleen de manier kiezen), 349 (de oppervlakte als formule) en 353 tot en met 360 (aflezen).
 const MET_VAK = [
-  327, 329, 330, 333, 337, 338, 339, 340, 341, 342, 345, 347, 348, 350, 361, 362, 363, 364, 365,
-  366,
+  6, 7, 9, 10, 327, 329, 330, 333, 337, 338, 339, 340, 341, 342, 345, 347, 348, 350, 361, 362, 363,
+  364, 365, 366,
 ];
 const juisteRegel = (q, x) => {
   const g = q.fields.filter((f) => f.grp != null).map((f) => f.a);
@@ -424,6 +424,36 @@ test('Neem over zet dezelfde oplossing niet twee keer in de velden', () => {
   assert.equal(overnemen('x = 1', veldenVan(q, ['1', ''])).reden, 'x = 1 staat er al.');
   assert.equal(overnemen('x = 1,0', veldenVan(q, ['', '1'])).reden, 'x = 1,0 staat er al.');
   assert.equal(overnemen('x = 1 of x = 1', veldenVan(q, ['1', '5'])).reden, 'x = 1 staat er al.');
+});
+
+test('Zo lees ik het houdt een hoofdletter bij een formule (#336)', () => {
+  const h = zien('S = 5t + 60', 'tS');
+  assert.match(h, /<span class="v">S<\/span> = /);
+  assert.doesNotMatch(h, />s</);
+  // Een hoofdletter in een berekening zou klein worden: dan staat de regel er als tekst.
+  assert.match(zien('S - 60 = 5t', 'tS'), /<span class="uitdr-stap">S - 60 = 5t<\/span>/);
+});
+
+test('Neem over zet een formule in het veld voor de formule (#336)', () => {
+  const y = { naam: 'y', letter: 'x', soort: 'formule', waarde: '' };
+  for (const [regel, waarde] of [
+    ['y = 5x + 49', '5x + 49'],
+    ['5x + 49', '5x + 49'],
+    ['9 = -40 + b\ny = 5*x + 49', '5*x + 49'],
+    ['y = 4', '4'],
+  ])
+    assert.deepEqual(overnemen(regel, [y], 'b'), { vul: [[0, waarde]] }, regel);
+  // Een vergelijking, een uitkomst voor b en een formule met a en b zijn nog geen formule.
+  for (const regel of ['9 = -40 + b', 'b = 49', '49', 'y = 5x + b', 'y = ax + 3'])
+    assert.match(overnemen(regel, [y], 'b').reden, /nog geen formule/, regel);
+  // Staat er een veld voor een uitkomst met dezelfde letter bij, dan is L = 914 die uitkomst.
+  const velden = [
+    { naam: 'L', letter: 't', soort: 'formule', waarde: '' },
+    { naam: 'L', soort: 'getal', waarde: '' },
+  ];
+  assert.deepEqual(overnemen('L = 22t + 650', velden), { vul: [[0, '22t + 650']] });
+  assert.deepEqual(overnemen('L = 22 · 12 + 650 = 914', velden), { vul: [[1, '914']] });
+  assert.deepEqual(overnemen('L = 914', velden), { vul: [[1, '914']] });
 });
 
 test('Neem over bij elke vraagsoort met tussenstappen', () => {
@@ -717,7 +747,9 @@ test('het tabblad Stappen staat bij elke vraag met een Rekenhulp, behalve bij ee
       const q = makeQuestion(skill, seed);
       const rek = rekenhulpHTML(skill, q);
       const s = stapTab(q);
-      const uitdr = q.fields?.some((f) => f.uitdrukking);
+      // Een formule (#336) is één regel en heeft het tabblad wel.
+      const uitdr = q.fields?.some((f) => f.uitdrukking && !f.uitdrukking.links);
+      const formule = q.fields?.find((f) => f.uitdrukking?.links)?.uitdrukking;
       assert.equal(!s, !!uitdr, `${skill.id} seed ${seed}`);
       // Zonder Rekenhulp (rek: false) is er ook geen tabblad.
       if (rek.attrs)
@@ -729,7 +761,8 @@ test('het tabblad Stappen staat bij elke vraag met een Rekenhulp, behalve bij ee
       // Hoogstens vier letters; de toetsen tonen er met ± en of twee, zodat ze in vier rijen passen.
       assert.match(s.letters, /^[a-z]{0,4}$/i, `${skill.id}`);
       if (q.tussenstappen) {
-        assert.ok(s.of && s.letters.startsWith(q.tussenstappen.x), `${skill.id}`);
+        // Bij een formule is de vergelijking lineair, zonder ± en of.
+        assert.ok(s.of === !formule && s.letters.startsWith(q.tussenstappen.x), `${skill.id}`);
       }
     }
   // Alleen de vraagsoorten met een veld voor een uitdrukking (hoofdstuk 5 van havo 3 en Haakjes wegwerken).
@@ -741,6 +774,12 @@ test('het tabblad Stappen staat bij elke vraag met een Rekenhulp, behalve bij ee
         1,
       ).fields.some((f) => f.uitdrukking),
     );
+  // Een formule heeft de letters die je nodig hebt om hem te typen op de toetsen.
+  const verhaal = makeQuestion(
+    skills.find((s) => s.id === 7),
+    1,
+  );
+  assert.ok(['b', 'x', 'y'].every((l) => stapTab(verhaal).letters.includes(l)));
   // Een vraag met een veld voor x en y krijgt die letters, maar geen of.
   assert.deepEqual(stapTab({ fields: [{ pre: 'x =' }, { pre: 'y =' }] }), {
     letters: 'xy',

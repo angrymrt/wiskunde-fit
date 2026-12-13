@@ -344,7 +344,9 @@ function makeQuestion(skill, seed = newSeed()) {
   const q = withSeed(seed, skill.gen);
   // Bij meerkeuze en een tekenvraag zijn er geen getallen om te vereenvoudigen (#41).
   const vorm = q.mc || isDrawing(q) ? [] : vormTraps(q.fields);
-  const traps = [...(q.traps ?? []), ...roundTraps(q.fields), ...vorm];
+  const eigen = [...(q.traps ?? []), ...roundTraps(q.fields)];
+  // Bij een uitdrukking naast een getal bestaat een valkuil voor de vorm soms al (#336). Die blijft dan.
+  const traps = [...eigen, ...vorm.filter((t) => !eigen.some((e) => e.id === t.id))];
   return { ...q, ...(traps.length ? { traps } : {}), seed };
 }
 

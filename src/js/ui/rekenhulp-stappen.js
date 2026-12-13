@@ -1,7 +1,7 @@
 // Het tabblad Stappen van de Rekenhulp (#32, #393): een vak voor je tussenstappen, een stap per regel, met eigen
 // toetsen, eronder hoe de site de regels leest ("Zo lees ik het"), en Neem over, dat de laatste regel letterlijk in een
 // antwoordveld zet. Het tabblad is er bij elke vraag met een Rekenhulp, behalve bij een veld voor een uitdrukking, dat
-// al een eigen vak voor stappen heeft (#319): dan staat data-stap niet op het formulier (stapAttrs in
+// al een eigen vak voor stappen heeft (#319; een formule van één regel heeft het wel): dan staat data-stap niet op het formulier (stapAttrs in
 // question-form.js). Dit bestand laadt pas als de leerling het tabblad opent, of bij een vraag waarvan de site de
 // tussenstappen nakijkt (rekenhulp.js), zodat de Rekenhulp zelf niet groter wordt. Het lezen en overnemen staat in
 // stappen.js; het nakijken bij een vergelijking in tussenstappen.js, dat met het onderwerp laadt.
@@ -121,9 +121,11 @@ function zet(form) {
     r.paneel.querySelector('#rh-staptoetsen').innerHTML = stapToetsenHTML(letters, of, r.toets);
   }
   const x = bron?.dataset.stappen;
-  v.placeholder = x
-    ? `Bijvoorbeeld:\n${x}^2 - 6${x} + 5 = 0\n${x} = 1 of ${x} = 5`
-    : 'Bijvoorbeeld:\n12 · 3 = 36\n36 + 4 = 40';
+  v.placeholder = form.querySelector('[data-formule]')
+    ? 'Bijvoorbeeld:\n7 = 2 · 3 + b\nb = 1'
+    : x
+      ? `Bijvoorbeeld:\n${x}^2 - 6${x} + 5 = 0\n${x} = 1 of ${x} = 5`
+      : 'Bijvoorbeeld:\n12 · 3 = 36\n36 + 4 = 40';
   // Neem over is er alleen als er een veld is om in te vullen: niet bij meerkeuze, alleen keuzelijsten of een
   // tekening.
   const vullen = !!form.querySelector('.fld input[type="text"]');
@@ -143,7 +145,11 @@ function teken() {
   const v = vak(),
     zienVak = r.paneel.querySelector('#rh-stapzien'),
     bron = bronVan(),
-    letters = bron?.dataset.stappen ?? lettersNu().replace(/[A-Z]/g, '');
+    // Bij een formule (#336) gaan de regels ook over x en y, niet alleen over de onbekende van de vergelijking. De
+    // letter links van = kan een hoofdletter zijn, zoals S.
+    letters = formNu()?.querySelector('[data-formule]')
+      ? lettersNu()
+      : (bron?.dataset.stappen ?? lettersNu().replace(/[A-Z]/g, ''));
   const m = h().stapMelding;
   zienVak.classList.toggle('fout', !!m && !m.ok);
   if (m) zienVak.textContent = m.tekst;
@@ -208,13 +214,16 @@ function veldenVan(form) {
       const soort =
         el.tagName === 'SELECT' || el.type === 'hidden' || el.disabled
           ? 'keuze'
-          : el.hasAttribute('data-berekening')
-            ? 'berekening'
-            : 'getal';
+          : el.dataset.formule
+            ? 'formule'
+            : el.hasAttribute('data-berekening')
+              ? 'berekening'
+              : 'getal';
       return {
         i,
         el,
-        naam: soort === 'getal' ? (namen[i] ?? '') : '',
+        naam: soort === 'formule' ? el.dataset.formule : soort === 'getal' ? (namen[i] ?? '') : '',
+        letter: el.dataset.uitdrukking,
         waarde: el.value ?? '',
         soort,
         eenheid: el.closest('.fin')?.lastElementChild?.textContent ?? '',

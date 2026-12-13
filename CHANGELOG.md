@@ -2,11 +2,17 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
-## 1.36.1
+## 1.36.2
 
 ### Verbeterd
 
 - In de Rekenhulp heeft het tabblad Rekenen een toets ± om het teken van het laatste getal om te draaien. Van 8 × 3 maakt hij zo 8 × −3, zonder dat je eerst iets hoeft te wissen. Na = draait hij de uitkomst om. De toetsen staan daarom iets anders, met een grotere =.
+
+## 1.36.1
+
+### Verbeterd
+
+- **Zelf de formule typen.** Bij Lineaire formule opstellen typ je nu de hele formule, zoals `y = 2x - 3`, en niet meer a en b apart. De `y =` mag je weglaten. Je berekening typ je bij Stappen in de Rekenhulp; reken je a of b uit met een vergelijking, dan zegt de site bij een fout antwoord in welke regel het misging.
 
 ## 1.36.0
 
