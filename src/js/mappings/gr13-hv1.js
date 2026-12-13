@@ -192,7 +192,7 @@ export default {
           'Soorten lijnen en hun ligging',
           [367, 368, 369, 370],
           'deels',
-          'Zelf een lijn, halve lijn of lijnstuk tekenen, met de geodriehoek nagaan of een hoek recht is en tekenen op papier kun je hier niet oefenen.',
+          'Zelf een lijn, halve lijn of lijnstuk tekenen, een snijpunt benoemen, met de geodriehoek nagaan of een hoek recht is en tekenen op papier kun je hier niet oefenen.',
         ],
         [
           '5.2',
