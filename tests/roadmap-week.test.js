@@ -42,11 +42,18 @@ test('de hook draait na een commando dat issues of het bord raakt', () => {
     'gh project item-edit --id i',
     'gh pr merge 12 --squash',
     'gh api repos/o/r/issues/270/sub_issues -F sub_issue_id=1',
+    "gh api graphql -f query='mutation { addSubIssue(input: {}) { issue { id } } }'",
+    'gh issue edit 23 --parent 100',
+    'gh issue edit 100 --add-sub-issue 123,124',
+    'for t in a b; do gh issue create --title $t; done',
+    'for t in a b; do\n  gh issue create --title $t\ndone',
+    'url="$(gh issue create --title x)"',
+    'Set-Location a; gh issue create --title x',
   ])
     assert.ok(raaktBord(c), c);
   for (const c of [
     'gh issue view 12',
-    'git commit -m "gh issue create"',
+    'gh issue edit 12 --add-label x',
     'gh pr view 3',
     'npm test',
   ])

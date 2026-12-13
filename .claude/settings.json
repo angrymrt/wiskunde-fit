@@ -20,7 +20,12 @@
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tokens-hook.js\"",
             "timeout": 120
-          },
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/scripts/roadmap-week.js\" --hook",

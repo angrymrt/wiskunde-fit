@@ -12,10 +12,13 @@ import { fileURLToPath } from 'node:url';
 
 const BORD = { nummer: 1, eigenaar: 'angrymrt' };
 
-// Na welke commando's er iets kan zijn veranderd: een nieuw issue, een sub-issue koppelen, of iets op het bord.
+// Na welke commando's er iets kan zijn veranderd: een nieuw issue, een sub-issue koppelen, of iets op het bord. Liever
+// een keer te vaak dan te weinig, want nog een keer draaien verandert niets. Daarom telt ook zo'n commando in een lus,
+// tussen aanhalingstekens of in een commitbericht.
 export const raaktBord = (commando) =>
-  /(?:^|[;&|(]\s*)gh\s+(issue\s+create|project\s+item-(add|edit)|pr\s+merge)\b/m.test(commando) ||
-  /\bgh\s+api\b[^\n]*\/sub_issues\b/.test(commando);
+  /\bgh\s+(issue\s+create|issue\s+edit\b[^\n;]*--(parent|add-sub-issue)|project\s+item-(add|edit)|pr\s+merge)\b/.test(
+    commando,
+  ) || /\bgh\s+api\b[\s\S]*(\/sub_issues\b|\baddSubIssue\b)/.test(commando);
 
 // Welke items een week krijgen. items: [{ nummer, parent, week }]. Heeft de parent zelf geen week, dan telt die van
 // zijn parent.
@@ -67,7 +70,7 @@ function leesBord() {
                   ... on Issue {
                     number
                     repository { nameWithOwner }
-                    parent { number }
+                    parent { number repository { nameWithOwner } }
                     subIssues(first: 50) { nodes { id number state repository { nameWithOwner } } }
                   }
                 }
@@ -95,7 +98,8 @@ function zetWeken(proef) {
       id: i.id,
       nummer: sleutel(i.content.repository.nameWithOwner, i.content.number),
       parent:
-        i.content.parent && sleutel(i.content.repository.nameWithOwner, i.content.parent.number),
+        i.content.parent &&
+        sleutel(i.content.parent.repository.nameWithOwner, i.content.parent.number),
       week: i.week,
     }));
   const opBord = new Set(lijst.map((i) => i.nummer));
@@ -162,8 +166,12 @@ function main() {
     if (gedaan.length) melding(`Week in de roadmap: ${gedaan.join(', ')}.`);
     else if (!hook) melding('Alle sub-issues hebben al een week, of hun parent heeft er geen.');
   } catch (e) {
+    // Bij een fout van gh staat de reden in stderr. De eerste regel van message is alleen het commando.
+    const reden = String(e.stderr || e.message)
+      .trim()
+      .split('\n')[0];
     melding(
-      `De week van sub-issues zetten lukte niet: ${String(e.message).split('\n')[0]}. Doe het met de hand: node scripts/roadmap-week.js.`,
+      `De week van sub-issues zetten lukte niet: ${reden}. Doe het met de hand: node scripts/roadmap-week.js.`,
     );
     if (!hook) process.exitCode = 1;
   }
