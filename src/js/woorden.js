@@ -227,8 +227,8 @@ export const WOORDEN = {
   },
   evenwijdig: {
     naam: 'evenwijdig',
-    uitleg: 'Lijnen die even steil lopen en elkaar daarom nooit snijden. Je schrijft k // l.',
-    onderwerp: 'lineaire-formule-opstellen',
+    uitleg: 'Lijnen die dezelfde kant op lopen en elkaar daarom nooit snijden. Je schrijft k // l.',
+    onderwerp: 'lijnen-loodrecht-en-evenwijdig',
   },
   functiewaarde: {
     naam: 'functiewaarde',
@@ -591,7 +591,7 @@ export const WOORDEN = {
     naam: 'loodlijn',
     uitleg:
       'Een lijn die loodrecht op een andere lijn staat, dus met een hoek van 90°. De loodlijn uit een hoekpunt van een driehoek op de zijde tegenover dat hoekpunt is een hoogtelijn.',
-    onderwerp: 'goniometrische-verhoudingen',
+    onderwerp: 'lijnen-loodrecht-en-evenwijdig',
   },
   basishoeken: {
     naam: 'basishoeken',
@@ -610,6 +610,24 @@ export const WOORDEN = {
     uitleg:
       'Een hoek van 180°: de twee benen liggen in elkaars verlengde. Twee hoeken naast elkaar op een rechte lijn zijn samen 180°.',
     onderwerp: 'goniometrische-verhoudingen',
+  },
+  gradenboog: {
+    naam: 'gradenboog',
+    uitleg:
+      'De halve cirkel met streepjes op een geodriehoek, van 0 tot 180 graden. Er staan twee rijen getallen op, die samen steeds 180 zijn: de ene rij begint links met 0, de andere rechts.',
+    onderwerp: 'hoeken-meten-en-tekenen',
+  },
+  deelhoek: {
+    naam: 'deelhoek',
+    uitleg:
+      'Een van de hoeken naast elkaar bij een punt waar meer lijnen of halve lijnen door gaan. Je schrijft een deelhoek met een klein nummer, zoals ∠A₁. Twee deelhoeken samen zijn bijvoorbeeld ∠A₁₂.',
+    onderwerp: 'hoeken-berekenen-bij-snijdende-lijnen',
+  },
+  hoekensom: {
+    naam: 'hoekensom',
+    uitleg:
+      'De drie hoeken van een driehoek zijn samen 180°. Weet je twee hoeken, dan reken je zo de derde uit.',
+    onderwerp: 'hoekensom-van-een-driehoek',
   },
   ruimtediagonaal: {
     naam: 'ruimtediagonaal',

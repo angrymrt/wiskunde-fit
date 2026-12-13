@@ -587,8 +587,9 @@ test('elk onderwerp heeft een adres dat bij de titel past', () => {
     assert.ok(!reserved.includes(d.slug), `${d.slug} is gereserveerd`);
     assert.ok(d.intro && !/[{}<]/.test(d.intro), `${d.name}: de intro is geen gewone tekst`);
   }
-  // Een adres heeft geen accenten: Coördinaten wordt coordinaten.
-  const plain = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
+  // Een adres heeft geen accenten en geen komma's: Coördinaten wordt coordinaten, en Lijnen, loodrecht en
+  // evenwijdig wordt lijnen-loodrecht-en-evenwijdig.
+  const plain = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replaceAll(',', '');
   for (const t of TOPICS) {
     assert.equal(t.slug, plain(t.title.toLowerCase()).replaceAll(' ', '-'), t.title);
     assert.ok(!reserved.includes(t.slug), `${t.slug} is gereserveerd`);

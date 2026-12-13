@@ -5,11 +5,13 @@
 // de site een tekening na zoals een getypt antwoord, en blijft ze staan als het scherm opnieuw wordt opgebouwd, zoals
 // na een hint. Wat een tik of toets doet, staat ook in tekenvragen.js (tik per soort), zodat de tests het in Node
 // draaien. Dit bestand onthoudt alleen wat bij het tekenen zelf hoort: waar de cursor van het toetsenbord staat en
-// hoe ver de passer open staat.
+// hoe ver de passer open staat, en bij een driehoek met de geodriehoek bij welk hoekpunt die ligt.
 //
 // Bediening zonder muis: bij alle soorten behalve de passer krijgt het rooster of de getallenlijn de focus, en dan
 // verplaatsen de pijltjes een cursor en zet Enter of de spatie daar iets neer. Knoppen eronder doen hetzelfde. Bij de
-// passer gaat alles met knoppen. Wat er gebeurt, leest een schermlezer voor uit een eigen melding.
+// passer gaat alles met knoppen. Bij een hoek tekenen (hoektekenen) is er geen cursor: de pijltjes en de knoppen zetten
+// de stip op de gradenboog een graad verder of terug, Page Up en Page Down tien graden. Wat er gebeurt, leest een
+// schermlezer voor uit een eigen melding.
 import { SOORTEN } from '../tekenvragen.js';
 import { app, state } from './state.js';
 
@@ -42,7 +44,7 @@ function delen() {
 let ui = {};
 function onthoud(g) {
   const vraag = `${g.pfx} ${g.q.seed} ${JSON.stringify(g.t)}`;
-  if (ui.vraag !== vraag) ui = { vraag, cursor: null, straal: 3, nagekeken: null };
+  if (ui.vraag !== vraag) ui = { vraag, cursor: null, straal: 3, nagekeken: null, actief: 0 };
 }
 
 // Een melding die een schermlezer voorleest. Die staat buiten het scherm van main.js, zodat hij er al is als er tekst
@@ -61,8 +63,22 @@ const PIJL = {
   ArrowDown: [0, -1],
 };
 const KNOP_PIJL = { links: [-1, 0], rechts: [1, 0], omhoog: [0, 1], omlaag: [0, -1] };
-// Met het rooster of de getallenlijn zelf: bij alle soorten behalve de passer, die gaat met knoppen.
-const metRooster = (g) => g.t.soort !== 'passer';
+// Met een cursor in het rooster of op de getallenlijn: bij alle soorten behalve de passer, die gaat met knoppen, en een
+// hoek tekenen, waar de stip zelf verschuift.
+const metGraden = (g) => g.t.soort === 'hoektekenen';
+const metRooster = (g) => g.t.soort !== 'passer' && !metGraden(g);
+// Met de figuur zelf, met de focus erop: alles behalve de passer.
+const metToetsen = (g) => g.t.soort !== 'passer';
+// Hoeveel graden de pijltjes en Page Up en Page Down de stip verzetten.
+const GRADEN = {
+  ArrowRight: 1,
+  ArrowUp: 1,
+  ArrowLeft: -1,
+  ArrowDown: -1,
+  PageUp: 10,
+  PageDown: -10,
+};
+const KNOP_GRADEN = { min10: -10, min1: -1, plus1: 1, plus10: 10 };
 const HULP = {
   kubus:
     'Tik op een punt van het rooster om het volgende hoekpunt te zetten. Tik je op een gezet punt, dan haal je het weg.',
@@ -72,11 +88,17 @@ const HULP = {
   grafiekpunten:
     'Tik op een punt van het rooster om daar een punt te zetten. Tik je op een gezet punt, dan haal je het weg. De volgorde maakt niet uit.',
   pijl: 'Tik op het getal waar de pijl begint, en daarna op het getal waar hij eindigt. Tik je op een gezet punt, dan haal je het weg.',
+  lijndoorpunt:
+    'Tik op een punt van het rooster. De lijn gaat dan door het gegeven punt en het punt waarop je tikt. Tik je op een ander punt, dan verplaatst de lijn. Tik je nog een keer op hetzelfde punt, dan haal je de lijn weg.',
+  hoektekenen:
+    'Tik op de gradenboog om een stip te zetten. Het been gaat door het hoekpunt en de stip. Onder de figuur zie je de stip vergroot: tik daar om hem precies te zetten, of verzet hem met de knoppen.',
   passer: (L) =>
     `Stel de passer in met − en +. Zet hem in ${L[0]} of ${L[1]} met de knop, of tik in de figuur op ${L[0]} of ${L[1]}. Tik daarna op het snijpunt van de boogjes, of kies de knop voor ${L[2]}.`,
 };
 const TOETSEN = (g) =>
-  ` Met het toetsenbord: zet de focus op ${g.t.soort === 'pijl' ? 'de getallenlijn' : 'het rooster'}, en gebruik de pijltjes en Enter.`;
+  metGraden(g)
+    ? ' Met het toetsenbord: zet de focus op de figuur. Pijltje rechts of omhoog maakt de hoek 1 graad groter, pijltje links of omlaag 1 graad kleiner, en Page Up en Page Down doen 10 graden.'
+    : ` Met het toetsenbord: zet de focus op ${g.t.soort === 'pijl' ? 'de getallenlijn' : 'het rooster'}, en gebruik de pijltjes en Enter.`;
 
 const knop = (g, naam, tekst, label) =>
   `<button class="btn" type="button" id="${g.pfx}tk-${naam}" data-teken-knop="${naam}"${label ? ` aria-label="${label}"` : ''}>${tekst}</button>`;
@@ -88,6 +110,22 @@ function knoppenHTML(g) {
     uitleg = `<p class="sr" id="${p}tk-uitleg"></p>`;
   if (g.t.soort === 'passer')
     return `${stap}<div class="row" role="group" aria-labelledby="${p}tk-pl"><span id="${p}tk-pl">Passer</span>${knop(g, 'kleiner', '−', 'Passer kleiner')}<b id="${p}tk-straal"></b>${knop(g, 'groter', '+', 'Passer groter')}</div><div class="row">${knop(g, 'a', `Passer in ${L[0]}`)}${knop(g, 'b', `Passer in ${L[1]}`)}${knop(g, 'c', `${L[2]} op het snijpunt`)}</div>${wis}<p class="small muted">${HULP.passer(L)}</p>${uitleg}`;
+  if (metGraden(g)) {
+    const geo =
+      g.t.g.length > 1
+        ? // Als chips, zoals de keuze van een soort vraag: dan zie je welke is gekozen (aria-pressed).
+          `<div class="chips" role="group" aria-label="Geodriehoek">${[0, 1].map((k) => knop(g, `geo${k}`, `Geodriehoek bij ${L[k]}`).replace('class="btn"', 'class="chip"')).join('')}</div>`
+        : '';
+    const stel = [
+      ['min10', '−10°', 'Hoek 10 graden kleiner'],
+      ['min1', '−1°', 'Hoek 1 graad kleiner'],
+      ['plus1', '+1°', 'Hoek 1 graad groter'],
+      ['plus10', '+10°', 'Hoek 10 graden groter'],
+    ]
+      .map(([naam, tekst, label]) => knop(g, naam, tekst, label))
+      .join('');
+    return `${stap}${geo}<div class="row" role="group" aria-label="Stip verzetten">${stel}</div>${wis}<p class="small muted">${HULP.hoektekenen}</p>${uitleg}`;
+  }
   // Op een getallenlijn kan de cursor alleen naar links en naar rechts.
   const lijn = g.t.soort === 'pijl',
     pijlen = `<div class="row" role="group" aria-label="Cursor ${lijn ? 'op de getallenlijn' : 'in het rooster'}">${knop(g, 'links', '←', 'Cursor naar links')}${lijn ? '' : knop(g, 'omhoog', '↑', 'Cursor omhoog') + knop(g, 'omlaag', '↓', 'Cursor omlaag')}${knop(g, 'rechts', '→', 'Cursor naar rechts')}${knop(g, 'zet', g.t.soort === 'uitslag' ? 'Kleur hokje' : 'Zet punt')}</div>`;
@@ -99,17 +137,19 @@ function bijwerken(g) {
   const st = g.S.lees(g.t, g.veld.value),
     fout = g.veld.closest('.fld').classList.contains('no') && g.veld.value === ui.nagekeken,
     cursor = !g.dicht && metRooster(g) ? ui.cursor : null;
-  g.laag.innerHTML = g.S.laag(g.t, st, { fout, cursor });
-  const tekst = `${g.S.desc(g.t)} ${g.S.staat(g.t, st)}`;
-  if (g.dicht || !metRooster(g)) g.svg.setAttribute('aria-label', tekst);
+  g.laag.innerHTML = g.S.laag(g.t, st, { fout, cursor, actief: ui.actief });
+  const tekst = `${g.S.desc(g.t)} ${g.S.staat(g.t, st, ui.actief)}`;
+  if (g.dicht || !metToetsen(g)) g.svg.setAttribute('aria-label', tekst);
   if (g.dicht) return;
   // Een tik vlak na render(), voordat synchroniseer() er was: dan staan de knoppen er nog niet.
   if (!g.knoppen.firstChild) g.knoppen.innerHTML = knoppenHTML(g);
   const deel = (naam) => document.getElementById(`${g.pfx}tk-${naam}`);
-  deel('stap').textContent = g.S.stap(g.t, st);
-  deel('uitleg').textContent = metRooster(g)
+  deel('stap').textContent = g.S.stap(g.t, st, ui.actief);
+  deel('uitleg').textContent = metToetsen(g)
     ? `${tekst}${cursor ? ` De cursor staat ${g.S.plek(g.t, st, cursor)}.` : ''} ${HULP[g.t.soort]}${TOETSEN(g)}`
     : tekst;
+  if (metGraden(g) && g.t.g.length > 1)
+    for (const k of [0, 1]) deel(`geo${k}`).setAttribute('aria-pressed', String(ui.actief === k));
   if (g.t.soort === 'passer') {
     deel('straal').textContent = `${String(ui.straal).replace('.', ',')} cm`;
     deel('c').disabled = !g.S.snijpunt(g.t, st);
@@ -143,14 +183,16 @@ function synchroniseer() {
   onthoud(g);
   if (!g.dicht) {
     g.svg.classList.add('tekenbaar');
-    if (metRooster(g)) {
+    if (metToetsen(g)) {
       g.svg.setAttribute('role', 'application');
       g.svg.setAttribute('tabindex', '0');
       g.svg.setAttribute(
         'aria-label',
         g.t.soort === 'pijl'
           ? 'Getallenlijn om een pijl op te tekenen'
-          : 'Rooster om in te tekenen',
+          : metGraden(g)
+            ? 'Geodriehoek om een hoek te tekenen'
+            : 'Rooster om in te tekenen',
       );
       g.svg.setAttribute('aria-describedby', `${g.pfx}tk-uitleg`);
     }
@@ -160,7 +202,8 @@ function synchroniseer() {
 }
 
 // Verwerkt een stap uit tekenvragen.js: de nieuwe tekening in het veld, en de zin voor een schermlezer.
-function pas(g, { st, zin }) {
+function pas(g, { st, zin, actief }) {
+  if (actief != null) ui.actief = actief;
   g.veld.value = g.S.schrijf(g.t, st);
   bijwerken(g);
   zeg(zin);
@@ -186,14 +229,18 @@ function tik(g, e) {
     );
   if (!p) return;
   if (g.t.soort === 'passer') return pas(g, g.S.tik(g.t, huidig(g), p, ui.straal));
+  if (metGraden(g)) return pas(g, g.S.tik(g.t, huidig(g), p, ui.actief));
   if (ui.cursor) ui.cursor = p;
   pas(g, g.S.tik(g.t, huidig(g), p));
 }
 function knopActie(g, naam) {
   const st = huidig(g);
   if (KNOP_PIJL[naam]) return beweeg(g, KNOP_PIJL[naam]);
+  if (KNOP_GRADEN[naam]) return pas(g, g.S.stel(g.t, st, ui.actief, KNOP_GRADEN[naam]));
+  if (naam === 'geo0' || naam === 'geo1') return pas(g, g.S.leg(g.t, st, +naam[3]));
   if (naam === 'zet') return zetBijCursor(g);
   if (naam === 'wis') {
+    ui.actief = 0;
     g.veld.value = '';
     bijwerken(g);
     return zeg('Alles gewist.');
@@ -218,7 +265,14 @@ function luister() {
   });
   app.addEventListener('keydown', (e) => {
     const g = delen();
-    if (!g || g.dicht || e.target !== g.svg || !metRooster(g)) return;
+    if (!g || g.dicht || e.target !== g.svg || !metToetsen(g)) return;
+    if (metGraden(g)) {
+      if (GRADEN[e.key]) {
+        e.preventDefault();
+        pas(g, g.S.stel(g.t, huidig(g), ui.actief, GRADEN[e.key]));
+      }
+      return;
+    }
     if (PIJL[e.key]) {
       e.preventDefault();
       beweeg(g, PIJL[e.key]);
@@ -230,7 +284,7 @@ function luister() {
   // Met de focus op het rooster verschijnt de cursor.
   app.addEventListener('focusin', (e) => {
     const g = delen();
-    if (!g || g.dicht || e.target !== g.svg || ui.cursor) return;
+    if (!g || g.dicht || e.target !== g.svg || ui.cursor || !metRooster(g)) return;
     ui.cursor = g.S.start(g.t);
     bijwerken(g);
   });

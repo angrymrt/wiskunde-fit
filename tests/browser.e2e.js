@@ -324,7 +324,7 @@ test(
       await p.waitForSelector('button.term');
       // Een term die in dit onderwerp wordt uitgelegd, is gewone tekst. Alleen termen uit andere
       // onderwerpen krijgen een popup.
-      assert.equal(await p.locator('button.term[data-term="evenwijdig"]').count(), 0);
+      assert.equal(await p.locator('button.term[data-term="constant-verband"]').count(), 0);
       const knop = p.locator('button.term[data-term="richtingscoefficient"]');
       assert.equal(await knop.getAttribute('aria-expanded'), 'false');
       await knop.click();
@@ -417,7 +417,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     assert.equal(new URL(p.url()).pathname, '/meetkunde');
     // Een domein wacht op de hoofdstukken van de boeken (#206).
     await p.waitForSelector('h1:text-is("Meetkunde")');
-    assert.equal(await p.locator('main a.par').count(), 20);
+    assert.equal(await p.locator('main a.par').count(), 25);
     assert.ok(await p.$('main a[href="/methode-indeling/getal-en-ruimte-13-havo-3"]'));
     await p.screenshot({ path: `${shotDir}domein.png`, fullPage: true });
     // Ook als je meteen op een domein binnenkomt, staan de intro's van de onderwerpen er nadat de pagina
@@ -426,7 +426,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     await koud.goto(`${siteUrl}meetkunde`, { waitUntil: 'networkidle' });
     await koud.waitForFunction(() => window.wiskundefit);
     const notes = await koud.$$eval('main .par-note', (n) => n.map((x) => x.textContent.trim()));
-    assert.equal(notes.length, 20);
+    assert.equal(notes.length, 25);
     assert.ok(
       notes.every((t) => t && !t.includes('undefined')),
       notes.join(' | '),
@@ -717,7 +717,8 @@ test(
       const wide = [];
       for (const address of addresses) {
         await p.goto(at(address));
-        await p.waitForSelector('h1');
+        // Bij oefenen staat de kop er al voor de vraag is getekend.
+        await p.waitForSelector(address.endsWith('/oefenen') ? '#pq' : 'h1');
         if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) {
           wide.push(address);
         }
@@ -1245,6 +1246,131 @@ test(
         await p.fill('#pf0', '15');
         assert.match(await controleer(), /Goed gedaan/);
         await p.screenshot({ path: `${shotDir}grafiek-bij-verhaal-${kleur}.png`, fullPage: true });
+        assert.deepEqual(errors, []);
+        await context.close();
+      }
+    } finally {
+      await browser.close();
+    }
+  },
+);
+
+test(
+  'een hoek en een driehoek teken je met de geodriehoek, met tikken, de knoppen en het toetsenbord (#399)',
+  { timeout: 60_000 },
+  async () => {
+    // De test maakt de vragen zelf, als gegevens, zodat de hoeken vaststaan.
+    const S = SOORTEN.hoektekenen,
+      hoek = { soort: 'hoektekenen', L: 'ABC', g: [65], stand: 15, draai: 1 },
+      drie = { soort: 'hoektekenen', L: 'KLM', g: [50, 70], stand: 0, draai: 1 },
+      vraag = (t, tekst) => ({
+        q: tekst,
+        fig: tekenFig(t),
+        teken: t,
+        fields: [{ teken: true, a: t.g.join(' '), label: 'Je tekening' }],
+        hint: 'Kies het goede getal.',
+        steps: ['Zie de figuur.'],
+      });
+    // De plek op het scherm van d graden op de gradenboog bij hoekpunt k, in de eenheden van de viewBox.
+    const opBoog = (t, k, d) => {
+      const m = S.maat(t),
+        rad = (g) => (g * Math.PI) / 180,
+        P = k ? [5 * Math.cos(rad(t.stand)), 5 * Math.sin(rad(t.stand))] : [0, 0],
+        a = rad((k ? t.stand + 180 : t.stand) + (k ? -t.draai : t.draai) * d);
+      return [m.X(P[0] + 1.8 * Math.cos(a)), m.Y(P[1] + 1.8 * Math.sin(a))];
+    };
+    const browser = await launch();
+    try {
+      await mkdir(shotDir, { recursive: true });
+      for (const kleur of ['light', 'dark']) {
+        const errors = [];
+        const context = await browser.newContext({
+          viewport: { width: 360, height: 1000 },
+          colorScheme: kleur,
+        });
+        const p = await context.newPage();
+        p.on('pageerror', (e) => errors.push(e.message));
+        await p.goto(siteUrl);
+        const slug = 'lijnen-loodrecht-en-evenwijdig';
+        await p.evaluate((s) => wiskundefit.go({ name: 'topic', slug: s, oefen: true }), slug);
+        const show = (q) =>
+          p.evaluate(
+            ([s, q]) => {
+              for (const v of document.querySelectorAll('#pform input')) v.value = '';
+              Object.assign(wiskundefit.state.prac[s], {
+                q,
+                status: 'open',
+                vals: [],
+                marks: null,
+                msg: '',
+              });
+              wiskundefit.go({ name: 'topic', slug: s, oefen: true });
+            },
+            [slug, q],
+          );
+        const veld = () => p.$eval('#pf0', (e) => e.value);
+        const tik = async ([sx, sy]) => {
+          const svg = await p.$('svg[data-teken]');
+          // Na een klik op een knop kan de figuur half boven het scherm staan.
+          await svg.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+          const box = await svg.boundingBox();
+          const w = await svg.evaluate((s) => s.viewBox.baseVal.width);
+          await p.mouse.click(box.x + (sx * box.width) / w, box.y + (sy * box.width) / w);
+        };
+        const controleer = async () => {
+          await p.click('#pform button[type=submit]');
+          return p.textContent('.fb');
+        };
+
+        // Een hoek: een tik op de gradenboog, dan precies met de knoppen en het toetsenbord.
+        await show(vraag(hoek, 'Teken hoek BAC van 65°.'));
+        await p.waitForSelector('.teken-knoppen button');
+        // De figuur past op een telefoon zonder dat de pagina opzij schuift.
+        assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await tik(opBoog(hoek, 0, 60));
+        const na = +(await veld());
+        assert.ok(Math.abs(na - 60) <= 2, `na de tik ${na}`);
+        assert.equal(await p.locator('svg[data-teken] .getekend line.l1').count(), 1);
+        await p.click('#ptk-plus1');
+        assert.equal(+(await veld()), na + 1);
+        await p.focus('svg[data-teken]');
+        for (let i = na + 1; i < 65; i++) await p.keyboard.press('ArrowUp');
+        assert.equal(await veld(), '65');
+        await p.screenshot({ path: `${shotDir}teken-hoek-${kleur}.png`, fullPage: true });
+        assert.match(await controleer(), /Goed gedaan/);
+        // De verkeerde rij getallen is fout. De valkuil daarvoor staat in tests/tekenvragen.test.js: een functie kan niet
+        // mee naar de pagina.
+        await show(vraag(hoek, 'Teken hoek BAC van 65°.'));
+        await p.waitForSelector('.teken-knoppen button');
+        await p.focus('svg[data-teken]');
+        await p.keyboard.press('ArrowUp');
+        assert.equal(await veld(), '90');
+        for (let i = 0; i < 2; i++) await p.keyboard.press('PageUp');
+        for (let i = 0; i < 5; i++) await p.keyboard.press('ArrowUp');
+        assert.equal(await veld(), '115');
+        assert.doesNotMatch(await controleer(), /Goed gedaan/);
+
+        // Een driehoek: eerst bij K, dan de geodriehoek bij L. Een tik in de uitsnede zet de stip precies.
+        await show(vraag(drie, 'Teken driehoek KLM met ∠K = 50° en ∠L = 70°.'));
+        await p.waitForSelector('.teken-knoppen button');
+        await tik(opBoog(drie, 0, 50));
+        const m = S.maat(drie);
+        const k = +(await veld()).split(' ')[0];
+        // 12 pixels per graad, met het tiental bij de stip in het midden.
+        const midden = Math.round(k / 10) * 10;
+        await tik([4 + (m.w - 8) / 2 + (midden - 50) * 12, m.h0 + 8 + 28.5]);
+        assert.equal(await veld(), '50 ?');
+        await p.click('#ptk-geo1');
+        assert.equal(await p.getAttribute('#ptk-geo1', 'aria-pressed'), 'true');
+        await tik(opBoog(drie, 1, 70));
+        await p.focus('svg[data-teken]');
+        const l = +(await veld()).split(' ')[1];
+        for (let i = l; i < 70; i++) await p.keyboard.press('ArrowRight');
+        for (let i = l; i > 70; i--) await p.keyboard.press('ArrowLeft');
+        assert.equal(await veld(), '50 70');
+        assert.match(await p.textContent('#ptk-uitleg'), /De benen snijden elkaar in M\./);
+        await p.screenshot({ path: `${shotDir}teken-driehoek-${kleur}.png`, fullPage: true });
+        assert.match(await controleer(), /Goed gedaan/);
         assert.deepEqual(errors, []);
         await context.close();
       }
@@ -4516,7 +4642,8 @@ const LIMITS = {
   // Hoofdstuk 4 van havo/vwo 1 (#269) bracht het op 277 vraagsoorten, en er komen er nog elf: 9,3 kB na laag 2, dus de grens ging van 9 naar 10.
   // Met Goniometrie in de ruimte (#365) zijn het 324 vraagsoorten: Cijfers is 10,1 kB, dus de grens ging van 10 naar 10,5.
   // Hoofdstuk 7 van havo 3 (#103) voegt 33 vraagsoorten toe: Cijfers is 10,9 kB, dus de grens ging van 10,5 naar 11.
-  page: { sent: 11, why: 'een vooraf gebouwde pagina' },
+  // Hoofdstuk 5 van havo/vwo 1 (#398) voegt vraagsoorten toe: Cijfers is 11,1 kB met 365 vraagsoorten, dus de grens ging van 11 naar 11,5.
+  page: { sent: 11.5, why: 'een vooraf gebouwde pagina' },
   // Alleen Zo maken we de vragen: alle 184 vraagsoorten en drie roosters staan erin (10,1 kB, dus de grens ging van 10 naar 10,5).
   // Rekenen met breuken (#244) voegde er zes toe (nu 200 vraagsoorten): 10,6 kB, dus de grens ging van 10,5 naar 11.
   // De puzzels (#262) voegden er vijf toe (nu 220 vraagsoorten): 11,1 kB, dus de grens ging van 11 naar 11,5.
@@ -4525,8 +4652,9 @@ const LIMITS = {
   // Met Sinus en cosinus (#363) erbij zijn het 311 vraagsoorten; de grens blijft 13,5.
   // Met Goniometrische verhoudingen (#364) en Goniometrie in de ruimte (#365) zijn het 324 vraagsoorten, 13,6 kB, dus de grens ging van 13,5 naar 14.
   // Hoofdstuk 7 van havo 3 (#103) voegt 33 vraagsoorten toe (359 in totaal): 14,5 kB, dus de grens ging van 14 naar 15.
+  // Met Hoekensom van een driehoek (#400) erbij is het 15,1 kB, dus de grens ging van 15 naar 15,5.
   lijst: {
-    sent: 15,
+    sent: 15.5,
     why: 'de pagina met alle vraagsoorten; groeit met elke vraagsoort (H5 havo 3, #101)',
   },
   shell: { sent: 2.5, why: 'een schil of de 404-pagina' },
@@ -4573,7 +4701,8 @@ const LIMITS = {
   // Met Goniometrie in de ruimte (#365), het vijfde onderwerp en twee woorden erbij, is het 33,1 kB verstuurd,
   // dus de grens ging van 33 naar 34.
   // Hoofdstuk 7 van havo 3 (#103) voegt vier woorden toe (discriminant, parameter, interval en kwadratische ongelijkheid): 82,2 kB, dus de grens ging van 82 naar 83 kB.
-  start: { sent: 34, own: 83, why: 'de code bij het eerste bezoek' },
+  // Hoofdstuk 5 van havo/vwo 1 (#400): met Hoeken berekenen bij snijdende lijnen en het woord deelhoek is het 83,1 kB, dus de grens ging van 83 naar 84 kB.
+  start: { sent: 34, own: 84, why: 'de code bij het eerste bezoek' },
   // De tellen voor de pagina Cijfers (src/js/cijfers-data.js). Dit bestand groeit met elke week aan
   // tellen en valt niet onder de code bij het eerste bezoek. Wordt het te groot, dan moet de build de
   // cijfers beperken of in delen splitsen. Nu is het 5,4 kB zelf en 1,0 kB verstuurd (vier dagen
@@ -4583,7 +4712,8 @@ const LIMITS = {
   // Een scherm in een eigen bestand (scripts/later-schermen.js), dat pas laadt als het nodig is.
   // Het scherm Zo maken we de vragen groeit met elke vraagsoort. Hoofdstuk 4 van havo/vwo 1 (#269) bracht het op 20,9 kB: de grens ging van 20 naar 22 kB.
   // Met hoofdstuk 6 van havo 3 tot en met Goniometrie in de ruimte (#365) is het 22,2 kB: de grens ging van 22 naar 24 kB.
-  scherm: { sent: 7, own: 24, why: 'een scherm in een eigen bestand' },
+  // Hoofdstuk 5 van havo/vwo 1 (#400) bracht het met vraagsoort 384 op 24,0 kB: de grens ging van 24 naar 25 kB.
+  scherm: { sent: 7, own: 25, why: 'een scherm in een eigen bestand' },
   // Goniometrie in de ruimte (#374) is met een punt op een ribbe en genummerde hoeken het grootste onderwerp: 14,3 kB verstuurd, dus de grens ging van 14 naar 15 kB.
   topic: { sent: 15, own: 40, why: 'de code van een onderwerp' },
   // De figuren voor ruimtefiguren (src/js/ruimtefiguren.js en ruimte.js, #232) worden door vier onderwerpen gedeeld en

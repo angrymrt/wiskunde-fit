@@ -488,7 +488,7 @@ export default {
       t: 'Evenwijdige lijnen',
       p: [
         T(
-          '{{=evenwijdig|Evenwijdige}} lijnen hebben dezelfde {{richtingscoefficient|richtingscoëfficiënt}}. Je schrijft k // l, dus rc_k = rc_l.',
+          '{{evenwijdig|Evenwijdige}} lijnen hebben dezelfde {{richtingscoefficient|richtingscoëfficiënt}}. Je schrijft k // l, dus rc_k = rc_l.',
         ),
       ],
       ex: {

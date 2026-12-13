@@ -467,3 +467,190 @@ test('234: mist er een punt uit de tabel naast extra punten op de lijn, dan zegt
     assert.equal(findTrap(q, v)?.id, 'punt-vergeten');
   }
 });
+
+// Een loodlijn of een evenwijdige lijn door een punt, op roosterpapier (#398).
+const { lijndoorpunt } = SOORTEN;
+const LIJN = {
+  soort: 'lijndoorpunt',
+  W: 10,
+  H: 8,
+  A: [1, 2],
+  r: [2, 1],
+  P: [4, 6],
+  wat: 'loodrecht',
+  k: 'k',
+  m: 'm',
+  L: 'P',
+};
+const lijnSoort = TOPIC['lijnen-loodrecht-en-evenwijdig'].skills.find((k) => k.id === 370);
+
+test('lijn door een punt: lezen, schrijven en nakijken', () => {
+  assert.deepEqual(lijndoorpunt.lees(LIJN, '5,4'), [5, 4]);
+  assert.equal(lijndoorpunt.lees(LIJN, ''), null);
+  assert.equal(lijndoorpunt.lees(LIJN, '11,4'), null, 'buiten het rooster telt niet');
+  assert.equal(lijndoorpunt.schrijf(LIJN, [3, 8]), '3,8');
+  assert.equal(lijndoorpunt.schrijf(LIJN, null), '');
+  // Loodrecht op 2 naar rechts en 1 omhoog: 1 naar links en 2 omhoog, of 1 naar rechts en 2 omlaag.
+  assert.deepEqual(lijndoorpunt.nakijken(LIJN, [3, 8]), [true]);
+  assert.deepEqual(lijndoorpunt.nakijken(LIJN, [5, 4]), [true]);
+  assert.deepEqual(lijndoorpunt.nakijken(LIJN, [6, 7]), [false], 'evenwijdig');
+  assert.deepEqual(lijndoorpunt.nakijken(LIJN, [4, 6]), [false], 'P zelf is geen lijn');
+  assert.deepEqual(lijndoorpunt.nakijken(LIJN, null), [false]);
+  assert.deepEqual(lijndoorpunt.nakijken({ ...LIJN, wat: 'evenwijdig' }, [8, 8]), [true]);
+  assert.equal(lijndoorpunt.ligging(LIJN, [5, 8]), 'scheef');
+  // Een tik komt op het dichtstbijzijnde roosterpunt: 16 van links en boven, 30 per hokje.
+  assert.deepEqual(lijndoorpunt.terug(LIJN, 16 + 3 * 30 + 9, 16 + 0 * 30 - 4), [3, 8]);
+  assert.deepEqual(lijndoorpunt.verder(LIJN, [10, 8], [1, 1]), [10, 8]);
+});
+
+test('lijn door een punt: een tik tekent de lijn, verplaatst hem of haalt hem weg', () => {
+  let r = lijndoorpunt.tik(LIJN, null, [4, 6]);
+  assert.equal(r.st, null);
+  assert.match(r.zin, /Daar ligt P al/);
+  r = lijndoorpunt.tik(LIJN, null, [3, 8]);
+  assert.deepEqual(r.st, [3, 8]);
+  assert.match(
+    r.zin,
+    /Lijn m getekend, door P en door het punt 1 hokje naar links en 2 omhoog van P\./,
+  );
+  r = lijndoorpunt.tik(LIJN, r.st, [5, 4]);
+  assert.deepEqual(r.st, [5, 4], 'een ander punt verplaatst de lijn');
+  r = lijndoorpunt.tik(LIJN, r.st, [5, 4]);
+  assert.equal(r.st, null, 'hetzelfde punt haalt de lijn weg');
+  assert.equal(
+    lijndoorpunt.plek(LIJN, [5, 4], [5, 4]),
+    '1 hokje naar rechts en 2 omlaag van P, op lijn k, het punt van lijn m',
+  );
+  assert.match(
+    lijndoorpunt.desc(LIJN),
+    /Lijn k gaat door het punt 1 hokje naar rechts en 2 omlaag van P, en loopt schuin: steeds 2 hokjes naar rechts en 1 omhoog\./,
+  );
+  // In de uitslag van een proeftoets: de tekening, en bij een fout ook de goede lijn gestippeld.
+  assert.match(tekenResultaat(LIJN, '6,7', false), /class="l2 d"/);
+  assert.equal(tekenRijen(LIJN, '6,7', [false])[0][2], false);
+});
+
+test('370: elke vraag is goed met het antwoord, en een bekende fout geeft de goede valkuil', () => {
+  for (let seed = 1; seed <= 300; seed++) {
+    const q = JSON.parse(JSON.stringify(makeQuestion(lijnSoort, seed))),
+      t = q.teken,
+      P = t.P,
+      // De andere ligging: evenwijdig bij een loodlijn, en andersom.
+      d = t.wat === 'loodrecht' ? t.r : [-t.r[1], t.r[0]],
+      binnen = (p) => p[0] >= 0 && p[0] <= t.W && p[1] >= 0 && p[1] <= t.H;
+    assert.ok(checkAnswer(q, [q.fields[0].a]).ok, `seed ${seed}`);
+    assert.equal(findTrap(makeQuestion(lijnSoort, seed), [q.fields[0].a]), null);
+    assert.ok(binnen(lijndoorpunt.lees(t, q.fields[0].a)));
+    for (const s of [1, -1]) {
+      const fout = [P[0] + s * d[0], P[1] + s * d[1]];
+      if (binnen(fout))
+        assert.equal(
+          findTrap(makeQuestion(lijnSoort, seed), [fout.join(',')])?.id,
+          'loodrecht-en-evenwijdig-verwisseld',
+          `seed ${seed}`,
+        );
+    }
+  }
+});
+
+// Een hoek of een driehoek tekenen met de geodriehoek (#399).
+const { hoektekenen } = SOORTEN;
+const HOEK = { soort: 'hoektekenen', L: 'ABC', g: [50], stand: 0, draai: 1 };
+const DRIE = { soort: 'hoektekenen', L: 'KLM', g: [50, 70], stand: 0, draai: 1 };
+// De plek op het scherm van d graden op de gradenboog bij hoekpunt k (de geodriehoek ligt daar).
+const opBoog = (t, k, d) => {
+  const m = hoektekenen.maat(t),
+    P = k
+      ? [5 * Math.cos((t.stand * Math.PI) / 180), 5 * Math.sin((t.stand * Math.PI) / 180)]
+      : [0, 0],
+    a = ((k ? t.stand + 180 : t.stand) + (k ? -t.draai : t.draai) * d) * (Math.PI / 180);
+  return [m.X(P[0] + 1.8 * Math.cos(a)), m.Y(P[1] + 1.8 * Math.sin(a))];
+};
+
+test('hoek tekenen: lezen, schrijven en nakijken met een marge van 1 graad', () => {
+  assert.deepEqual(hoektekenen.lees(HOEK, '50'), [50]);
+  assert.deepEqual(hoektekenen.lees(HOEK, ''), [null]);
+  assert.deepEqual(hoektekenen.lees(HOEK, '180'), [null]);
+  assert.deepEqual(hoektekenen.lees(DRIE, '50 ?'), [50, null]);
+  assert.equal(hoektekenen.schrijf(DRIE, [null, 70]), '? 70');
+  assert.equal(hoektekenen.schrijf(DRIE, [null, null]), '');
+  assert.deepEqual(hoektekenen.nakijken(HOEK, [49]), [true]);
+  assert.deepEqual(hoektekenen.nakijken(HOEK, [51]), [true]);
+  assert.deepEqual(hoektekenen.nakijken(HOEK, [52]), [false]);
+  assert.deepEqual(hoektekenen.nakijken(DRIE, [50, null]), [true, false]);
+  const q = { q: '', teken: HOEK, fields: [{ teken: true, a: '50', label: 'Je tekening' }] };
+  assert.ok(checkAnswer(q, ['51']).ok);
+  assert.ok(!checkAnswer(q, ['130']).ok);
+  // De verkeerde rij getallen: 180 min de hoek, ook met de marge.
+  const traps = { ...q, traps: [hoektekenen.valkuil(HOEK)] };
+  assert.equal(findTrap(traps, ['129'])?.id, 'verkeerde-schaal');
+  assert.match(
+    findTrap(traps, ['130']).m,
+    /verkeerde rij getallen.*130° in plaats van 50°.*scherp, dus kies 50/,
+  );
+  assert.equal(findTrap(traps, ['60']), null);
+  const t2 = { ...q, teken: DRIE, traps: [hoektekenen.valkuil(DRIE)] };
+  assert.match(findTrap(t2, ['50 110']).m, /bij hoek L/);
+});
+
+test('hoek tekenen: een tik op de gradenboog of in de uitsnede zet de stip', () => {
+  let r = hoektekenen.tik(HOEK, [null], opBoog(HOEK, 0, 50.3));
+  assert.deepEqual(r.st, [50]);
+  assert.match(r.zin, /bij 50 op de ene rij en 130 op de andere rij/);
+  // Aan de andere kant van het been is geen gradenboog.
+  r = hoektekenen.tik(HOEK, [null], opBoog(HOEK, 0, -60));
+  assert.deepEqual(r.st, [null]);
+  // In de uitsnede: het midden is het tiental bij de stip, en elke graad is 12 pixels.
+  const m = hoektekenen.maat(HOEK),
+    midden = [4 + (m.w - 8) / 2, m.h0 + 8 + 28];
+  assert.deepEqual(hoektekenen.tik(HOEK, [47], midden).st, [50]);
+  assert.deepEqual(hoektekenen.tik(HOEK, [47], [midden[0] - 24, midden[1] + 0.5]).st, [52]);
+  assert.match(hoektekenen.tik(HOEK, [null], midden).zin, /Tik eerst op de gradenboog/);
+  // Bijstellen per graad, en zonder stip begint die bij 90.
+  assert.deepEqual(hoektekenen.stel(HOEK, [50], 0, 1).st, [51]);
+  assert.deepEqual(hoektekenen.stel(HOEK, [5], 0, -10).st, [1]);
+  assert.deepEqual(hoektekenen.stel(HOEK, [null], 0, -1).st, [90]);
+  // Met de klok mee en schuin werkt het ook.
+  const ander = { ...HOEK, stand: 160, draai: -1 };
+  assert.deepEqual(hoektekenen.tik(ander, [null], opBoog(ander, 0, 123)).st, [123]);
+});
+
+test('hoek tekenen: een driehoek, eerst bij K en dan bij L, met M op het snijpunt', () => {
+  let r = hoektekenen.tik(DRIE, [null, null], opBoog(DRIE, 0, 50));
+  assert.deepEqual(r.st, [50, null]);
+  // Een tik op L legt de geodriehoek daar.
+  const m = hoektekenen.maat(DRIE);
+  r = hoektekenen.tik(DRIE, r.st, [m.X(5) + 3, m.Y(0) - 2], 0);
+  assert.equal(r.actief, 1);
+  assert.match(r.zin, /De geodriehoek ligt nu bij L/);
+  r = hoektekenen.tik(DRIE, r.st, opBoog(DRIE, 1, 70), 1);
+  assert.deepEqual(r.st, [50, 70]);
+  // In M is de hoek 180 − 50 − 70 = 60 graden.
+  const M = hoektekenen.snijpunt(DRIE, r.st),
+    hoekTussen = (p, q) =>
+      (Math.acos((p[0] * q[0] + p[1] * q[1]) / Math.hypot(...p) / Math.hypot(...q)) * 180) /
+      Math.PI;
+  assert.ok(Math.abs(hoekTussen([-M[0], -M[1]], [5 - M[0], -M[1]]) - 60) < 1e-9);
+  assert.equal(hoektekenen.snijpunt(DRIE, [120, 70]), null, 'de benen snijden elkaar niet');
+  assert.match(hoektekenen.staat(DRIE, [50, 70], 1), /De benen snijden elkaar in M\./);
+  assert.match(hoektekenen.stap(DRIE, [50, null], 0), /Leg daarna de geodriehoek bij L/);
+});
+
+test('hoek tekenen: de figuur, de beschrijving en het resultaat', () => {
+  const fig = tekenFig(HOEK);
+  assert.match(fig, /data-teken="hoektekenen"/);
+  assert.doesNotMatch(fig, /NaN|undefined/);
+  // De beschrijving en wat er staat noemen de hoek niet die je moet tekenen.
+  assert.doesNotMatch(hoektekenen.desc(HOEK) + hoektekenen.staat(HOEK, [null]), /50/);
+  assert.match(hoektekenen.staat(HOEK, [130]), /voorbij de streep van 90/);
+  // Bij het tekenen de geodriehoek en de uitsnede, in de uitwerking een boogje met de graden.
+  assert.match(hoektekenen.laag(HOEK, [null], { actief: 0 }), /Tik op de gradenboog/);
+  assert.match(hoektekenen.laag(HOEK, [48], { actief: 0 }), /vergroot/);
+  const af = tekenAf(DRIE, '50 70', 'Uitwerking.');
+  assert.match(af, />50°</);
+  assert.match(af, />70°</);
+  assert.doesNotMatch(af, /vergroot|NaN/);
+  assert.ok(+af.match(/height="(\d+)"/)[1] < hoektekenen.maat(DRIE).h, 'zonder uitsnede');
+  assert.match(tekenResultaat(HOEK, '130', false), /class="l2 d"/);
+  assert.deepEqual(tekenRijen(HOEK, '130', [false])[0].slice(1), ['130°', false, '50°']);
+});

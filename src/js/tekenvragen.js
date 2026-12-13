@@ -1,11 +1,15 @@
-// Tekenvragen (#232): de leerling tekent zelf, in een rooster of op een getallenlijn. Er zijn zes soorten:
+// Tekenvragen (#232): de leerling tekent zelf, in een rooster, op een getallenlijn of met een geodriehoek. Er zijn acht
+// soorten:
 //  - kubus: een kubus afmaken op roosterpapier, door hoekpunten aan te tikken;
 //  - passer: een driehoek tekenen uit drie zijden, met boogjes van een passer;
 //  - uitslag: een uitslag van een kubus tekenen, door hokjes aan te tikken;
 //  - pijl: een som als pijl op de getallenlijn, door het begin en het eind aan te tikken (#263);
 //  - roosterpunten: roosterpunten in een assenstelsel aan- en weer uittikken, zoals alle punten die aan een
 //    voorwaarde voldoen (#286);
-//  - grafiekpunten: de punten uit een tabel zetten in het rooster van een grafiek bij een verhaal (#286).
+//  - grafiekpunten: de punten uit een tabel zetten in het rooster van een grafiek bij een verhaal (#286);
+//  - lijndoorpunt: een loodlijn of een evenwijdige lijn door een punt op roosterpapier, door één punt aan te tikken
+//    (#398);
+//  - hoektekenen: een hoek of een driehoek tekenen met de geodriehoek, door een stip op de gradenboog te zetten (#399).
 // Alleen gegevens, rekenwerk en SVG als tekst, geen DOM, zodat de tests het in Node draaien. Het tikken,
 // het toetsenbord en de knoppen staan in ui/tekenen.js, dat pas laadt als er een tekenvraag op het scherm staat.
 //
@@ -15,6 +19,16 @@
 // vraag nog niet af (zie empty in ui/question-form.js). answers.js kijkt de tekst na met TEKEN.nakijken uit math.js,
 // dat dit bestand hieronder invult.
 import { and, attr, graph } from './figures.js';
+import {
+  GEO,
+  UIT_H,
+  geodriehoek,
+  halfVenster,
+  opDeBoog,
+  uitGraden,
+  uitMidden,
+  uitsnede,
+} from './geodriehoek.js';
 import { grafiekDelen, pad, zegGetal } from './grafiekfiguren.js';
 import { TEKEN, d, near } from './math.js';
 import { CUBE_NETS, canonicalNet, isCubeNet, sameFace } from './ruimte.js';
@@ -898,11 +912,569 @@ const grafiekpunten = puntenSoort({
   verbind: true,
 });
 
-const SOORTEN = { kubus, passer, uitslag, pijl, roosterpunten, grafiekpunten };
+// ---------------------------------------------------------------------------------------------
+// Een loodlijn of een evenwijdige lijn door een punt, op roosterpapier (#398). t = { soort: 'lijndoorpunt', W, H,
+// A, r, P, wat, k, m, L }: een rooster van W bij H hokjes, met y omhoog. Lijn k gaat door het roosterpunt A en loopt
+// steeds r = [dx, dy] hokjes, met dx > 0, of dx = 0 en dy > 0. P is het gegeven punt, met de letter L. wat is
+// 'loodrecht' of 'evenwijdig': hoe lijn m moet liggen ten opzichte van k. De leerling tikt één roosterpunt Q aan, en
+// lijn m gaat dan door P en Q. In het veld staat Q als 'x,y', of niets.
+
+const lijnMaat = (t) => {
+  const u = 30;
+  return {
+    u,
+    w: t.W * u + 2 * PAD,
+    h: t.H * u + 2 * PAD,
+    X: (x) => PAD + x * u,
+    Y: (y) => PAD + (t.H - y) * u,
+  };
+};
+// Het stuk van de lijn door p met richting r dat in het rooster valt: de twee punten op de rand.
+function inRooster(t, p, r) {
+  let lo = -Infinity,
+    hi = Infinity;
+  [
+    [r[0], p[0], t.W],
+    [r[1], p[1], t.H],
+  ].forEach(([d, a, max]) => {
+    if (!d) return;
+    const t0 = (0 - a) / d,
+      t1 = (max - a) / d;
+    lo = Math.max(lo, Math.min(t0, t1));
+    hi = Math.min(hi, Math.max(t0, t1));
+  });
+  return [
+    [p[0] + lo * r[0], p[1] + lo * r[1]],
+    [p[0] + hi * r[0], p[1] + hi * r[1]],
+  ];
+}
+// Ligt punt p op lijn k?
+const opK = (t, p) => (p[0] - t.A[0]) * t.r[1] - (p[1] - t.A[1]) * t.r[0] === 0;
+// Hoe lijn m door P en Q ligt ten opzichte van k: 'loodrecht', 'evenwijdig' of 'scheef'.
+function ligging(t, q) {
+  const d = [q[0] - t.P[0], q[1] - t.P[1]];
+  if (d[0] * t.r[0] + d[1] * t.r[1] === 0) return 'loodrecht';
+  if (d[0] * t.r[1] - d[1] * t.r[0] === 0) return 'evenwijdig';
+  return 'scheef';
+}
+// Hoe lijn k loopt, in woorden.
+const kLoopt = (t) =>
+  t.r[1] === 0 ? 'horizontaal' : t.r[0] === 0 ? 'verticaal' : `schuin: steeds ${rel(t.r)}`;
+// Een lijn door p met richting r, van rand tot rand van het rooster, met de naam bij het eind dat rechts ligt (bij
+// een verticale lijn boven): 0,7 hokje van de rand en 12 pixels opzij, boven de lijn of rechts ervan.
+function lijnTekening(t, m, p, r, cls, naam) {
+  const [a, b] = inRooster(t, p, r),
+    e = b[0] > a[0] || (b[0] === a[0] && b[1] > a[1]) ? b : a,
+    s = e === b ? a : b,
+    l = Math.hypot(e[0] - s[0], e[1] - s[1]),
+    c = [e[0] - (0.7 * (e[0] - s[0])) / l, e[1] - (0.7 * (e[1] - s[1])) / l],
+    // De richting op het scherm, met y omlaag, en een normaal die omhoog wijst of, bij een verticale lijn, naar rechts.
+    u = [(e[0] - s[0]) / l, -(e[1] - s[1]) / l],
+    n0 = [u[1], -u[0]],
+    n = n0[1] < -1e-9 || (Math.abs(n0[1]) < 1e-9 && n0[0] > 0) ? n0 : [-n0[0], -n0[1]];
+  const x = clamp(m.X(c[0]) + 12 * n[0], PAD, m.w - PAD),
+    y = clamp(m.Y(c[1]) + 12 * n[1] + 5, PAD + 10, m.h - PAD + 5);
+  return lijn(m, a, b, cls) + (naam ? tekst(x, y, naam) : '');
+}
+const lijndoorpunt = {
+  maat: lijnMaat,
+  lees(t, val) {
+    const m = /^(\d+),(\d+)$/.exec(String(val).trim());
+    return m && +m[1] <= t.W && +m[2] <= t.H ? [+m[1], +m[2]] : null;
+  },
+  schrijf: (t, q) => (q ? q.join(',') : ''),
+  nakijken: (t, q) => [!!q && !same(q, t.P) && ligging(t, q) === t.wat],
+  ligging,
+  inRooster,
+  terug(t, sx, sy) {
+    const m = lijnMaat(t);
+    return [
+      clamp(Math.round((sx - PAD) / m.u), 0, t.W),
+      clamp(Math.round(t.H - (sy - PAD) / m.u), 0, t.H),
+    ];
+  },
+  fig(t) {
+    const m = lijnMaat(t),
+      P = t.P,
+      // De letter staat schuin naast P, aan de kant die het verst van lijn k en van de goede lijn m af ligt.
+      n = t.wat === 'loodrecht' ? [-t.r[1], t.r[0]] : t.r,
+      hoek = (a, b) => Math.abs((a[0] * b[0] + a[1] * b[1]) / Math.hypot(...a) / Math.hypot(...b)),
+      slecht = (d) => Math.max(hoek(d, t.r), hoek(d, n)),
+      kant = [
+        [-1, 1],
+        [1, 1],
+        [-1, -1],
+        [1, -1],
+        [0, 1],
+        [1, 0],
+        [-1, 0],
+        [0, -1],
+      ].reduce((best, d) => (slecht(d) < slecht(best) - 1e-9 ? d : best)),
+      [dx, dy] = kant.map((x) => (kant[0] && kant[1] ? 10 : 13) * x);
+    return (
+      rooster(t.W, t.H, m.X, m.Y) +
+      lijnTekening(t, m, t.A, t.r, 's', t.k) +
+      stip(m, P) +
+      tekst(m.X(P[0]) + dx, m.Y(P[1]) - dy + 5, t.L)
+    );
+  },
+  // Lijn m door P en Q, met een stip op Q. Met fout een kruisje bij Q, met goed ook een goede lijn m gestippeld, en
+  // met cursor de plek van het toetsenbord.
+  laag(t, q, { fout, goed, cursor } = {}) {
+    const m = lijnMaat(t);
+    let o = '';
+    if (goed) {
+      const n = t.wat === 'loodrecht' ? [-t.r[1], t.r[0]] : t.r;
+      o += lijnTekening(t, m, t.P, n, 'l2 d', '');
+    }
+    if (q && !same(q, t.P)) {
+      o += lijnTekening(t, m, t.P, [q[0] - t.P[0], q[1] - t.P[1]], 'l1', t.m) + stip(m, q, 3.5);
+      if (fout && !lijndoorpunt.nakijken(t, q)[0]) o += kruis(m.X(q[0]) + 12, m.Y(q[1]) - 12, 5);
+    }
+    if (cursor)
+      o += `<circle class="cursor" cx="${m.X(cursor[0])}" cy="${m.Y(cursor[1])}" r="11"/>`;
+    return o;
+  },
+  desc(t) {
+    const Q = t.P,
+      // Het punt van k dat het dichtst bij P ligt, en niet P zelf: zo weet je waar k ligt.
+      kand = [];
+    for (let x = 0; x <= t.W; x++)
+      for (let y = 0; y <= t.H; y++) if (opK(t, [x, y]) && !same([x, y], Q)) kand.push([x, y]);
+    kand.sort(
+      (a, b) =>
+        Math.hypot(a[0] - Q[0], a[1] - Q[1]) - Math.hypot(b[0] - Q[0], b[1] - Q[1]) ||
+        a[0] - b[0] ||
+        a[1] - b[1],
+    );
+    const A = kand[0];
+    return [
+      `Rooster met hokjes, met punt ${t.L} en lijn ${t.k}.`,
+      opK(t, Q) ? `${t.L} ligt op lijn ${t.k}.` : '',
+      `Lijn ${t.k} gaat door het punt ${waar(A, Q, t.L)}, en loopt ${kLoopt(t)}.`,
+    ]
+      .filter(Boolean)
+      .join(' ');
+  },
+  staat: (t, q) =>
+    q && !same(q, t.P)
+      ? `Lijn ${t.m} gaat door ${t.L} en door het punt ${waar(q, t.P, t.L)}.`
+      : `Je hebt lijn ${t.m} nog niet getekend.`,
+  rijen: (t, q, each) => [
+    [
+      T(`Lijn ${t.m}`),
+      q && !same(q, t.P)
+        ? T(`door ${t.L} en het punt ${waar(q, t.P, t.L)}`)
+        : '<span class="muted">niet getekend</span>',
+      each[0],
+      T(`door ${t.L}, met ${t.m} ${t.wat === 'loodrecht' ? '⊥' : '//'} ${t.k}`),
+    ],
+  ],
+  // Een tik op punt p: lijn m gaat door P en p. Een tik op het punt van m haalt de lijn weg.
+  tik(t, q, p) {
+    if (same(p, t.P))
+      return { st: q, zin: `Daar ligt ${t.L} al. Tik op een ander punt van lijn ${t.m}.` };
+    if (same(p, q))
+      return {
+        st: null,
+        zin: `Lijn ${t.m} weggehaald. ${lijndoorpunt.stap(t, null)}`,
+      };
+    return {
+      st: p,
+      zin: `Lijn ${t.m} getekend, door ${t.L} en door het punt ${waar(p, t.P, t.L)}.`,
+    };
+  },
+  stap: (t, q) =>
+    q
+      ? `Lijn ${t.m} staat er. Tik op een ander punt om hem te verplaatsen.`
+      : `Tik op een punt: lijn ${t.m} gaat dan door ${t.L} en dat punt.`,
+  plek: (t, q, p) =>
+    `${waar(p, t.P, t.L)}${opK(t, p) ? `, op lijn ${t.k}` : ''}${same(p, q) ? `, het punt van lijn ${t.m}` : ''}`,
+  bezet: (t, q, p) => same(p, q),
+  start: (t) => t.P,
+  verder: (t, p, [dx, dy]) => [clamp(p[0] + dx, 0, t.W), clamp(p[1] + dy, 0, t.H)],
+};
+
+// ---------------------------------------------------------------------------------------------
+// Een hoek tekenen met de geodriehoek (#399). t = { soort: 'hoektekenen', L, g, stand, draai }:
+//  - Een hoek, met g = [graden]: halve lijn L[0]L[1] begint in hoekpunt L[0] en loopt in de richting stand (in graden,
+//    tegen de klok in vanaf rechts). De leerling tekent het tweede been, met de letter L[2] aan het eind, aan de kant
+//    draai: 1 tegen de klok in vanaf L[0]L[1], -1 met de klok mee. Dat is dan hoek L[1]L[0]L[2].
+//  - Een driehoek, met g = [hoek bij A, hoek bij B]: lijnstuk AB (L[0]L[1]) ligt in de richting stand, en C (L[2]) komt
+//    aan de kant draai. Eerst de hoek bij A, dan bij B. Het snijpunt van de twee benen is C.
+// De geodriehoek ligt met het 0-punt op het hoekpunt en de lange zijde langs AB, bij B langs BA. De leerling tikt een
+// stip op de gradenboog, of in de uitsnede eronder, en stelt die bij met knoppen of pijltjes (ui/tekenen.js). Het been
+// gaat door de stip. Bij een driehoek kiest de leerling met knoppen of een tik op het hoekpunt waar de geodriehoek ligt.
+// In het veld staat per hoek de getekende hoek in hele graden, of ?, zoals '50 ?'. Een hoek is goed als hij er hoogstens
+// 1 graad naast zit (MARGE_GRADEN). Gebruik je de verkeerde rij getallen, dan teken je 180 min de hoek: zie valkuil.
+//
+// De figuur is 300 tot 320 pixels breed en de uitsnede staat onder de geodriehoek. In de uitwerking en het resultaat
+// van een proeftoets (tekenAf) staat er geen geodriehoek en geen uitsnede, maar een boogje met de getekende graden.
+
+const MARGE_GRADEN = 1;
+// De lengte van AB bij een driehoek, in de eenheid van GEO.
+const AB = 5;
+const gr = (g) => [Math.cos((g * Math.PI) / 180), Math.sin((g * Math.PI) / 180)];
+const plus = (p, v, k = 1) => [p[0] + k * v[0], p[1] + k * v[1]];
+const isDriehoek = (t) => t.g.length === 2;
+// Hoekpunt k (0 of 1), de richting van het eerste been daar, en de kant van de gradenboog.
+const hoekpunt = (t, k) => (k ? gr(t.stand).map((x) => x * AB) : [0, 0]);
+const beenRichting = (t, k) => (k ? t.stand + 180 : t.stand);
+const boogKant = (t, k) => (k ? -t.draai : t.draai);
+// De richting van het been dat v graden maakt met het eerste been bij hoekpunt k.
+const tweedeBeen = (t, k, v) => beenRichting(t, k) + boogKant(t, k) * v;
+// Het snijpunt van de benen van een driehoek, of null als ze elkaar niet voor de hoekpunten snijden.
+function hoekenSnijpunt(t, [a, b]) {
+  if (a == null || b == null) return null;
+  const A = hoekpunt(t, 0),
+    B = hoekpunt(t, 1),
+    u = gr(tweedeBeen(t, 0, a)),
+    v = gr(tweedeBeen(t, 1, b)),
+    n = u[0] * v[1] - u[1] * v[0];
+  if (Math.abs(n) < 1e-9) return null;
+  const s = ((B[0] - A[0]) * v[1] - (B[1] - A[1]) * v[0]) / n,
+    r = ((B[0] - A[0]) * u[1] - (B[1] - A[1]) * u[0]) / n;
+  return s > 0 && r > 0 ? plus(A, u, s) : null;
+}
+const hoekMaat = (t) => {
+  // Wat in beeld moet: de hoekpunten, de geodriehoek bij elk hoekpunt, en de benen. Bij een hoek kan het tweede been
+  // elke kant op aan de kant draai, bij een driehoek telt de goede plek van C.
+  const pts = [hoekpunt(t, 0)];
+  if (isDriehoek(t)) {
+    pts.push(hoekpunt(t, 1), hoekenSnijpunt(t, t.g) || hoekpunt(t, 0));
+    for (const k of [0, 1])
+      for (const g of [0, 90, 180])
+        pts.push(plus(hoekpunt(t, k), gr(beenRichting(t, k) + boogKant(t, k) * g), GEO.h));
+  } else
+    for (let g = 0; g <= 180; g += 15)
+      pts.push(gr(beenRichting(t, 0) + boogKant(t, 0) * g).map((x) => x * GEO.been));
+  pts.push(
+    plus(hoekpunt(t, 0), gr(t.stand + 180), GEO.h),
+    gr(t.stand - t.draai * 90).map((x) => x * 0.6),
+  );
+  const xs = pts.map((p) => p[0]),
+    ys = pts.map((p) => p[1]),
+    x0 = Math.min(...xs),
+    y1 = Math.max(...ys),
+    dx = Math.max(...xs) - x0,
+    dy = y1 - Math.min(...ys),
+    pad = 22,
+    u = Math.min((320 - 2 * pad) / dx, (260 - 2 * pad) / dy),
+    w = Math.max(300, Math.ceil(dx * u + 2 * pad)),
+    h0 = Math.ceil(dy * u + 2 * pad),
+    ox = (w - dx * u) / 2;
+  return {
+    u,
+    w,
+    h0,
+    h: h0 + 8 + UIT_H + 4,
+    X: (x) => ox + (x - x0) * u,
+    Y: (y) => pad + (y1 - y) * u,
+  };
+};
+// Zonder uitsnede, voor de uitwerking en het resultaat.
+const hoekMaatAf = (t) => {
+  const m = hoekMaat(t);
+  return { ...m, h: m.h0 };
+};
+const scr = (m, p) => [m.X(p[0]), m.Y(p[1])];
+const lijnPx = (a, b, cls) =>
+  `<line class="${cls}" x1="${r2(a[0])}" y1="${r2(a[1])}" x2="${r2(b[0])}" y2="${r2(b[1])}"/>`;
+// Een naam op een afstand van 13 pixels van p, in de richting v (met y omhoog).
+const naamBij = (m, p, v, naam) => {
+  const l = Math.hypot(v[0], v[1]) || 1,
+    q = scr(m, p);
+  return tekst(q[0] + (13 * v[0]) / l, q[1] - (13 * v[1]) / l + 5, naam);
+};
+const scherpStomp = (g) => (g < 90 ? 'scherp' : g > 90 ? 'stomp' : 'recht');
+// De naam van hoek k: hoek BAC bij een losse hoek, hoek A en hoek B bij een driehoek.
+const hoekNaam = (t, k) => (isDriehoek(t) ? `hoek ${t.L[k]}` : `hoek ${t.L[1]}${t.L[0]}${t.L[2]}`);
+const eersteBeen = (t, k) => (k ? `${t.L[1]}${t.L[0]}` : `${t.L[0]}${t.L[1]}`);
+const beenNaam = (t, k) => (isDriehoek(t) ? `Het been bij ${t.L[k]}` : 'Het tweede been');
+
+// De benen die de leerling tekende, met de stippen en C. Met fout een kruisje bij een hoek die niet goed is, met goed
+// de goede benen gestippeld, en met bogen een boogje met de getekende graden (voor de uitwerking).
+function hoekBenen(t, m, st, { fout, goed, bogen } = {}) {
+  const ok = hoektekenen.nakijken(t, st),
+    C = isDriehoek(t) ? hoekenSnijpunt(t, st) : null;
+  let o = '',
+    boven = '';
+  if (goed) {
+    if (isDriehoek(t)) {
+      const Cg = hoekenSnijpunt(t, t.g);
+      o +=
+        lijnPx(scr(m, hoekpunt(t, 0)), scr(m, Cg), 'l2 d') +
+        lijnPx(scr(m, hoekpunt(t, 1)), scr(m, Cg), 'l2 d');
+    } else
+      o += lijnPx(
+        scr(m, [0, 0]),
+        scr(
+          m,
+          gr(tweedeBeen(t, 0, t.g[0])).map((x) => x * GEO.been),
+        ),
+        'l2 d',
+      );
+  }
+  st.forEach((v, k) => {
+    if (v == null) return;
+    const P = hoekpunt(t, k),
+      r = gr(tweedeBeen(t, k, v)),
+      eind = C || plus(P, r, isDriehoek(t) ? 3 * AB : GEO.been);
+    o += lijnPx(scr(m, P), scr(m, eind), 'l1');
+    // De stip op de gradenboog, waar het been door gaat.
+    const s = scr(m, plus(P, r, GEO.R));
+    boven += `<circle class="dot" cx="${r2(s[0])}" cy="${r2(s[1])}" r="3"/>`;
+    if (fout && !ok[k]) boven += kruis(s[0] + 10, s[1] - 10, 5);
+    if (bogen) {
+      // Een boogje van het eerste been naar het getekende been, met de graden erbij.
+      const a0 = beenRichting(t, k),
+        kant = boogKant(t, k),
+        q = (g, rr) => scr(m, plus(P, gr(a0 + kant * g), rr / m.u));
+      boven += `<path class="a1" d="M${r2(q(0, 18)[0])} ${r2(q(0, 18)[1])}A18 18 0 0 ${kant > 0 ? 0 : 1} ${r2(q(v, 18)[0])} ${r2(q(v, 18)[1])}"/>`;
+      // Bij een kleine hoek verder van het hoekpunt, zodat de graden niet op een been staan.
+      const c = q(v / 2, Math.min(110, Math.max(40, 13 / Math.sin((v * Math.PI) / 360))));
+      boven += `<text class="tv" text-anchor="middle" x="${r2(c[0])}" y="${r2(c[1] + 5)}">${v}°</text>`;
+    }
+  });
+  if (isDriehoek(t) && C)
+    boven +=
+      stip(m, C, 3.5) +
+      naamBij(
+        m,
+        C,
+        plus(
+          C,
+          plus(hoekpunt(t, 0), hoekpunt(t, 1), 1).map((x) => x / 2),
+          -1,
+        ),
+        t.L[2],
+      );
+  else if (!isDriehoek(t) && st[0] != null) {
+    const r = gr(tweedeBeen(t, 0, st[0]));
+    boven += naamBij(
+      m,
+      r.map((x) => x * GEO.been),
+      r,
+      t.L[2],
+    );
+  }
+  // Een been dat ver doorloopt, valt weg aan de rand van de figuur boven de uitsnede.
+  return `<svg x="0" y="0" width="${m.w}" height="${m.h0}" viewBox="0 0 ${m.w} ${m.h0}">${o}</svg>${boven}`;
+}
+
+const hoektekenen = {
+  maat: hoekMaat,
+  maatAf: hoekMaatAf,
+  lees(t, val) {
+    const w = String(val).trim().split(/\s+/);
+    return t.g.map((_, k) => {
+      const v = /^\d+$/.test(w[k] ?? '') ? +w[k] : NaN;
+      return v >= 1 && v <= 179 ? v : null;
+    });
+  },
+  schrijf: (t, st) =>
+    st.some((v) => v != null) ? st.map((v) => (v == null ? '?' : v)).join(' ') : '',
+  nakijken: (t, st) => t.g.map((g, k) => st[k] != null && Math.abs(st[k] - g) <= MARGE_GRADEN),
+  snijpunt: hoekenSnijpunt,
+  // De leerling las de verkeerde rij getallen af: bij een hoek staat 180 min de hoek, en die is niet goed.
+  verkeerdeSchaal: (t, st) =>
+    t.g.map(
+      (g, k) =>
+        st[k] != null &&
+        Math.abs(st[k] - (180 - g)) <= MARGE_GRADEN &&
+        Math.abs(st[k] - g) > MARGE_GRADEN,
+    ),
+  // Een valkuil voor een generator: { id: 'verkeerde-schaal', f, melding }. f krijgt de waarden zoals findTrap ze geeft.
+  valkuil(t) {
+    const welke = (v) => hoektekenen.verkeerdeSchaal(t, hoektekenen.lees(t, v[0]));
+    return {
+      id: 'verkeerde-schaal',
+      f: (v) => welke(v).some(Boolean),
+      melding: (v) => {
+        const k = welke(v).indexOf(true),
+          g = t.g[k];
+        return `Je las bij ${hoekNaam(t, k)} de verkeerde rij getallen af: je tekende ${180 - g}° in plaats van ${g}°. Bij de stip staan twee getallen, samen 180. Een hoek van ${g}° is ${scherpStomp(g)}, dus kies ${g}.`;
+      },
+    };
+  },
+  // Een tik in de figuur, in pixels van de figuur. tik() rekent uit wat er gebeurt.
+  terug: (t, sx, sy) => [sx, sy],
+  fig(t) {
+    const m = hoekMaat(t),
+      A = hoekpunt(t, 0),
+      n = gr(t.stand + t.draai * 90),
+      u = gr(t.stand);
+    if (isDriehoek(t)) {
+      const B = hoekpunt(t, 1);
+      return (
+        lijnPx(scr(m, A), scr(m, B), 's') +
+        stip(m, A) +
+        stip(m, B) +
+        naamBij(
+          m,
+          A,
+          plus(n, u, 1).map((x) => -x),
+          t.L[0],
+        ) +
+        naamBij(m, B, plus(u, n, -1), t.L[1])
+      );
+    }
+    const B = u.map((x) => x * GEO.been);
+    return (
+      lijnPx(scr(m, A), scr(m, B), 's') +
+      stip(m, A) +
+      naamBij(
+        m,
+        A,
+        n.map((x) => -x),
+        t.L[0],
+      ) +
+      naamBij(m, B, u, t.L[1])
+    );
+  },
+  // Met actief (het hoekpunt waar de geodriehoek ligt: 0 of 1) zoals bij het tekenen, met de geodriehoek en de
+  // uitsnede. Zonder actief zoals in de uitwerking, met een boogje en de graden bij elke getekende hoek.
+  laag(t, st, { fout, goed, actief } = {}) {
+    const m = hoekMaat(t);
+    if (actief == null) return hoekBenen(t, m, st, { fout, goed, bogen: true });
+    const k = Math.min(actief, t.g.length - 1),
+      O = scr(m, hoekpunt(t, k)),
+      v = st[k],
+      midden = v == null ? null : uitMidden(v),
+      span = halfVenster(m.w - 8);
+    return (
+      geodriehoek({
+        O,
+        a: beenRichting(t, k),
+        kant: boogKant(t, k),
+        h: GEO.h * m.u,
+        R: GEO.R * m.u,
+        venster: midden != null && [midden - span, midden + span],
+      }) +
+      // AB nog een keer, boven op de geodriehoek.
+      lijnPx(
+        scr(m, hoekpunt(t, 0)),
+        scr(m, isDriehoek(t) ? hoekpunt(t, 1) : gr(t.stand).map((x) => x * GEO.been)),
+        's',
+      ) +
+      hoekBenen(t, m, st, { fout }) +
+      uitsnede({
+        x: 4,
+        y: m.h0 + 8,
+        w: m.w - 8,
+        kant: boogKant(t, k),
+        midden,
+        benen: [{ d: 0, cls: 's' }, ...(v == null ? [] : [{ d: v, cls: 'l1' }])],
+        stip: v != null && { d: v, cls: 'dot' },
+        leeg: 'Tik op de gradenboog. Hier zie je de stip vergroot.',
+      })
+    );
+  },
+  desc(t) {
+    const [A, B, C] = t.L;
+    return isDriehoek(t)
+      ? `Lijnstuk ${A}${B}. Je tekent de hoek bij ${A} en de hoek bij ${B} met de geodriehoek, met ${C} aan dezelfde kant van ${A}${B}.`
+      : `Een halve lijn ${A}${B} met beginpunt ${A}. Je tekent het tweede been met de geodriehoek.`;
+  },
+  // Wat er staat, voor een schermlezer. Zegt bij welke twee getallen een been staat, maar niet welk de hoek is.
+  staat(t, st, actief = 0) {
+    const z = [],
+      k = Math.min(actief, t.g.length - 1),
+      eerste = (j) => `${isDriehoek(t) ? 'zijde' : 'halve lijn'} ${eersteBeen(t, j)}`;
+    z.push(`De geodriehoek ligt met het 0-punt op ${t.L[k]} en de lange zijde langs ${eerste(k)}.`);
+    st.forEach((v, j) => {
+      if (v == null) z.push(`${beenNaam(t, j)} staat er nog niet.`);
+      else z.push(...opDeBoog(v, beenNaam(t, j), eerste(j)));
+    });
+    if (isDriehoek(t) && st.every((v) => v != null))
+      z.push(
+        hoekenSnijpunt(t, st)
+          ? `De benen snijden elkaar in ${t.L[2]}.`
+          : 'De benen snijden elkaar niet.',
+      );
+    return z.join(' ');
+  },
+  rijen: (t, st, each) =>
+    t.g.map((g, k) => [
+      T(hoekNaam(t, k).replace('hoek ', '∠')),
+      st[k] == null ? '<span class="muted">niet getekend</span>' : `${st[k]}°`,
+      each[k],
+      `${g}°`,
+    ]),
+  // Zet de stip van hoek k op d graden, afgerond op een hele graad.
+  zet(t, st, k, d) {
+    const uit = [...st];
+    uit[k] = clamp(Math.round(d), 1, 179);
+    return {
+      st: uit,
+      zin: `Stip gezet. ${opDeBoog(uit[k], beenNaam(t, k), eersteBeen(t, k)).join(' ')}`,
+    };
+  },
+  // De stip van hoek k een paar graden verder (stap > 0) of terug. Staat er nog geen stip, dan komt die bij 90.
+  stel(t, st, k, stap) {
+    if (st[k] == null) return hoektekenen.zet(t, st, k, 90);
+    return hoektekenen.zet(t, st, k, st[k] + stap);
+  },
+  // Leg de geodriehoek bij hoekpunt k.
+  leg: (t, st, k) => ({
+    st,
+    actief: k,
+    zin: `De geodriehoek ligt nu bij ${t.L[k]}. ${hoektekenen.stap(t, st, k)}`,
+  }),
+  // Een tik op p, in pixels van de figuur, met de geodriehoek bij hoekpunt actief. In de uitsnede zet je de stip
+  // precies, op de gradenboog ongeveer. Bij een driehoek legt een tik op het andere hoekpunt de geodriehoek daar.
+  tik(t, st, p, actief = 0) {
+    const m = hoekMaat(t),
+      k = Math.min(actief, t.g.length - 1);
+    if (p[1] > m.h0 + 8) {
+      if (st[k] == null) return { st, zin: 'Tik eerst op de gradenboog in de figuur.' };
+      const d = uitGraden(m.w - 8, boogKant(t, k), uitMidden(st[k]), p[0] - 4, p[1] - m.h0 - 8);
+      return hoektekenen.zet(t, st, k, d);
+    }
+    if (isDriehoek(t)) {
+      const j = 1 - k,
+        q = scr(m, hoekpunt(t, j));
+      if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 20) return hoektekenen.leg(t, st, j);
+    }
+    const O = scr(m, hoekpunt(t, k));
+    if (Math.hypot(p[0] - O[0], p[1] - O[1]) < 10)
+      return { st, zin: 'Tik op de gradenboog, niet op het hoekpunt.' };
+    let d =
+      boogKant(t, k) *
+      ((Math.atan2(O[1] - p[1], p[0] - O[0]) * 180) / Math.PI - beenRichting(t, k));
+    while (d > 180) d -= 360;
+    while (d <= -180) d += 360;
+    if (d < -170) d = 180;
+    else if (d < -10) return { st, zin: 'Tik op de gradenboog van de geodriehoek.' };
+    return hoektekenen.zet(t, st, k, d);
+  },
+  stap(t, st, actief = 0) {
+    const k = Math.min(actief, t.g.length - 1),
+      P = t.L[k];
+    if (!isDriehoek(t))
+      return st[0] == null
+        ? 'Tik op de gradenboog bij het goede getal.'
+        : 'Staat de stip precies goed? Stel hem bij met − en +.';
+    if (st[k] == null) return `Teken de hoek bij ${P}: tik op de gradenboog bij het goede getal.`;
+    if (st[1 - k] == null)
+      return `Stel de stip bij ${P} precies goed met − en +. Leg daarna de geodriehoek bij ${t.L[1 - k]}.`;
+    return `${t.L[2]} is het snijpunt van de benen. Stel een stip zo nodig bij met − en +.`;
+  },
+};
+
+const SOORTEN = {
+  kubus,
+  passer,
+  uitslag,
+  pijl,
+  roosterpunten,
+  grafiekpunten,
+  lijndoorpunt,
+  hoektekenen,
+};
 TEKEN.nakijken = (t, val) => SOORTEN[t.soort].nakijken(t, SOORTEN[t.soort].lees(t, val));
 
-const svg = (t, inner, label, extra = '') => {
-  const m = SOORTEN[t.soort].maat(t);
+const svg = (t, inner, label, extra = '', m = SOORTEN[t.soort].maat(t)) => {
   return `<svg class="fig"${extra} role="img" aria-label="${attr(label)}" width="${m.w}" height="${m.h}" viewBox="0 0 ${m.w} ${m.h}">${inner}</svg>`;
 };
 // De figuur bij de vraag: wat er al getekend is, en een lege laag voor wat de leerling tekent. ui/tekenen.js
@@ -917,7 +1489,14 @@ const tekenFig = (t) =>
 // Een vaste figuur met een tekening erin, zoals in de uitwerking: val is de tekst uit het veld.
 const tekenAf = (t, val, label, opts) => {
   const S = SOORTEN[t.soort];
-  return svg(t, S.fig(t) + S.laag(t, S.lees(t, val), opts), `${S.desc(t)} ${label}`);
+  // Een soort met maatAf is daar kleiner, zoals een hoek tekenen zonder de uitsnede.
+  return svg(
+    t,
+    S.fig(t) + S.laag(t, S.lees(t, val), opts),
+    `${S.desc(t)} ${label}`,
+    '',
+    (S.maatAf || S.maat)(t),
+  );
 };
 // In het resultaat van een proeftoets: wat de leerling tekende, en bij een fout wat er mis is en, als dat kan,
 // de goede tekening gestippeld.

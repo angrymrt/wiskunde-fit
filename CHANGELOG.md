@@ -2,6 +2,18 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.36.0
+
+### Nieuw
+
+- Hoofdstuk 5 van havo/vwo 1, Lijnen, hoeken en graden, staat erin, met 22 nieuwe vraagsoorten in vijf nieuwe onderwerpen.
+- Lijnen: een lijn, halve lijn of lijnstuk herkennen, loodrecht en evenwijdig aflezen en ermee redeneren, en een loodlijn of evenwijdige lijn tekenen op roosterpapier.
+- Hoeken: scherpe, rechte, stompe en gestrekte hoeken herkennen, draaien in graden en draaisnelheid.
+- Meten en tekenen: op het scherm een hoek meten en tekenen met een geodriehoek, een driehoek tekenen en een hoek in delen verdelen.
+- Hoeken berekenen: met de rechte hoek, de gestrekte hoek, overstaande hoeken en hoeken rond een punt.
+- De hoekensom van een driehoek: de derde hoek berekenen, ook in figuren met twee driehoeken of met een lijnstuk erin.
+- Kies je stof bij Getal & Ruimte havo/vwo 1, dan staat hoofdstuk 5 erbij.
+
 ## 1.35.0
 
 ### Nieuw

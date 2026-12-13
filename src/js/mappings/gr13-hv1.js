@@ -1,5 +1,5 @@
 // Getal & Ruimte, 13e editie, havo/vwo 1. De koppelingen komen uit de titels en de generatoren.
-// Hoofdstuk 1 en 2 zijn gemaakt met de foto's van het boek erbij, hoofdstuk 3 en 4 met een samenvatting van de werkwijze (#283, #269).
+// Hoofdstuk 1 en 2 zijn gemaakt met de foto's van het boek erbij, hoofdstuk 3 tot en met 5 met een samenvatting van de werkwijze (#283, #269, #270).
 // Een paragraaf die niet helemaal is gedekt of nog niet met het boek is vergeleken, staat op deels.
 export default {
   id: 'gr13-hv1',
@@ -8,7 +8,7 @@ export default {
   edition: 13,
   level: 'havo/vwo',
   year: 1,
-  note: 'Hoofdstuk 1 tot en met 4 zijn gemaakt met dit boek erbij. De andere vragen zijn gemaakt voor havo 3 en nog niet (helemaal) met dit boek vergeleken.',
+  note: 'Hoofdstuk 1 tot en met 5 zijn gemaakt met dit boek erbij. De andere vragen zijn gemaakt voor havo 3 en nog niet (helemaal) met dit boek vergeleken.',
   // De leerboeken komen uit de webshop van Noordhoff, de FLEX-boeken uit de bestandsnamen bij Noordhoff.
   books: [
     {
@@ -187,12 +187,36 @@ export default {
       part: 'deel 1',
       description: 'Lijnen, hoeken en graden',
       paragraphs: [
-        ['5.1', 'Soorten lijnen en hun ligging'],
-        ['5.2', 'Soorten hoeken en hun grootte'],
-        ['5.3', 'Een hoek opmeten'],
-        ['5.4', 'Een hoek van een gegeven grootte maken'],
-        ['5.5', 'Onbekende hoeken uitrekenen'],
-        ['5.6', 'De drie hoeken van een driehoek samen'],
+        [
+          '5.1',
+          'Soorten lijnen en hun ligging',
+          [367, 368, 369, 370],
+          'deels',
+          'Zelf een lijn, halve lijn of lijnstuk tekenen, een snijpunt benoemen, met de geodriehoek nagaan of een hoek recht is en tekenen op papier kun je hier niet oefenen.',
+        ],
+        [
+          '5.2',
+          'Soorten hoeken en hun grootte',
+          [371, 372, 373, 374],
+          'deels',
+          'Hoeken op volgorde van grootte zetten en vragen over twee wijzers die tegelijk draaien kun je hier niet oefenen.',
+        ],
+        [
+          '5.3',
+          'Een hoek opmeten',
+          [375, 376, 377],
+          'deels',
+          'Een hoek groter dan 180° meten en eerst punten in een assenstelsel zetten om dan te meten kun je hier niet oefenen.',
+        ],
+        [
+          '5.4',
+          'Een hoek van een gegeven grootte maken',
+          [378, 379, 380],
+          'deels',
+          'Een driehoek tekenen met twee zijden en een hoek, een vierhoek tekenen en tekenen op papier kun je hier niet oefenen.',
+        ],
+        ['5.5', 'Onbekende hoeken uitrekenen', [381, 382, 383, 384]],
+        ['5.6', 'De drie hoeken van een driehoek samen', [385, 386, 387, 388]],
       ],
     },
     {

@@ -1522,6 +1522,105 @@
     "366": {
       "aantal": 27000,
       "exact": true
+    },
+    "367": {
+      "aantal": 15683492,
+      "ondergrens": true,
+      "exact": false
+    },
+    "368": {
+      "aantal": 2077731,
+      "ondergrens": true,
+      "exact": false
+    },
+    "369": {
+      "aantal": 30133,
+      "ondergrens": true,
+      "exact": false
+    },
+    "370": {
+      "aantal": 51180,
+      "exact": true
+    },
+    "371": {
+      "aantal": 18240,
+      "exact": true
+    },
+    "372": {
+      "aantal": 367964,
+      "exact": true
+    },
+    "373": {
+      "aantal": 473,
+      "exact": true
+    },
+    "374": {
+      "aantal": 4311,
+      "exact": true
+    },
+    "375": {
+      "aantal": 84096,
+      "exact": true
+    },
+    "376": {
+      "aantal": 122340,
+      "exact": true
+    },
+    "377": {
+      "aantal": 666515,
+      "ondergrens": true,
+      "exact": false
+    },
+    "378": {
+      "aantal": 11928,
+      "exact": true
+    },
+    "379": {
+      "aantal": 295920,
+      "exact": true
+    },
+    "380": {
+      "aantal": 19572,
+      "exact": true
+    },
+    "381": {
+      "aantal": 6642557,
+      "ondergrens": true,
+      "exact": false
+    },
+    "382": {
+      "aantal": 49433572,
+      "ondergrens": true,
+      "exact": false
+    },
+    "383": {
+      "aantal": 34510366,
+      "ondergrens": true,
+      "exact": false
+    },
+    "384": {
+      "aantal": 1361106,
+      "ondergrens": true,
+      "exact": false
+    },
+    "385": {
+      "aantal": 2521853,
+      "ondergrens": true,
+      "exact": false
+    },
+    "386": {
+      "aantal": 146466,
+      "exact": true
+    },
+    "387": {
+      "aantal": 64247267,
+      "ondergrens": true,
+      "exact": false
+    },
+    "388": {
+      "aantal": 10771035,
+      "ondergrens": true,
+      "exact": false
     }
   }
 }

@@ -347,6 +347,9 @@ function paint(focus) {
   // laden niet, dan probeert de volgende render() het opnieuw.
   if (app.querySelector('input[data-teken]'))
     import('./ui/tekenen.js').then((m) => m.synchroniseer()).catch(() => {});
+  // De knoppen bij een driehoek die je meet (#399) laden ook pas als zo'n vraag op het scherm staat.
+  if (app.querySelector('.geokeuze'))
+    import('./ui/geodriehoekkeuze.js').then((m) => m.synchroniseer()).catch(() => {});
   watchPracticeBar();
   runClock();
   if (state.klaar || state.view.name === 'toetsklaar') klaarLaden((m, c) => m.bijwerken(c));
