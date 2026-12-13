@@ -912,6 +912,25 @@ sub {
   overflow-x: auto;
 }
 
+/* Een driehoek meten (#399): met de knoppen kies je bij welk hoekpunt de geodriehoek ligt. */
+.geokeuze {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.geokeuze .chips {
+  justify-content: center;
+}
+.geokeuze .geo {
+  display: none;
+}
+.geokeuze[data-kies='0'] .geo0,
+.geokeuze[data-kies='1'] .geo1,
+.geokeuze[data-kies='2'] .geo2 {
+  display: inline;
+}
+
 /* overzicht */
 .hero {
   display: grid;

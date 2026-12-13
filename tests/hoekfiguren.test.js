@@ -11,6 +11,7 @@ import {
   driehoekFig,
   zandloperFig,
   meetHoek,
+  meetDriehoek,
   kruist,
 } from '../src/js/hoekfiguren.js';
 import { TOPIC, makeQuestion } from '../src/js/topics/index.js';
@@ -586,4 +587,16 @@ test('elk getal staat binnen zijn eigen hoek (367 tot en met 388)', (t) => {
       );
     }
   assert.equal(fout.length, 0, `${fout.length} keer, zoals ${fout.slice(0, 8).join('; ')}`);
+});
+
+test('meetDriehoek: per hoekpunt een laag met geodriehoek, een knop en een zin in de beschrijving (#399)', () => {
+  const fig = meetDriehoek({ L: 'DEF', hoeken: [28, 42, 110], draai: 20 });
+  assert.match(fig, /^<div class="geokeuze" data-kies="0"><svg class="fig" role="img"/);
+  assert.equal(fig.match(/<g class="geo geo\d">/g).length, 3);
+  assert.deepEqual(
+    [...fig.matchAll(/data-geo="\d" aria-pressed="\w+">([^<]+)</g)].map((m) => m[1]),
+    ['D', 'E', 'F'].map((n) => `Geodriehoek bij ${n}`),
+  );
+  for (const n of 'DEF') assert.ok(label(fig).includes(`Bij ${n}: het 0-punt ligt op ${n}`), n);
+  assert.ok(!/NaN|Infinity| id=/.test(fig));
 });

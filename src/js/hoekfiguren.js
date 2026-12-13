@@ -152,19 +152,22 @@ function hoekFig(opties) {
 }
 const GROTER = [1, 1.15, 1.3, 1.5, 1.75];
 
-function teken({
-  pts,
-  lijnen = [],
-  hoeken = [],
-  stippen,
-  noem = true,
-  begin = '',
-  desc,
-  w = 300,
-  maxH = 240,
-  ruim = [],
-  extra,
-}, groter) {
+function teken(
+  {
+    pts,
+    lijnen = [],
+    hoeken = [],
+    stippen,
+    noem = true,
+    begin = '',
+    desc,
+    w = 300,
+    maxH = 240,
+    ruim = [],
+    extra,
+  },
+  groter,
+) {
   const K = Object.keys(pts),
     zie = (k) => k[0] !== '_',
     Ls = lijnen.map((l) =>
@@ -311,7 +314,10 @@ function teken({
     if (!binnen(I[i].A, c)) slecht += 100;
     slecht += rakers(vak(c, hw, hh));
     const eigen = len(sub(c, I[i].A));
-    if (groter < 1.3 && K.some((k) => zie(k) && Q(k) !== I[i].A && len(sub(c, Q(k))) < 0.75 * eigen))
+    if (
+      groter < 1.3 &&
+      K.some((k) => zie(k) && Q(k) !== I[i].A && len(sub(c, Q(k))) < 0.75 * eigen)
+    )
       slecht += 1;
     return c;
   };
@@ -1161,4 +1167,124 @@ function meetHoek({
   )}</svg>`;
 }
 
-export { kruist, hoekFig, losseHoek, puntMetLijnen, driehoekFig, zandloperFig, opRichting, meetHoek };
+// Een driehoek om de drie hoeken van te meten (#399): één driehoek, met de geodriehoek bij het hoekpunt dat je met de
+// knoppen eronder kiest, en daaronder dat stuk van de gradenboog vergroot. L zijn de drie letters, hoeken de drie
+// hoeken in graden, en draai de richting van de eerste zijde. ui/geodriehoekkeuze.js laat de knoppen werken.
+function meetDriehoek({ L, hoeken, draai = 0 }) {
+  const [a, b] = hoeken,
+    lengte = (Math.sin(rad(b)) / Math.sin(rad(a + b))) * 1,
+    ruw = [[0, 0], opRichting([0, 0], draai, 1), opRichting([0, 0], draai + a, lengte)],
+    afstand = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]),
+    richting = (p, q) => (Math.atan2(q[1] - p[1], q[0] - p[0]) * 180) / Math.PI;
+  // Alles in eenheden van de halve lange zijde van de geodriehoek. De langste zijde is er 1,9.
+  const maat =
+      1.9 / Math.max(afstand(ruw[0], ruw[1]), afstand(ruw[0], ruw[2]), afstand(ruw[1], ruw[2])),
+    P = ruw.map(([x, y]) => [x * maat, y * maat]),
+    R = 0.68;
+  const lagen = [0, 1, 2].map((i) => {
+    const O = P[i],
+      [j, k] = [0, 1, 2].filter((x) => x !== i),
+      // De lange zijde ligt langs de zijde die het vlakst loopt: dan blijft de figuur laag.
+      plat = (x) => Math.abs(Math.sin(rad(richting(O, P[x])))),
+      [q, r] = plat(j) <= plat(k) + 1e-9 ? [j, k] : [k, j],
+      s = richting(O, P[q]),
+      u = [P[q][0] - O[0], P[q][1] - O[1]],
+      w = [P[r][0] - O[0], P[r][1] - O[1]],
+      kant = u[0] * w[1] - u[1] * w[0] > 0 ? 1 : -1,
+      g = hoeken[i],
+      // De benen steken tot voorbij de gradenboog, ook als de zijde korter is.
+      einden = [q, r].map((x) =>
+        opRichting(O, richting(O, P[x]), Math.max(afstand(O, P[x]), 0.95)),
+      );
+    return {
+      i,
+      q,
+      r,
+      s,
+      kant,
+      g,
+      einden,
+      hoekpunten: [s, s + kant * 90, s + 180].map((h) => opRichting(O, h, 1)),
+      // Waar de namen staan, en de richting waarin ze een stukje van het hoekpunt af schuiven.
+      namen: [
+        [i, s - kant * 90],
+        [q, s - kant * 90],
+        [r, s + kant * g + kant * 90],
+      ],
+    };
+  });
+  const punten = lagen.flatMap((l) => [...l.einden, ...l.hoekpunten]).concat(P),
+    xs = punten.map((p) => p[0]),
+    ys = punten.map((p) => p[1]),
+    [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)],
+    rand = 22,
+    f = Math.min((340 - 2 * rand) / (x1 - x0), 300 / (y1 - y0), 120),
+    W = 340,
+    hoog = Math.round((y1 - y0) * f + 2 * rand),
+    S = ([x, y]) => [W / 2 + (x - (x0 + x1) / 2) * f, rand + (y1 - y) * f],
+    span = halfVenster(W - 8),
+    driehoek = [0, 1, 2].map((i) => lijnSvg(S(P[i]), S(P[(i + 1) % 3]), 's')).join('');
+  const groepen = lagen
+    .map(({ i, s, kant, g, einden, namen }) => {
+      const midden = uitMidden(g);
+      return (
+        `<g class="geo geo${i}">` +
+        geodriehoek({
+          O: S(P[i]),
+          a: s,
+          kant,
+          h: f,
+          R: R * f,
+          venster: [midden - span, midden + span],
+        }) +
+        driehoek +
+        einden.map((p) => lijnSvg(S(P[i]), S(p), 's')).join('') +
+        namen
+          .map(([x, h]) => {
+            const p = S(P[x]),
+              t = opRichting([0, 0], h, 14);
+            return `<text class="ti" text-anchor="middle" x="${r1(p[0] + t[0])}" y="${r1(p[1] - t[1] + 5)}">${esc(L[x])}</text>`;
+          })
+          .join('') +
+        uitsnede({
+          x: 4,
+          y: hoog + 8,
+          w: W - 8,
+          kant,
+          midden,
+          benen: [
+            { d: 0, cls: 's' },
+            { d: g, cls: 's' },
+          ],
+        }) +
+        '</g>'
+      );
+    })
+    .join('');
+  const zinnen = lagen.map(({ i, q, r, g }) =>
+      [
+        `Bij ${L[i]}: het 0-punt ligt op ${L[i]} en de lange zijde langs zijde ${L[i]}${L[q]}.`,
+        ...opDeBoog(g, `Zijde ${L[i]}${L[r]}`, `zijde ${L[i]}${L[q]}`),
+      ].join(' '),
+    ),
+    beschrijving = `Driehoek ${L}. Met de knoppen onder de figuur leg je de geodriehoek bij ${L[0]}, ${L[1]} of ${L[2]}. Onder de driehoek staat dat stuk van de gradenboog vergroot. ${zinnen.join(' ')}`,
+    knoppen = [0, 1, 2]
+      .map(
+        (i) =>
+          `<button class="chip" type="button" data-geo="${i}" aria-pressed="${i === 0}">Geodriehoek bij ${esc(L[i])}</button>`,
+      )
+      .join('');
+  return `<div class="geokeuze" data-kies="0"><svg class="fig" role="img" aria-label="${attr(beschrijving)}" width="${W}" height="${hoog + 8 + UIT_H}" viewBox="0 0 ${W} ${hoog + 8 + UIT_H}">${groepen}</svg><div class="chips" role="group" aria-label="Geodriehoek">${knoppen}</div></div>`;
+}
+
+export {
+  kruist,
+  hoekFig,
+  losseHoek,
+  puntMetLijnen,
+  driehoekFig,
+  zandloperFig,
+  opRichting,
+  meetHoek,
+  meetDriehoek,
+};

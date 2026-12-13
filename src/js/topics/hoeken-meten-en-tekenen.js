@@ -1,7 +1,7 @@
 // Onderwerp: Hoeken meten en tekenen (#399). Een hoek meten met de geodriehoek, nagaan of een meting kan kloppen, de
 // hoeken van een driehoek meten, en een hoek, een driehoek of een deel van een hoek tekenen. Vraaggeneratoren staan
 // bovenaan, de uitleg en de lijst met vraagsoorten onderaan.
-import { driehoekFig, losseHoek, meetHoek } from '../hoekfiguren.js';
+import { losseHoek, meetDriehoek, meetHoek } from '../hoekfiguren.js';
 import { attr } from '../figures.js';
 import { ri, pick, coin, until } from '../math.js';
 import { F, H } from './shared.js';
@@ -117,35 +117,6 @@ function s375meten() {
 // ---------------------------------------------------------------------------------------------
 // 376: de drie hoeken van een driehoek meten.
 
-// Figuren onder elkaar in één figuur, met één beschrijving: zo past het op een telefoon.
-function onderElkaar(figs, label) {
-  const delen = [];
-  let y = 0,
-    W = 0;
-  for (const f of figs) {
-    const [, w, h] = f.match(/width="(\d+)" height="(\d+)"/).map(Number),
-      vb = f.match(/viewBox="([^"]*)"/)[1];
-    delen.push({ f, w, h, y, vb });
-    y += h + 14;
-    W = Math.max(W, w);
-  }
-  const Ht = y - 14;
-  return `<svg class="fig" role="img" aria-label="${attr(label)}" width="${W}" height="${Ht}" viewBox="0 0 ${W} ${Ht}">${delen
-    .map(
-      (d) =>
-        `<svg x="${(W - d.w) / 2}" y="${d.y}" width="${d.w}" height="${d.h}" viewBox="${d.vb}">${d.f.slice(d.f.indexOf('>') + 1, -6)}</svg>`,
-    )
-    .join('')}</svg>`;
-}
-// De beschrijving van een figuur, zonder de opmaak die attr erin zette.
-const labelVan = (svg) =>
-  svg
-    .match(/aria-label="([^"]*)"/)[1]
-    .replace(/&quot;/g, '"')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&');
-
 function s376driehoekMeten() {
   const [K, L, M] = pick(DRIEHOEK_LETTERS),
     [a, b] = until(
@@ -156,22 +127,7 @@ function s376driehoekMeten() {
     hoeken = [a, b, c],
     namen = [K, L, M],
     draai = pick([0, 0, 10, 20, -10, -20]),
-    // De geodriehoek bij elk hoekpunt, met de lange zijde langs een zijde van de driehoek. M ligt boven KL. Bij K en L
-    // staat de hoek zoals in de driehoek. De hoek bij M is gedraaid tot ML (bijna) horizontaal ligt, net als KL: een
-    // steil been maakt de figuur hoog en de geodriehoek klein.
-    meet = [
-      meetHoek({ graden: a, stand: draai, draai: 1, naam: K, punten: [L, M], maxH: 180 }),
-      meetHoek({ graden: b, stand: draai + 180, draai: -1, naam: L, punten: [K, M], maxH: 180 }),
-      meetHoek({ graden: c, stand: draai + 180, draai: -1, naam: M, punten: [L, K], maxH: 180 }),
-    ],
-    tri = driehoekFig({ L: `${K}${L}${M}`, hoeken: [a, b], draai, w: 220, maxH: 120 }),
-    fig = onderElkaar(
-      [tri, ...meet],
-      [
-        `Driehoek ${K}${L}${M}. Daaronder staat elke hoek apart, met een geodriehoek erop.`,
-        ...meet.map((f, i) => `Bij ${namen[i]}: ${labelVan(f)}`),
-      ].join(' '),
-    ),
+    fig = meetDriehoek({ L: `${K}${L}${M}`, hoeken, draai }),
     fields = namen.map((n, i) => ({
       ...F(`∠${n} =`, hoeken[i], '°'),
       label: `hoek ${n} in graden`,
@@ -180,7 +136,7 @@ function s376driehoekMeten() {
   const schaal = (v) => hoeken.findIndex((g, i) => v[i] === 180 - g);
   return {
     q: T(
-      `Meet de drie hoeken van △${K}${L}${M}. Onder de driehoek staat elke hoek apart, met de geodriehoek erop.`,
+      `Meet de drie hoeken van △${K}${L}${M}. Leg de geodriehoek met de knoppen onder de figuur bij elk hoekpunt.`,
     ),
     fig,
     fields,
