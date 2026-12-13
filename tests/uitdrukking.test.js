@@ -638,7 +638,10 @@ test('een topvorm (#339): a(x − p)² + q, niet uitgeschreven en met de getalle
   bij('-1/2(x - 6)^2 - 5', ['−½(x − 6)² − 5', '-0,5(x-6)^2-5'], 'goed');
   bij('-1/2(x - 6)^2 - 5', ['-(x-6)^2/2 - 5'], 'a-niet-vooraan');
   bij('-1/2(x - 6)^2 - 5', ['-2/4(x-6)^2 - 5'], 'breuk-niet-vereenvoudigd');
-  bij('-(x - 2)^2', ['-(x-2)^2', '-1(x-2)^2'], 'goed');
+  bij('-(x - 2)^2', ['-(x-2)^2', '-1(x-2)^2', '(-1)(x-2)^2'], 'goed');
+  // Twee minnen voor a is niet samengenomen.
+  bij(a, ['-(-2)(x+3)^2 - 5', '-5 - (-2)(x+3)^2'], 'plus-en-min');
+  bij('-2(x + 3)^2 - 5', ['-5 + (-2)(x+3)^2'], 'plus-en-min');
   bij('-(x - 2)^2', ['-(x-2)^2 + 0'], 'term-nul');
   bij('-(x - 3)^2 + 5', ['5 - (x-3)^2'], 'goed');
   bij('0,3x^2 - 4', ['0,3x^2-4', '3/10x^2 - 4'], 'goed');

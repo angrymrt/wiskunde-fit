@@ -711,6 +711,8 @@ function topvormDelen(r) {
     if (g) q = ((op === '-' ? -1 : 1) * g.n) / g.d;
   }
   let n = met[0].n;
+  // Staat er al een + of − vóór de term, dan mag a niet ook nog een min tussen haakjes hebben.
+  const teken = !!met[0].op || n.k === 'min';
   if (n.k === 'min') n = n.a;
   if (n.k === 'min') return { fout: 'plus-en-min' };
   if (n.k === '/') return { fout: 'a-niet-vooraan' };
@@ -722,7 +724,8 @@ function topvormDelen(r) {
       fout: fs.every((f) => kaal(f).n.k === 'getal') ? 'getallen-niet-samen' : 'geen-kwadraat',
     };
   if (fs.length) {
-    const a = kaal(fs[0]).n;
+    const { n: a, min } = kaal(fs[0]);
+    if (min && teken) return { fout: 'plus-en-min' };
     if (a.k !== 'getal') return { fout: 'a-niet-vooraan' };
     if (getalFout(a)) return { fout: 'breuk-niet-vereenvoudigd' };
   }
