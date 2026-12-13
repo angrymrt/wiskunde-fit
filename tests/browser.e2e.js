@@ -4059,6 +4059,10 @@ test('op een telefoon is het oefenen een volledig scherm met een vaste kop en vo
     await p.tap('#rekenhulp .rh-con');
     await p.waitForSelector('#pfb');
     assert.match(await p.textContent('#pfb'), /Vul eerst alle antwoorden in/);
+    // Na een andere vraag is de soort willekeurig, en bij tekenen en meerkeuze begint het paneel al ingeklapt. Daarom
+    // eerst terug naar de vaste vraag.
+    await p.goto(at(link));
+    await p.waitForSelector('#rekenhulp:not([hidden])');
     // Inklappen laat de tabbladen en de twee knoppen staan. Een tabblad kiezen klapt weer uit.
     await p.tap('#rh-klap');
     assert.equal(await p.isVisible('#rekenhulp .rh-panelen'), false);
