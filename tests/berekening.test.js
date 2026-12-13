@@ -4,8 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TOPICS, makeQuestion } from '../src/js/topics/index.js';
-import { checkAnswer, findTrap } from '../src/js/answers.js';
-import { leesBerekening } from '../src/js/berekening.js';
+import { checkAnswer, checkField, findTrap } from '../src/js/answers.js';
+import { leesBerekening, leesSom } from '../src/js/berekening.js';
 import { narekenen } from '../src/js/topics/shared.js';
 
 const skill = (id) => TOPICS.flatMap((t) => t.skills).find((k) => k.id === id);
@@ -92,4 +92,20 @@ test('Rekentekens zetten: de min van een getal mag in de plus of min ervoor zitt
     if (getallen[0] !== getallen[getallen.length - 1])
       assert.equal(findTrap(q, [om])?.id, 'berekening-andere-getallen', om);
   }
+});
+
+test('twee getallen met + of − ertussen (#338)', () => {
+  const f = { a: '3 + 6', post: '· aantal spellen', som: true };
+  for (const goed of [
+    '3 + 6',
+    '3+6',
+    'kosten = 3 + 6',
+    '3 + 6 · aantal spellen',
+    '3+6*Aantal  spellen',
+  ])
+    assert.ok(checkField(f, goed), goed);
+  for (const fout of ['6 + 3', '3 - 6', '9', '3 + + 6', '3 + -6', '3 + 6 · 2', '3 + 6a', ''])
+    assert.ok(!checkField(f, fout), fout);
+  assert.deepEqual(leesSom('30 − 4,50'), { a: 30, teken: '-', b: 4.5 });
+  assert.deepEqual(leesSom('6 000 - 250'), { a: 6000, teken: '-', b: 250 });
 });

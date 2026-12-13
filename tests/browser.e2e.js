@@ -64,7 +64,7 @@ const answerOf = `(q) => {
     }
     return String(x).replace('.', ',');
   };
-  const vals = q.mc ? null : q.fields.map((f) => (f.sel || f.teken || f.berekening || f.uitdrukking ? f.a : (f.round != null ? String(window.wiskundefit.rd(f.a, f.round)).replace('.', ',') : typed(f.a, f.vorm))));
+  const vals = q.mc ? null : q.fields.map((f) => (f.sel || f.teken || f.berekening || f.uitdrukking || f.som ? f.a : (f.round != null ? String(window.wiskundefit.rd(f.a, f.round)).replace('.', ',') : typed(f.a, f.vorm))));
   const groups = {};
   if (vals) q.fields.forEach((f, i) => f.grp != null && (groups[f.grp] = groups[f.grp] || []).push(i));
   for (const g of Object.values(groups)) {
@@ -5367,6 +5367,54 @@ test('het eerste bezoek laadt alleen de schermen en de catalogus', async () => {
       total.sent += size.sent;
     }
     underLimit('De code bij het eerste bezoek', total, LIMITS.start);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('een woordformule: twee getallen met + of − bij 135, de hele formule bij 138 (#338)', async () => {
+  const browser = await launch();
+  try {
+    const errors = [];
+    const p = await browser.newPage({
+      reducedMotion: 'reduce',
+      viewport: { width: 375, height: 812 },
+    });
+    p.on('pageerror', (e) => errors.push(e.message));
+    await p.goto(at('/woordformules/oefenen?soort=135&seed=k3x9q'));
+    await p.waitForSelector('input#pf0[data-som="· aantal spellen"], input#pf0[data-som]');
+    assert.equal(await p.$('#pform .stappen-knop'), null);
+    await p.fill('#pf0', '9');
+    await p.press('#pf0', 'Enter');
+    assert.match(await p.textContent('#pfb'), /Typ twee getallen met \+ of − ertussen/);
+    // Het tabblad Toetsenbord heeft bij dit veld plus, min en komma.
+    await p.fill('#pf0', '');
+    await p.click('[data-act="rekenhulp"]');
+    await p.click('#rh-tab-toetsenbord');
+    for (const k of ['2', ',', '5', '+', '4']) await p.click(`#rh-invtoetsen [data-k="V:${k}"]`);
+    assert.equal(await p.inputValue('#pf0'), '2,5 + 4');
+    assert.match(await p.textContent('#pf0z'), /Zo lees ik het: .+ = 2,5 \+ 4 · aantal /);
+    await p.screenshot({ path: `${shotDir}woordformule-telefoon.png` });
+    // Met een gewoon toetsenbord in de Rekenhulp is een punt ook een komma, en keer komt er niet in.
+    await p.fill('#pf0', '');
+    await p.focus('#rh-tab-toetsenbord');
+    for (const k of ['2', '.', '5', '*', '-', '1']) await p.keyboard.press(k);
+    assert.equal(await p.inputValue('#pf0'), '2,5 − 1');
+    // Neem over op het tabblad Rekenen zet geen uitkomst in dit vak.
+    await p.click('#rh-tab-rekenen');
+    await p.focus('#rh-tab-rekenen');
+    for (const k of ['3', '+', '6', 'Enter']) await p.keyboard.press(k);
+    assert.equal(await p.isDisabled('#rh-neem'), true);
+    await p.goto(at('/formules-met-letters/oefenen?soort=138&seed=k3x9q'));
+    await p.waitForSelector('input#pf0[data-zonder-rekenen]');
+    assert.equal(await p.$('#pform .stappen-knop'), null);
+    assert.doesNotMatch(await p.textContent('#pform'), /Je berekening/);
+    await p.fill('#pf0', '10 + 6d');
+    await p.press('#pf0', 'Enter');
+    await p.waitForSelector('#pfb');
+    await p.locator('#pfb').scrollIntoViewIfNeeded();
+    await p.screenshot({ path: `${shotDir}formule-met-letters-telefoon.png` });
+    assert.deepEqual(errors, []);
   } finally {
     await browser.close();
   }

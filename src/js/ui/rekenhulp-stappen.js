@@ -125,16 +125,17 @@ function zet(form) {
   const x = bron?.dataset.stappen;
   // Bij een ontbinding (#337) past geen voorbeeld met een som of een oplossing.
   const ontbinding = !!form.querySelector('[data-product]');
-  v.placeholder = ontbinding
-    ? 'Typ hier je tussenstappen'
-    : form.querySelector('[data-formule]')
-      ? 'Bijvoorbeeld:\n7 = 2 · 3 + b\nb = 1'
-      : x
-        ? `Bijvoorbeeld:\n${x}^2 - 6${x} + 5 = 0\n${x} = 1 of ${x} = 5`
-        : 'Bijvoorbeeld:\n12 · 3 = 36\n36 + 4 = 40';
+  v.placeholder =
+    ontbinding || form.querySelector('[data-zonder-rekenen], [data-som]')
+      ? 'Typ hier je tussenstappen'
+      : form.querySelector('[data-formule]')
+        ? 'Bijvoorbeeld:\n7 = 2 · 3 + b\nb = 1'
+        : x
+          ? `Bijvoorbeeld:\n${x}^2 - 6${x} + 5 = 0\n${x} = 1 of ${x} = 5`
+          : 'Bijvoorbeeld:\n12 · 3 = 36\n36 + 4 = 40';
   // Neem over is er alleen als er een veld is om in te vullen: niet bij meerkeuze, alleen keuzelijsten of een
   // tekening.
-  const vullen = !!form.querySelector('.fld input[type="text"]');
+  const vullen = !!form.querySelector('.fld input[type="text"]:not([data-som])');
   neemKnop().hidden = !vullen;
   r.paneel.querySelector('#rh-stapuitleg').textContent =
     UITLEG[x ? 'nakijken' : 'vrij'] +
@@ -219,7 +220,7 @@ function veldenVan(form) {
     .map((el) => {
       const i = Number(el.id.slice(2));
       const soort =
-        el.tagName === 'SELECT' || el.type === 'hidden' || el.disabled
+        el.tagName === 'SELECT' || el.type === 'hidden' || el.disabled || el.dataset.som
           ? 'keuze'
           : el.dataset.formule
             ? 'formule'

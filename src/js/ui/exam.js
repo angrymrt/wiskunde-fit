@@ -182,7 +182,7 @@ function schatting(f) {
 const rightField = (f, raw = '') =>
   f.marge != null
     ? schatting(f)
-    : `${f.sel ? esc(f.a) : f.uitdrukking ? (f.toon ?? esc(f.a)) : f.berekening ? T(f.a) : (f.round != null ? '≈ ' : '') + T(f.round != null && !toonVorm(f, raw) ? d(rd(f.a, f.round)) : fmtAns(f.round != null ? rd(f.a, f.round) : f.a, toonVorm(f, raw)))}${f.post ? ' ' + T(f.post) : ''}`;
+    : `${f.sel ? esc(f.a) : f.uitdrukking ? (f.toon ?? esc(f.a)) : f.berekening ? T(f.a) : f.som ? esc(f.a) : (f.round != null ? '≈ ' : '') + T(f.round != null && !toonVorm(f, raw) ? d(rd(f.a, f.round)) : fmtAns(f.round != null ? rd(f.a, f.round) : f.a, toonVorm(f, raw)))}${f.post ? ' ' + T(f.post) : ''}`;
 function answerRows({ q, vals, c }) {
   if (q.mc)
     return [[null, filled(vals[0]) ? q.mc.opts[vals[0]] : typed(''), c.each[0], q.mc.opts[q.mc.a]]];
@@ -210,7 +210,7 @@ function answerRows({ q, vals, c }) {
   const to = matchFields(q.fields, vals);
   return q.fields.map((f, i) => [
     label(f, i),
-    `${typed(f.uitdrukking ? stappenOpEenRij(vals[i]) : vals[i])}${f.post && filled(vals[i]) ? ' ' + T(f.post) : ''}`,
+    `${typed(f.uitdrukking ? stappenOpEenRij(vals[i]) : vals[i])}${f.post && filled(vals[i]) && !(f.som && /[a-z]\s*$/i.test(vals[i])) ? ' ' + T(f.post) : ''}`,
     c.each[i],
     rightField(q.fields[to[i]], vals[i]),
   ]);

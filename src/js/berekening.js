@@ -117,7 +117,28 @@ function berekeningTraps(fields = []) {
 // Een vraag met een berekening, met de valkuilen erbij.
 const metBerekening = (q) => ({ ...q, traps: [...(q.traps ?? []), ...berekeningTraps(q.fields)] });
 
+// Een veld voor twee getallen met + of − ertussen (#338), zoals 3 + 6 in kosten = 3 + 6 · aantal spellen.
+// De leerling mag de naam met = ervoor en de woorden erachter (post) meetypen. Geeft { a, teken, b },
+// of null als het die vorm niet heeft.
+function leesSom(raw, post = '') {
+  const woorden = post.replace(/^·\s*/, '').replace(/ /g, '\\s*');
+  let s = netjes(raw ?? '').replace(/^[a-z]+ ?= ?/i, '');
+  if (woorden) s = s.replace(new RegExp(`\\s*[·*×x]?\\s*${woorden}$`, 'i'), '');
+  const m = /^(-?[^+-]+)([+-])\s*(-?[^+-]+)$/.exec(s);
+  if (!m) return null;
+  const a = parseNum(m[1]),
+    b = parseNum(m[3]);
+  return Number.isNaN(a) || Number.isNaN(b) ? null : { a, teken: m[2], b };
+}
+function somKlopt(f, raw) {
+  const r = leesSom(raw, f.post),
+    g = leesSom(f.a);
+  return !!r && r.teken === g.teken && near(r.a, g.a) && near(r.b, g.b);
+}
+
 BEREKENING.klopt = berekeningKlopt;
+BEREKENING.leesSom = leesSom;
+BEREKENING.somKlopt = somKlopt;
 BEREKENING.lees = leesBerekening;
 
-export { leesBerekening, berekeningKlopt, berekeningTraps, metBerekening };
+export { leesSom, leesBerekening, berekeningKlopt, berekeningTraps, metBerekening };

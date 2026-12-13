@@ -5,7 +5,7 @@
 // het veld één regel. Het lezen zelf staat in uitdrukking.js,
 // dat met het onderwerp laadt. Een formule is de uitzondering: die is één regel (#336). Dit bestand staat in interactief.js, dat ook met een onderwerp laadt, zodat
 // het eerste bezoek niet groter wordt. Het veld maken kan zonder DOM; alleen toonUitdrukking gebruikt die.
-import { UITDRUKKING } from '../math.js';
+import { BEREKENING, UITDRUKKING } from '../math.js';
 import { esc, T } from '../typeset.js';
 
 // Bij een formule (de optie links, #336) is het veld één regel: de formule zelf. De berekening typt de leerling in het
@@ -20,6 +20,22 @@ function formuleZienHTML(waarde, links) {
     return `<span class="muted">Links van = hoort de letter ${esc(links)}.</span>`;
   if (!UITDRUKKING.lees(s)) return '<span class="muted">Dit kan ik nog niet lezen.</span>';
   return `<span aria-hidden="true"><span class="muted">Zo lees ik het:</span> ${T(`${links} =`)} ${UITDRUKKING.html(s)}</span><span class="sr">Zo lees ik het: ${esc(links)} is ${esc(UITDRUKKING.zeg(s))}.</span>`;
+}
+
+// Een veld voor twee getallen met + of − (#338), met de woorden vast erachter. Eronder staat de hele formule,
+// zodat te zien is dat alleen het tweede getal keer die woorden gaat.
+function somZienHTML(waarde, pre, post) {
+  if (!String(waarde ?? '').trim()) return '';
+  const r = BEREKENING.leesSom?.(waarde, post);
+  if (!r) return '<span class="muted">Typ twee getallen met + of − ertussen.</span>';
+  const getal = (x) => String(x).replace('.', ',').replace('-', '−');
+  return `<span class="muted">Zo lees ik het:</span> ${esc(pre)} ${getal(r.a)} ${r.teken === '-' ? '−' : '+'} ${getal(r.b)} ${esc(post)}`;
+}
+function somVeld(q, i, pfx, waarde, cl, locked) {
+  const f = q.fields[i],
+    id = `${pfx}f${i}`,
+    attr = (s) => esc(s).replace(/"/g, '&quot;');
+  return `<label class="fld som ${cl}"><span>${T(f.pre)}</span><span class="fin"><input type="text" id="${id}" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100" data-som="${attr(f.post)}" data-pre="${attr(f.pre)}" aria-label="${attr(f.label)}" aria-describedby="${pfx}q ${id}n ${id}z" value="${attr(waarde ?? '')}" ${locked ? 'disabled' : ''}><span>${T(f.post)}</span></span></label><span class="sr" id="${id}n">${esc(f.pre.replace(/\s*=$/, ''))} is: twee getallen, daarachter staat al keer ${esc(f.post.replace(/^·\s*/, ''))}.</span><div class="uitdr-zien" id="${id}z">${somZienHTML(waarde, f.pre, f.post)}</div>`;
 }
 
 // Wat onder het veld staat. Het zichtbare deel is voor een schermlezer verborgen, want die leest de
@@ -57,23 +73,27 @@ function uitdrukkingVeld(q, i, pfx, waarde, cl, locked) {
         ? ''
         : product
           ? '<p class="small muted">Typ de ontbinding op één regel, met haakjes.</p>'
-          : links
-            ? `<p class="small muted">Typ de formule op één regel. Een breuk typ je als 2/3${esc(letters)}. Je berekening kun je in de Rekenhulp typen, bij Stappen.</p>`
-            : '<p class="small muted">Een macht typ je als a^3, een wortel als √5 of wortel 5, een breuk als 2a/(3c) en een gemengd getal als 2 1/3. Tussenstappen mogen: zet elke stap op een nieuwe regel. De laatste stap is je antwoord. Nakijken doe je met Controleer, of met Ctrl+Enter.</p>';
+          : links && f.uitdrukking.zonderRekenen
+            ? '<p class="small muted">Typ de formule op één regel.</p>'
+            : links
+              ? `<p class="small muted">Typ de formule op één regel. Een breuk typ je als 2/3${esc(letters)}. Je berekening kun je in de Rekenhulp typen, bij Stappen.</p>`
+              : '<p class="small muted">Een macht typ je als a^3, een wortel als √5 of wortel 5, een breuk als 2a/(3c) en een gemengd getal als 2 1/3. Tussenstappen mogen: zet elke stap op een nieuwe regel. De laatste stap is je antwoord. Nakijken doe je met Controleer, of met Ctrl+Enter.</p>';
   const attrs = `inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-uitdrukking="${letters}" ${naam} aria-describedby="${pfx}q ${id}z" ${locked ? 'disabled' : ''}`;
   const input =
     links || product
-      ? `<input type="text" id="${id}" ${attrs} maxlength="200" ${product ? 'data-product' : `data-formule="${esc(links)}"`} value="${esc(waarde ?? '').replace(/"/g, '&quot;')}">`
+      ? `<input type="text" id="${id}" ${attrs} maxlength="200" ${product ? 'data-product' : `data-formule="${esc(links)}"${f.uitdrukking.zonderRekenen ? ' data-zonder-rekenen' : ''}`} value="${esc(waarde ?? '').replace(/"/g, '&quot;')}">`
       : `<textarea id="${id}" rows="3" ${attrs} maxlength="600" aria-keyshortcuts="Control+Enter">${esc(waarde ?? '')}</textarea>`;
   return `<label class="fld uitdr ${cl}">${f.pre ? `<span>${T(f.pre)}</span>` : ''}${input}</label><div class="uitdr-zien" id="${id}z">${zienHTML(waarde, links, product)}</div>${tip}`;
 }
 
 // Na elke toets in zo'n veld: zet onder het veld hoe het eruitziet.
 function toonUitdrukking(el) {
-  if (!el?.hasAttribute?.('data-uitdrukking')) return;
+  const som = el?.hasAttribute?.('data-som');
+  if (!som && !el?.hasAttribute?.('data-uitdrukking')) return;
   const zien = document.getElementById(`${el.id}z`);
-  if (zien)
+  if (zien && som) zien.innerHTML = somZienHTML(el.value, el.dataset.pre, el.dataset.som);
+  else if (zien)
     zien.innerHTML = zienHTML(el.value, el.dataset.formule, el.hasAttribute('data-product'));
 }
 
-export { uitdrukkingVeld, toonUitdrukking };
+export { somVeld, uitdrukkingVeld, toonUitdrukking };

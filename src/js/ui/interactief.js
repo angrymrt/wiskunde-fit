@@ -5,7 +5,7 @@
 // BIJ_ONDERWERP in scripts/later-schermen.js en wachtOpScherm in laden.js. In Node is het gewoon
 // geladen.
 import { showDrawn, tapGrid } from './draw.js';
-import { toonUitdrukking, uitdrukkingVeld } from './uitdrukking-veld.js';
+import { somVeld, toonUitdrukking, uitdrukkingVeld } from './uitdrukking-veld.js';
 import { mountWidgets, widgetHTML } from './widgets.js';
 
 const klaar = () => true;
@@ -16,6 +16,7 @@ export {
   laad,
   mountWidgets,
   showDrawn,
+  somVeld,
   tapGrid,
   toonUitdrukking,
   uitdrukkingVeld,

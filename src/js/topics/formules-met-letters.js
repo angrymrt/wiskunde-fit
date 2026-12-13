@@ -1,7 +1,8 @@
 // Onderwerp: Formules met letters. Vraaggeneratoren staan bovenaan, de uitleg en de lijst met vraagsoorten onderaan.
 import { ri, nz, pick, coin, until, Q, qv, near, isNice, rd, d, fr, sg } from '../math.js';
-import { F, MC } from './shared.js';
+import { F } from './shared.js';
 import { T } from '../typeset.js';
+import { UF, metUitdrukking, invullen } from '../uitdrukking.js';
 
 // Een bedrag in euro met twee decimalen als het geen heel getal is: 12,50 en geen 12,5.
 const geld = (x) => (isNice(x, 0) ? String(Math.round(x)) : x.toFixed(2).replace('.', ','));
@@ -145,7 +146,7 @@ const story = (list) =>
     ({ c, a, b, n }) => c.up || a - b * n > 0,
   );
 
-// Een woordformule omzetten naar een formule met letters. De leerling kiest de goede formule.
+// Een woordformule omzetten naar een formule met letters. De leerling typt de formule (#338).
 function flWrite() {
   const { c, a, b } = until(
     () => {
@@ -157,18 +158,16 @@ function flWrite() {
   const op = c.up ? '+' : '-',
     samen = c.up ? a + b : a - b,
     goed = `${c.l} = ${a} ${op} ${b}${c.xl}`,
-    raw = [
-      goed,
-      `${c.l} = ${b} ${op} ${a}${c.xl}`,
-      `${c.xl} = ${a} ${op} ${b}${c.l}`,
-      `${c.l} = ${samen}${c.xl}`,
-    ],
-    opts = raw.map((s) => T(s));
-  return {
+    veld = UF(`${c.l} =`, `${a} ${op} ${b}${c.xl}`, {
+      links: c.l,
+      letters: c.xl,
+      zonderRekenen: true,
+    });
+  const vraag = metUitdrukking({
     q: T(
-      `${c.wat} ${c.y} = ${a} ${op} ${b} · ${c.x}. Je gebruikt de letter ${c.l} voor ${c.dy} en ${c.xl} voor ${c.dx}. Welke formule met letters hoort hierbij?`,
+      `${c.wat} ${c.y} = ${a} ${op} ${b} · ${c.x}. Je gebruikt de letter ${c.l} voor ${c.dy} en ${c.xl} voor ${c.dx}. Schrijf de formule met letters.`,
     ),
-    mc: MC(opts, 0),
+    fields: [veld],
     hint: T(
       `Schrijf ${c.l} in plaats van ${c.y} en ${c.xl} in plaats van ${c.x}. Het punt tussen een getal en een letter laat je weg.`,
     ),
@@ -180,33 +179,26 @@ function flWrite() {
     traps: [
       {
         id: 'getallen-omgewisseld',
-        f: (v) => v[0] === opts[1],
+        als: `${b} ${op} ${a}${c.xl}`,
         m: 'Je hebt de getallen omgewisseld. Het getal vooraan blijft vooraan. Het getal voor het aantal komt voor de letter van het aantal.',
       },
       {
         id: 'letters-omgewisseld',
-        f: (v) => v[0] === opts[2],
+        als: `${a} ${op} ${b}${c.l}`,
         m: `Je hebt de letters omgewisseld. Links van het = staat de letter voor ${c.dy}.`,
       },
       {
         id: c.up ? 'eerst-optellen' : 'eerst-aftrekken',
-        f: (v) => v[0] === opts[3],
+        als: `${samen}${c.xl}`,
         m: `Je hebt ${a} en ${b} samengenomen. Dat mag niet: alleen het getal voor het aantal hoort bij de letter ${c.xl}.`,
       },
     ],
-    // Lees de goede formule terug uit de tekst en vergelijk bij 3 met de woordformule, die je stap
-    // voor stap uitrekent.
-    v: () => {
-      const m = raw[0].match(/^(\w) = (\d+) ([+-]) (\d+)(\w)$/);
-      const at3 = Number(m[2]) + (m[3] === '+' ? 1 : -1) * Number(m[4]) * 3;
-      return (
-        m[1] === c.l &&
-        m[5] === c.xl &&
-        new Set(raw).size === 4 &&
-        at3 === [1, 2, 3].reduce((t) => (c.up ? t + b : t - b), a)
-      );
-    },
-  };
+    // Vul 3 in voor de letter en vergelijk met de woordformule, die je stap voor stap uitrekent.
+    v: () => invullen(veld.a, { [c.xl]: 3 }) === [1, 2, 3].reduce((t) => (c.up ? t + b : t - b), a),
+  });
+  // Bij d = 10 + 6h zegt de melding over de omgewisselde letters meer dan die over de letter links van =.
+  const eerst = (t) => (t.id === 'letters-omgewisseld' ? 0 : 1);
+  return { ...vraag, traps: [...vraag.traps].sort((x, y) => eerst(x) - eerst(y)) };
 }
 
 // Tekst van een uitdrukking c + k · letter. lead zegt of het vaste getal vooraan staat, zoals in

@@ -81,6 +81,12 @@ const REKEN = [
   ['1'], ['2'], ['3'], ['·', '*', 'op', 'keer'], [')', ')', 'fn', 'haakje sluiten'],
   ['0'], [':', ':', 'op', 'gedeeld door'], ['Leeg', 'LEEG', 'fn rh-breed', 'Maak het veld leeg'],
 ].map(([tekst, waarde, soort, naam]) => [tekst, `V:${waarde ?? tekst}`, soort, naam]); // prettier-ignore
+// Bij twee getallen met + of − (#338): ook een komma, maar geen keer, delen of haakjes.
+const SOM = [
+  ['7'], ['8'], ['9'], ['+', '+', 'op', 'plus'], ['⌫', 'WIS', 'fn', 'Wis het laatste teken'],
+  ['4'], ['5'], ['6'], ['−', '-', 'op', 'min'], [',', ',', '', 'komma'],
+  ['1'], ['2'], ['3'], ['0'], ['Leeg', 'LEEG', 'fn', 'Maak het veld leeg'],
+].map(([tekst, waarde, soort, naam]) => [tekst, `V:${waarde ?? tekst}`, soort, naam]); // prettier-ignore
 // Het tabblad Toetsenbord bij een veld voor een uitdrukking (#304): cijfers, rekentekens, breukstreep, macht, wortel,
 // haakjes, een spatie voor een gemengd getal, een nieuwe regel voor de volgende stap (#319) en de letters uit de
 // vraag (die komen er in uitdrukkingToetsen bij).
@@ -254,7 +260,9 @@ function teken() {
   uit.textContent = r?.tekst ? `= ${r.tekst}` : (h().fout ?? '');
   uit.classList.toggle('fout', !r?.tekst && !!h().fout);
   const lijst = velden();
-  paneel.querySelector('#rh-neem').disabled = !r?.tekst || !lijst.length;
+  // In een vak voor twee getallen (#338) past geen uitkomst: daar staat Neem over uit.
+  paneel.querySelector('#rh-neem').disabled =
+    !r?.tekst || !lijst.length || !!lijst[h().doel]?.hasAttribute('data-som');
   // Wat de leerling typte komt als tekst in het paneel, nooit als HTML.
   const veld = lijst[h().doel];
   const doel = veld
@@ -271,14 +279,16 @@ function teken() {
     ? `u${veld.dataset.uitdrukking}${veld.dataset.formule || veld.hasAttribute('data-product') ? '!' : ''}`
     : veld?.hasAttribute('data-berekening')
       ? 'reken'
-      : '';
+      : veld?.hasAttribute('data-som')
+        ? 'som'
+        : '';
   if (soort !== rekenToetsen) {
     rekenToetsen = soort;
     const vak = paneel.querySelector('#rh-invtoetsen');
     vak.innerHTML = uitdrukking()
       ? uitdrukkingToetsen(soort.slice(1).replace('!', ''), soort.endsWith('!'))
-      : (soort ? REKEN : INVOER).map(toets).join('');
-    vak.classList.toggle('rh-reken', soort === 'reken');
+      : (soort === 'som' ? SOM : soort ? REKEN : INVOER).map(toets).join('');
+    vak.classList.toggle('rh-reken', soort === 'reken' || soort === 'som');
     vak.classList.toggle('rh-uitdr', uitdrukking());
   }
   // Volgende heeft alleen zin als er nog een ander veld is. Controleer volgt de knop van de vraag.
@@ -362,7 +372,8 @@ function typ(k) {
   let t = veld.value;
   const deel = t.split(' ').pop();
   if (veld.hasAttribute('data-uitdrukking')) t = uitdrukkingTyp(t, k);
-  else if (veld.hasAttribute('data-berekening')) t = rekenTyp(t, k);
+  else if (veld.hasAttribute('data-berekening') || veld.hasAttribute('data-som'))
+    t = rekenTyp(t, k);
   else if (k === 'WIS') t = t.slice(0, -1);
   else if (k === 'LEEG') t = '';
   else if (k === 'TEKEN') t = /^[−-]/.test(t) ? t.replace(/^[−-]/, '') : `−${t}`;
@@ -520,7 +531,7 @@ function neemOver() {
   const r = uitkomst(h().som, h().ans);
   const lijst = velden();
   const veld = lijst[h().doel];
-  if (!r?.tekst || !veld) return;
+  if (!r?.tekst || !veld || veld.hasAttribute('data-som')) return;
   veld.value = r.tekst;
   veld.dispatchEvent(new Event('input', { bubbles: true }));
   let tekst = `${veldNaam(veld)} ${r.tekst} ingevuld.`;
@@ -592,6 +603,16 @@ function toetsenbord(e) {
     const t = { '×': '*', '·': '*', '−': '-', Backspace: 'WIS', Enter: 'CONTROLEER' };
     const r = t[e.key] ?? e.key;
     if (/^[0-9a-z+\-*/^(),√ =]$/.test(r) || r === 'WIS' || r === 'CONTROLEER') {
+      e.preventDefault();
+      typ(r);
+    }
+    return;
+  }
+  // Bij twee getallen (#338) alleen cijfers, plus, min en de komma. Een punt is ook een komma.
+  if (h().tab === 'toetsenbord' && rekenToetsen === 'som') {
+    const t = { '.': ',', '−': '-', Backspace: 'WIS', Enter: 'CONTROLEER' };
+    const r = t[e.key] ?? e.key;
+    if (/^[0-9+\-,]$/.test(r) || r === 'WIS' || r === 'CONTROLEER') {
       e.preventDefault();
       typ(r);
     }
