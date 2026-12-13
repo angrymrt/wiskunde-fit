@@ -261,14 +261,19 @@ test('± draait het teken van het laatste getal om, en weer terug', () => {
     ['9+√16', '9+−√16'],
     ['2×tan(31', '2×tan(−31'],
     ['5tan(31)', '−5tan(31)'],
-    ['3^2', '−3^2'],
+    ['3²', '−3²'],
+    ['3²²', '−3²²'],
     ['2^5', '2^−5'],
+    ['10^2', '10^−2'],
+    ['2^3π', '−2^3π'],
+    ['2^3(4)', '−2^3(4)'],
+    ['2^−3√4', '−2^−3√4'],
   ];
   for (const [voor, na] of gevallen) {
     assert.equal(wisselTeken(voor), na, voor);
     assert.equal(wisselTeken(na), voor, `terug van ${na}`);
   }
   // Nog een controle op een andere manier: bij één getal of product is de uitkomst het tegengestelde.
-  for (const som of ['5', '7,5', '2π', '3(4+1)', '3^2', '√16', '5tan(31)'])
+  for (const som of ['5', '7,5', '2π', '3(4+1)', '3²', '2^3π', '2^3(4)', '√16', '5tan(31)'])
     assert.equal(rekenUit(wisselTeken(som)), -rekenUit(som), som);
 });

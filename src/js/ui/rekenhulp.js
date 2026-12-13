@@ -32,7 +32,7 @@ const BASIS = [
   ['1'], ['2'], ['3'], ['−', '−', 'op', 'min'], ['=', '=', 'go rh-groot', 'is gelijk aan'],
   ['0'], [',', ',', '', 'komma'], ['±', 'TEKEN', 'op', 'Maak negatief, of weer positief'], ['+', '+', 'op', 'plus'],
 ]; // prettier-ignore
-const KWADRAAT = ['x²', '^2', 'fn', 'kwadraat'];
+const KWADRAAT = ['x²', '²', 'fn', 'kwadraat'];
 const WORTEL = ['√', '√', 'fn', 'wortel'];
 const ANS = ['ANS', 'ANS', 'fn rh-dubbel', 'vorige uitkomst'];
 // Goniometrie (#359), altijd in graden. Een toets zet de functie met een haakje openen in de som, zoals tan(, want
@@ -111,6 +111,7 @@ const uitspraak = (t) =>
     .replace(/\)/g, ' haakje sluiten ')
     .replace(/\//g, ' gedeeld door ')
     .replace(/\^/g, ' tot de macht ')
+    .replace(/²/g, ' kwadraat ')
     .replace(/√/g, ' wortel ')
     .replace(/±/g, ' plus of min ')
     .replace(/=/g, ' is ')
@@ -326,7 +327,7 @@ function druk(k) {
     }
   } else {
     // Na een uitkomst begint een getal een nieuwe som, en een teken gaat verder met de uitkomst.
-    if (h().vers && !['+', '−', '×', '÷', '^', '^2'].includes(k)) h().som = '';
+    if (h().vers && !['+', '−', '×', '÷', '^', '²'].includes(k)) h().som = '';
     h().vers = false;
     h().som += k;
     // Na een inverse gaat 2nd weer uit, zoals op een rekenmachine.
