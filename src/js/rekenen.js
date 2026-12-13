@@ -43,7 +43,7 @@ function goniometrie(f, x) {
 // De som in stukken: getallen, tekens en haakjes. Haakjes die nog open staan, sluiten we.
 function stukken(som) {
   // x² staat als ² in de som, zodat ± hem niet voor een exponent van xʸ aanziet.
-  const s = som.replace(/²/g, '^2').replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/,/g, '.');
+  const s = som.replace(/²/g, '^(2)').replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/,/g, '.');
   const lijst = [];
   TEKEN.lastIndex = 0;
   let m,

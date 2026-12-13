@@ -277,3 +277,8 @@ test('± draait het teken van het laatste getal om, en weer terug', () => {
   for (const som of ['5', '7,5', '2π', '3(4+1)', '3²', '2^3π', '2^3(4)', '√16', '5tan(31)'])
     assert.equal(rekenUit(wisselTeken(som)), -rekenUit(som), som);
 });
+
+test('een getal achter x² komt niet in de exponent', () => {
+  assert.equal(rekenUit('3²5'), 45);
+  assert.equal(rekenUit('3²²'), 81);
+});
