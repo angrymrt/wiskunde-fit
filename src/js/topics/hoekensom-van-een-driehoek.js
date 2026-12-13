@@ -25,7 +25,7 @@ const MET_PUNT = [
 // De zandloper: de eerste driehoek heeft de eerste twee letters, de tweede de volgende twee, en de vijfde
 // letter is het snijpunt. De eerste en de derde letter liggen op één lijn door het snijpunt, net als de tweede
 // en de vierde.
-const ZANDLOPER = ['ABCDS', 'KLMNP', 'PQRTS', 'DEFGM', 'ABCDE'];
+const ZANDLOPER = ['ABCDS', 'KLMNP', 'GHKLM', 'DEFGM', 'ABCDE'];
 const TEKEN = { '×': 'kruisje', '•': 'bolletje' };
 const KLEIN = '₀₁₂₃₄₅₆₇₈₉';
 
@@ -486,8 +486,8 @@ function kanHetVraag() {
 
 // Een driehoek met een rechte of stompe hoek: wat weet je van de andere twee?
 const ALLEBEI = 'allebei scherp',
-  MET_STOMP = 'een scherpe en een stompe hoek',
-  MET_RECHT = 'een scherpe en een rechte hoek';
+  MET_STOMP = 'scherp en stomp',
+  MET_RECHT = 'scherp en recht';
 function eenGroteHoek() {
   const L = pick(DRIEHOEK),
     i = ri(0, 2),
@@ -599,7 +599,7 @@ function zandloperHoeken() {
     ([a, b, c, d]) => {
       const s = 180 - a - b;
       return (
-        s >= 30 &&
+        s >= 40 &&
         s <= 120 &&
         d >= 25 &&
         new Set([a, b, c, d, s]).size === 5 &&

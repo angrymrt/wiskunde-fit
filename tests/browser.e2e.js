@@ -717,7 +717,8 @@ test(
       const wide = [];
       for (const address of addresses) {
         await p.goto(at(address));
-        await p.waitForSelector('h1');
+        // Bij oefenen staat de kop er al voor de vraag is getekend.
+        await p.waitForSelector(address.endsWith('/oefenen') ? '#pq' : 'h1');
         if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) {
           wide.push(address);
         }

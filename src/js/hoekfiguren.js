@@ -94,6 +94,17 @@ function snijpunt(a, b, c, d) {
   return add(a, mul(r, t));
 }
 
+// Kruisen de lijnstukken ac en pq elkaar, niet in a zelf?
+function kruist(a, c, p, q) {
+  const r = sub(c, a),
+    s = sub(q, p),
+    n = r[0] * s[1] - r[1] * s[0];
+  if (Math.abs(n) < 1e-9) return false;
+  const t = ((p[0] - a[0]) * s[1] - (p[1] - a[1]) * s[0]) / n,
+    u = ((p[0] - a[0]) * r[1] - (p[1] - a[1]) * r[0]) / n;
+  return t > 1e-3 && t <= 1 && u >= 0 && u <= 1;
+}
+
 const TEKENS = { x: '×', '×': '×', '.': '•', '•': '•', o: '○', '○': '○' };
 const TEKENNAAM = { '×': 'een kruisje', '•': 'een bolletje', '○': 'een rondje' };
 const TEL = ['geen', 'een', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht'];
@@ -122,11 +133,26 @@ const lijnSvg = (a, b, cls) =>
 //  - noem: false beschrijft de lijnen zoals je ze ziet, zonder te zeggen of het een lijn, halve lijn
 //    of lijnstuk is, voor een vraag die dat vraagt.
 //  - begin: de eerste zin van de beschrijving; desc: zie boven.
-//  - w en maxH: ongeveer zo breed en hoog, in pixels. Labels kunnen er een paar pixels buiten vallen.
+//  - w en maxH: ongeveer zo breed en hoog, in pixels. Labels kunnen er een paar pixels buiten vallen. Past
+//    een getal niet vrij in zijn hoek, dan wordt de figuur groter getekend, hoogstens 1,75 keer.
 //  - ruim: [[x, y]], punten die ook in beeld moeten, en extra({ P, s }): SVG die bovenop komt. P geeft
 //    bij een naam of [x, y] de plek in pixels, s is het aantal pixels per eenheid. Zo kan een latere
 //    functie een geodriehoek over een hoek leggen.
-function hoekFig({
+function hoekFig(opties) {
+  // Past een getal niet vrij binnen zijn hoek, dan tekenen we de figuur groter.
+  let beste;
+  for (const groter of GROTER) {
+    const f = teken(opties, groter);
+    if (!beste || f.slecht < beste.slecht) beste = f;
+    if (!f.slecht) break;
+  }
+  // Voor de test dat elk getal in zijn eigen hoek staat.
+  hoekFig.kijk?.(beste);
+  return beste.svg;
+}
+const GROTER = [1, 1.15, 1.3, 1.5, 1.75];
+
+function teken({
   pts,
   lijnen = [],
   hoeken = [],
@@ -138,7 +164,7 @@ function hoekFig({
   maxH = 240,
   ruim = [],
   extra,
-}) {
+}, groter) {
   const K = Object.keys(pts),
     zie = (k) => k[0] !== '_',
     Ls = lijnen.map((l) =>
@@ -170,8 +196,8 @@ function hoekFig({
     dy = Math.max(...ys) - Math.min(...ys),
     PAD = 26,
     s0 = Math.min(
-      dx > 1e-9 ? (w - 2 * PAD) / dx : Infinity,
-      dy > 1e-9 ? (maxH - 2 * PAD) / dy : Infinity,
+      dx > 1e-9 ? (w * groter - 2 * PAD) / dx : Infinity,
+      dy > 1e-9 ? (maxH * groter - 2 * PAD) / dy : Infinity,
     ),
     s = Number.isFinite(s0) ? s0 : 1;
   const P = (xy) => [xy[0] * s, -xy[1] * s],
@@ -252,10 +278,12 @@ function hoekFig({
   const I = Hs.map(info);
   // Plekken voor een label in de hoek: bij de bissectrice of iets ernaast, eerst dichtbij. vanaf is
   // hoe ver het label van het hoekpunt af moet blijven, zoals voorbij het boogje.
+  // Alleen plekken zonder lijn tussen het hoekpunt en het label: anders staat het label buiten de hoek,
+  // zoals voorbij de overstaande zijde van een driehoek.
+  const binnen = (A, c) => !seg.some(([p, q]) => kruist(A, c, p, q));
   const inHoek = (H, hw, hh, vanaf) => {
-    const kand = [];
-    for (const k of [1, 1.3, 1.7, 2.2])
-      for (const f of [0.5, 0.4, 0.6, 0.3, 0.7]) {
+    const kand = [],
+      plek = (k, f) => {
         const a = H.a1 + H.da * f,
           dir = [Math.cos(a), Math.sin(a)],
           d0 = Math.max(
@@ -264,8 +292,28 @@ function hoekFig({
             nodig(dir, H.v, hw, hh, 3),
           );
         kand.push({ pos: add(H.A, mul(dir, d0 * k)) });
-      }
-    return kies(kand, hw, hh).pos;
+      };
+    for (const k of [1, 1.3, 1.7, 2.2]) for (const f of [0.5, 0.4, 0.6, 0.3, 0.7]) plek(k, f);
+    // Fijnere stappen, voor als geen van die plekken vrij is.
+    for (const k of [1, 1.15, 1.3, 1.5, 1.7, 1.95, 2.2])
+      for (const f of [0.45, 0.55, 0.35, 0.65, 0.25, 0.75, 0.2, 0.8]) plek(k, f);
+    const goed = kand.filter((c) => binnen(H.A, c.pos));
+    // Past het nergens binnen de lijnen, dan het dichtst bij het hoekpunt.
+    // En liefst dichter bij het eigen hoekpunt dan bij een ander punt, anders lijkt het daarbij te horen.
+    return kies(goed.length ? goed : [kand[0]], hw, hh, H.A).pos;
+  };
+  const plekken = [];
+  let slecht = 0;
+  const inZijnHoek = (i, hw, hh, vanaf, t) => {
+    const c = inHoek(I[i], hw, hh, vanaf);
+    plekken.push({ ...I[i], c, t });
+    // Buiten zijn hoek telt veel zwaarder dan tegen iets aan.
+    if (!binnen(I[i].A, c)) slecht += 100;
+    slecht += rakers(vak(c, hw, hh));
+    const eigen = len(sub(c, I[i].A));
+    if (groter < 1.3 && K.some((k) => zie(k) && Q(k) !== I[i].A && len(sub(c, Q(k))) < 0.75 * eigen))
+      slecht += 1;
+    return c;
   };
   const boogLijn = (H, r) =>
     [...Array(12)].map((_, i) =>
@@ -314,7 +362,7 @@ function hoekFig({
     if (h.nr == null) return null;
     const t = String(h.nr),
       hw = breedNr(t) / 2,
-      c = inHoek(I[i], hw, HN, h.recht ? 16 : 0);
+      c = inZijnHoek(i, hw, HN, h.recht ? 16 : 0, t);
     tekst(c, t, 'tn', hw, HN);
     return { c, hw };
   });
@@ -357,7 +405,8 @@ function hoekFig({
     if (h.t == null || h.t === '') return;
     const t = typeof h.t === 'number' ? num(h.t) : String(h.t),
       hw = breed(t) / 2;
-    tekst(inHoek(I[i], hw, HH, straal[i] + 1), t, /^[a-z]°?$/.test(t) ? 'tv ti' : 'tv', hw);
+    const c = inZijnHoek(i, hw, HH, straal[i] + 1, t);
+    tekst(c, t, /^[a-z]°?$/.test(t) ? 'tv ti' : 'tv', hw);
   });
   // 6. De namen van de punten, aan de buitenkant: weg van de lijnen die bij het punt horen.
   const opSeg = (a, [p, q]) => {
@@ -405,6 +454,13 @@ function hoekFig({
         const d = [Math.cos(a), Math.sin(a)];
         kand.push({ pos: add(A, mul(d, 6 + extra + reik(d, hw))), extra });
       }
+    // Fijnere stappen, voor als geen van die plekken vrij is.
+    if (!naaf)
+      for (const extra of [0, 3, 8, 16])
+        for (let g = 10; g < 360; g += 10) {
+          const d = [Math.cos(hoeken[0] + rad(g)), Math.sin(hoeken[0] + rad(g))];
+          kand.push({ pos: add(A, mul(d, 6 + extra + reik(d, hw))), extra });
+        }
     // Bij een naaf gaat dichtbij voor: liefst een vrije plek vlakbij, en anders zo dicht bij het punt dat
     // hij geen andere tekst of stip raakt, ook als hij daar op een lijn komt.
     let lijst = kand;
@@ -413,8 +469,14 @@ function hoekFig({
         los = vrij.filter((c) => c.extra <= 12 && !rakers(vak(c.pos, hw))),
         dichtbij = vrij.filter((c) => c.extra <= 6);
       lijst = los.length ? los : dichtbij.length ? dichtbij : vrij.length ? vrij : kand;
+    } else {
+      // Liever op een lijn dan over een andere tekst.
+      const vrij = kand.filter((c) => !vakken.some((v) => raakVak(v, vak(c.pos, hw))));
+      if (vrij.length) lijst = vrij;
     }
-    tekst(kies(lijst, hw, HH, A).pos, k, 'ti', hw);
+    const plek = kies(lijst, hw, HH, A).pos;
+    if (!naaf) slecht += rakers(vak(plek, hw));
+    tekst(plek, k, 'ti', hw);
   });
   // 7. De namen van de lijnen, bij een uiteinde, liefst dat van q. Een naam staat duidelijk dichter bij
   // zijn eigen lijn dan bij elke andere, en niet naast de naam van een andere lijn: anders kun je niet
@@ -467,7 +529,8 @@ function hoekFig({
     boven = extra ? extra({ P: PP, s }) : '';
   const zinnen = beschrijf({ pts, Ls, Hs, st, noem, begin, zie });
   const label = typeof desc === 'function' ? desc(zinnen) : desc || zinnen.join(' ');
-  return `<svg class="fig" role="img" aria-label="${attr(label)}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><g transform="translate(${-ox} ${-oy})">${lagen.lijn.join('')}${lagen.teken.join('')}${lagen.stip.join('')}${lagen.tekst.join('')}</g>${boven}</svg>`;
+  const svg = `<svg class="fig" role="img" aria-label="${attr(label)}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><g transform="translate(${-ox} ${-oy})">${lagen.lijn.join('')}${lagen.teken.join('')}${lagen.stip.join('')}${lagen.tekst.join('')}</g>${boven}</svg>`;
+  return { svg, slecht, plekken, seg };
 }
 
 // De naam van een hoek in de beschrijving.
@@ -1098,4 +1161,4 @@ function meetHoek({
   )}</svg>`;
 }
 
-export { hoekFig, losseHoek, puntMetLijnen, driehoekFig, zandloperFig, opRichting, meetHoek };
+export { kruist, hoekFig, losseHoek, puntMetLijnen, driehoekFig, zandloperFig, opRichting, meetHoek };

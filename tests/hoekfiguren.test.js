@@ -11,6 +11,7 @@ import {
   driehoekFig,
   zandloperFig,
   meetHoek,
+  kruist,
 } from '../src/js/hoekfiguren.js';
 import { TOPIC, makeQuestion } from '../src/js/topics/index.js';
 import { getallen, uitGraden, uitMidden } from '../src/js/geodriehoek.js';
@@ -545,4 +546,44 @@ test('hoekensom: de figuren zijn leesbaar (385 tot en met 388)', () => {
       const q = makeQuestion(skill, seed);
       if (q.fig) assertLeesbaar(q.fig, `vraagsoort ${skill.id}, seed ${seed}`);
     }
+});
+
+// Elk getal staat in zijn eigen hoek: tussen de benen, en zonder lijn tussen het hoekpunt en het getal.
+test('elk getal staat binnen zijn eigen hoek (367 tot en met 388)', (t) => {
+  let figuur;
+  const fout = [];
+  hoekFig.kijk = ({ plekken, seg }) => {
+    for (const { A, a1, da, c, t: tekst } of plekken) {
+      const g = Math.atan2(c[1] - A[1], c[0] - A[0]),
+        // Hoe ver van het eerste been, in de draairichting van de hoek.
+        ver = ((((g - a1) * Math.sign(da)) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      if (ver > Math.abs(da) || seg.some(([p, q]) => kruist(A, c, p, q)))
+        fout.push(`"${tekst}" bij ${figuur}`);
+    }
+  };
+  t.after(() => delete hoekFig.kijk);
+  for (const id of [
+    'lijnen-loodrecht-en-evenwijdig',
+    'hoeken-berekenen-bij-snijdende-lijnen',
+    'hoekensom-van-een-driehoek',
+  ])
+    for (const skill of TOPIC[id].skills)
+      for (let seed = 0; seed < 3000; seed++) {
+        figuur = `vraagsoort ${skill.id}, seed ${seed}`;
+        makeQuestion(skill, seed);
+      }
+  // De seeds uit de review.
+  for (const [id, seeds] of [
+    [385, [403760295]],
+    [387, [0, 2175734977, 2323661502]],
+    [388, [3246141861, 1627191775, 1705275882]],
+  ])
+    for (const seed of seeds) {
+      figuur = `vraagsoort ${id}, seed ${seed}`;
+      makeQuestion(
+        TOPIC['hoekensom-van-een-driehoek'].skills.find((s) => s.id === id),
+        seed,
+      );
+    }
+  assert.equal(fout.length, 0, `${fout.length} keer, zoals ${fout.slice(0, 8).join('; ')}`);
 });

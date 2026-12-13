@@ -573,9 +573,9 @@ function samengesteldBerekenen() {
 
 // Zijn twee hoeken overstaand? Ook als de lijnen bij het punt niet rechtdoor lopen.
 // Kort, zodat de keuzelijst op een telefoon past.
-const JA = 'Ja, tegenover elkaar bij twee lijnen',
-  NAAST = 'Nee, ze liggen naast elkaar',
-  KNIK = 'Nee, de benen lopen niet rechtdoor';
+const JA = 'Ja, overstaand',
+  NAAST = 'Nee, naast elkaar',
+  KNIK = 'Nee, een knik';
 function overstaandOfNiet() {
   const A = pick(PUNT),
     geval = pick(['ja', 'naast', 'knik', 'knik2']);
