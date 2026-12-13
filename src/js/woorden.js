@@ -617,6 +617,12 @@ export const WOORDEN = {
       'De halve cirkel met streepjes op een geodriehoek, van 0 tot 180 graden. Er staan twee rijen getallen op, die samen steeds 180 zijn: de ene rij begint links met 0, de andere rechts.',
     onderwerp: 'hoeken-meten-en-tekenen',
   },
+  deelhoek: {
+    naam: 'deelhoek',
+    uitleg:
+      'Een van de hoeken naast elkaar bij een punt waar meer lijnen of halve lijnen door gaan. Je schrijft een deelhoek met een klein nummer, zoals ∠A₁. Twee deelhoeken samen zijn bijvoorbeeld ∠A₁₂.',
+    onderwerp: 'hoeken-berekenen-bij-snijdende-lijnen',
+  },
   ruimtediagonaal: {
     naam: 'ruimtediagonaal',
     uitleg:

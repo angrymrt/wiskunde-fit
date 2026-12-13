@@ -506,3 +506,33 @@ test('geodriehoek: welke rij bij het been met 0 begint, hangt af van de kant', (
   assert.equal(uitMidden(44), 40);
   assert.equal(uitMidden(178), 180);
 });
+
+// Een hoek van een paar deelhoeken samen, zoals een rechte hoek die een halve lijn verdeelt (#400).
+test('lijnen door een punt: een rechtehoekteken over een paar deelhoeken samen', () => {
+  const o = {
+      halve: [10, 45, 100],
+      samen: [{ delen: [0, 1], recht: true }],
+      hoeken: [{ t: '35°' }],
+    },
+    svg = puntMetLijnen(o);
+  assertSvg(svg);
+  assertLeesbaar(svg, 'samen');
+  assert.match(label(svg), /Hoek A12 heeft een rechtehoekteken\. Bij hoek A1 staat 35°\./);
+  assert.doesNotMatch(label(svg), /55°/);
+  // Met de klok mee heten de deelhoeken ook naar hun nummers.
+  assert.match(
+    label(puntMetLijnen({ ...o, metDeKlok: true, begin: 100 })),
+    /Hoek A12 heeft een rechtehoekteken/,
+  );
+  assert.throws(() => puntMetLijnen({ lijnen: [0], halve: [60], samen: [{ delen: [0, 1] }] }));
+});
+
+// De figuren van Hoeken berekenen bij snijdende lijnen: geen tekst over een andere tekst of over een lijn.
+test('hoeken berekenen: de figuren zijn leesbaar (381 tot en met 384)', () => {
+  const topic = TOPIC['hoeken-berekenen-bij-snijdende-lijnen'];
+  for (const skill of topic.skills)
+    for (let seed = 0; seed < 400; seed++) {
+      const q = makeQuestion(skill, seed);
+      assertLeesbaar(q.fig, `vraagsoort ${skill.id}, seed ${seed}`);
+    }
+});

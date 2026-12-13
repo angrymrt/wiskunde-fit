@@ -375,4 +375,8 @@ export default {
   378: 's378hoekTekenen',
   379: 's379driehoekTekenen',
   380: 's380delen',
+  381: 's381rechtOfGestrekt',
+  382: 's382overstaand',
+  383: 's383meerLijnen',
+  384: 's384rondEenPunt',
 };

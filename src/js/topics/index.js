@@ -55,6 +55,7 @@ import tekenen from './tekenopdrachten.js';
 import lijnenLoodrecht from './lijnen-loodrecht-en-evenwijdig.js';
 import soortenHoeken from './soorten-hoeken-en-graden.js';
 import hoekenMeten from './hoeken-meten-en-tekenen.js';
+import hoekenBerekenen from './hoeken-berekenen-bij-snijdende-lijnen.js';
 import rekenvolgorde from './rekenvolgorde.js';
 import breuken from './breuken.js';
 import rekenenMetBreuken from './rekenen-met-breuken.js';
@@ -183,6 +184,7 @@ const DOMAINS = [
       lijnenLoodrecht,
       soortenHoeken,
       hoekenMeten,
+      hoekenBerekenen,
       pythagoras,
       verhoudingen,
       gelijkvormig,
@@ -251,6 +253,7 @@ const PREREQUISITES = new Map([
   [tekenen, [kubusBalk, veelhoeken, cirkel]],
   [soortenHoeken, [lijnenLoodrecht]],
   [hoekenMeten, [soortenHoeken]],
+  [hoekenBerekenen, [soortenHoeken]],
   [breuken, [rekenvolgorde]],
   [rekenenMetBreuken, [breuken]],
   [negatief, [rekenvolgorde]],

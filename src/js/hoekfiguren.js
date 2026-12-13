@@ -692,6 +692,9 @@ function losseHoek({
 //    metDeKlok: true gaan ze met de klok mee.
 //  - nummers: false zet geen nummers. Anders krijgt elke deelhoek het nummer 1, 2, ... in die volgorde,
 //    tenzij hoeken een eigen nr geeft.
+//  - samen: [{ delen: [0, 1], recht, t, teken, naam }], een hoek die uit een paar deelhoeken naast
+//    elkaar bestaat, met de nummers van die deelhoeken min 1, zoals een rechte hoek die een halve lijn
+//    in twee deelhoeken verdeelt (#400). In de beschrijving heet hij hoek A12, naar de nummers.
 //  - lengte: hoe lang de lijnen en halve lijnen zijn vanaf het punt.
 //  - zin: een eigen begin van de beschrijving, in plaats van de zinnen over wat door het punt gaat en
 //    in welke volgorde. desc, w, maxH, ruim en extra zoals bij hoekFig.
@@ -703,6 +706,7 @@ function puntMetLijnen({
   lijnen = [],
   halve = [],
   hoeken = [],
+  samen = [],
   begin = 0,
   metDeKlok = false,
   nummers = true,
@@ -784,7 +788,9 @@ function puntMetLijnen({
   ];
   const n = stralen.length,
     Hs = [],
-    rij = [];
+    rij = [],
+    groottes = [],
+    nrs = [];
   stralen.forEach((s, i) => {
     const t = stralen[(i + 1) % n],
       grootte = norm(metDeKlok ? s.g - t.g : t.g - s.g) || 360,
@@ -792,10 +798,35 @@ function puntMetLijnen({
       nr = ann.nr ?? (nummers ? i + 1 : null),
       [p, q] = metDeKlok ? [t.k, s.k] : [s.k, t.k],
       h = { at: naam, p, q, ...ann, nr, groot: grootte > 180 + 1e-9, welke: false };
+    groottes.push(grootte);
+    nrs.push(nr);
     if (nr == null) h.naam = `de hoek tussen ${straalNaam(s)} en ${straalNaam(t)}`;
     if (nr != null || ann.t != null || ann.teken || ann.recht || ann.boog) Hs.push(h);
     rij.push(straalNaam(s), nr != null ? `hoek ${naam}${nr}` : 'een hoek');
   });
+  // Hoeken van een paar deelhoeken samen: van de straal voor de eerste deelhoek tot die na de laatste.
+  for (const { delen, ...ann } of samen) {
+    const s = stralen[delen[0]],
+      t = stralen[(delen[delen.length - 1] + 1) % n],
+      grootte = delen.reduce((som, k) => som + groottes[k], 0),
+      nummer = delen.map((k) => nrs[k]),
+      [p, q] = metDeKlok ? [t.k, s.k] : [s.k, t.k];
+    if (Math.abs(grootte - 180) < 1e-9)
+      throw new Error('puntMetLijnen: samen is een gestrekte hoek');
+    Hs.push({
+      at: naam,
+      p,
+      q,
+      ...ann,
+      groot: grootte > 180 + 1e-9,
+      welke: false,
+      naam:
+        ann.naam ??
+        (nummer.every((x) => x != null)
+          ? `hoek ${naam}${[...nummer].sort((a, b) => a - b).join('')}`
+          : `de hoek tussen ${straalNaam(s)} en ${straalNaam(t)}`),
+    });
+  }
   // De eerste zin: wat er door het punt gaat. Lijnen zonder naam tellen we.
   const delen = [];
   lijnen.forEach((l, i) => {
