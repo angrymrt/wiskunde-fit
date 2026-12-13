@@ -623,6 +623,12 @@ export const WOORDEN = {
       'Een van de hoeken naast elkaar bij een punt waar meer lijnen of halve lijnen door gaan. Je schrijft een deelhoek met een klein nummer, zoals ∠A₁. Twee deelhoeken samen zijn bijvoorbeeld ∠A₁₂.',
     onderwerp: 'hoeken-berekenen-bij-snijdende-lijnen',
   },
+  hoekensom: {
+    naam: 'hoekensom',
+    uitleg:
+      'De drie hoeken van een driehoek zijn samen 180°. Weet je twee hoeken, dan reken je zo de derde uit.',
+    onderwerp: 'hoekensom-van-een-driehoek',
+  },
   ruimtediagonaal: {
     naam: 'ruimtediagonaal',
     uitleg:

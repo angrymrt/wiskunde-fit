@@ -417,7 +417,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     assert.equal(new URL(p.url()).pathname, '/meetkunde');
     // Een domein wacht op de hoofdstukken van de boeken (#206).
     await p.waitForSelector('h1:text-is("Meetkunde")');
-    assert.equal(await p.locator('main a.par').count(), 24);
+    assert.equal(await p.locator('main a.par').count(), 25);
     assert.ok(await p.$('main a[href="/methode-indeling/getal-en-ruimte-13-havo-3"]'));
     await p.screenshot({ path: `${shotDir}domein.png`, fullPage: true });
     // Ook als je meteen op een domein binnenkomt, staan de intro's van de onderwerpen er nadat de pagina
@@ -426,7 +426,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     await koud.goto(`${siteUrl}meetkunde`, { waitUntil: 'networkidle' });
     await koud.waitForFunction(() => window.wiskundefit);
     const notes = await koud.$$eval('main .par-note', (n) => n.map((x) => x.textContent.trim()));
-    assert.equal(notes.length, 24);
+    assert.equal(notes.length, 25);
     assert.ok(
       notes.every((t) => t && !t.includes('undefined')),
       notes.join(' | '),
@@ -4651,8 +4651,9 @@ const LIMITS = {
   // Met Sinus en cosinus (#363) erbij zijn het 311 vraagsoorten; de grens blijft 13,5.
   // Met Goniometrische verhoudingen (#364) en Goniometrie in de ruimte (#365) zijn het 324 vraagsoorten, 13,6 kB, dus de grens ging van 13,5 naar 14.
   // Hoofdstuk 7 van havo 3 (#103) voegt 33 vraagsoorten toe (359 in totaal): 14,5 kB, dus de grens ging van 14 naar 15.
+  // Met Hoekensom van een driehoek (#400) erbij is het 15,1 kB, dus de grens ging van 15 naar 15,5.
   lijst: {
-    sent: 15,
+    sent: 15.5,
     why: 'de pagina met alle vraagsoorten; groeit met elke vraagsoort (H5 havo 3, #101)',
   },
   shell: { sent: 2.5, why: 'een schil of de 404-pagina' },

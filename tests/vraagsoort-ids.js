@@ -379,4 +379,8 @@ export default {
   382: 's382overstaand',
   383: 's383meerLijnen',
   384: 's384rondEenPunt',
+  385: 's385derdeHoek',
+  386: 's386soorten',
+  387: 's387tweeDriehoeken',
+  388: 's388lijnstuk',
 };

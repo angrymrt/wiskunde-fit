@@ -536,3 +536,13 @@ test('hoeken berekenen: de figuren zijn leesbaar (381 tot en met 384)', () => {
       assertLeesbaar(q.fig, `vraagsoort ${skill.id}, seed ${seed}`);
     }
 });
+
+// De figuren van Hoekensom van een driehoek: driehoeken, de zandloper en een lijnstuk in een driehoek.
+test('hoekensom: de figuren zijn leesbaar (385 tot en met 388)', () => {
+  const topic = TOPIC['hoekensom-van-een-driehoek'];
+  for (const skill of topic.skills)
+    for (let seed = 0; seed < 400; seed++) {
+      const q = makeQuestion(skill, seed);
+      if (q.fig) assertLeesbaar(q.fig, `vraagsoort ${skill.id}, seed ${seed}`);
+    }
+});

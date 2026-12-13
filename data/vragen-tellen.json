@@ -1602,6 +1602,25 @@
       "aantal": 1361106,
       "ondergrens": true,
       "exact": false
+    },
+    "385": {
+      "aantal": 2521853,
+      "ondergrens": true,
+      "exact": false
+    },
+    "386": {
+      "aantal": 146466,
+      "exact": true
+    },
+    "387": {
+      "aantal": 64456982,
+      "ondergrens": true,
+      "exact": false
+    },
+    "388": {
+      "aantal": 10771035,
+      "ondergrens": true,
+      "exact": false
     }
   }
 }
