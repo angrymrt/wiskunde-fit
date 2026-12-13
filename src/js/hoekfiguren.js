@@ -1172,7 +1172,7 @@ function meetHoek({
 // hoeken in graden, en draai de richting van de eerste zijde. ui/geodriehoekkeuze.js laat de knoppen werken.
 function meetDriehoek({ L, hoeken, draai = 0 }) {
   const [a, b] = hoeken,
-    lengte = (Math.sin(rad(b)) / Math.sin(rad(a + b))) * 1,
+    lengte = Math.sin(rad(b)) / Math.sin(rad(a + b)),
     ruw = [[0, 0], opRichting([0, 0], draai, 1), opRichting([0, 0], draai + a, lengte)],
     afstand = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]),
     richting = (p, q) => (Math.atan2(q[1] - p[1], q[0] - p[0]) * 180) / Math.PI;
