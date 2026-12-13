@@ -2008,6 +2008,7 @@ ol.how {
    een uitdrukking staat hoe de site hem leest. */
 .fld.bereken,
 .fld.uitdr,
+.fld.som,
 .uitdr-zien {
   flex: 1 1 100%;
 }
@@ -2021,6 +2022,9 @@ ol.how {
   width: 100%;
   max-width: 22em;
   min-width: 0;
+}
+.fld.som input {
+  width: 7em;
 }
 /* Het vak voor een uitdrukking heeft meer regels, een per stap (#319). Onder het vak staat elke stap op een eigen
    regel. */

@@ -851,6 +851,8 @@ function zeg(n) {
 // - links: de letter links van =, bij een formule. De leerling mag die erbij typen, maar geen andere.
 // - product: true als het antwoord een product van factoren moet zijn (#337), zoals (x + 2)(x − 9). Het
 //   veld is dan één regel.
+// - zonderRekenen: true bij een formule waar niets uit te rekenen is (#338). Dan zegt het veld niets over
+//   een berekening.
 // toon is het goede antwoord als HTML, voor de uitslag van de proeftoets.
 function UF(pre, a, opties = {}) {
   const r = lees(a);

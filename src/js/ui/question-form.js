@@ -4,7 +4,7 @@ import { BEREKENING, UITDRUKKING } from '../math.js';
 import { pathFor } from '../routes.js';
 import { topicOf } from '../stof.js';
 import { esc, T } from '../typeset.js';
-import { klaar as interactiefKlaar, uitdrukkingVeld } from './interactief.js';
+import { klaar as interactiefKlaar, somVeld, uitdrukkingVeld } from './interactief.js';
 import { MAX_TEKST, meldVoetHTML, melding, WAT } from './melden.js';
 import { app, state } from './state.js';
 
@@ -22,6 +22,7 @@ function fieldsHTML(q, pfx, vals = [], marks = null, locked = false) {
       // Een uitdrukking (#304), met eronder hoe die eruitziet. Dat veld laadt met het onderwerp (interactief.js).
       if (f.uitdrukking && interactiefKlaar())
         return br + uitdrukkingVeld(q, i, pfx, vals[i], cl, locked);
+      if (f.som && interactiefKlaar()) return br + somVeld(q, i, pfx, vals[i], cl, locked);
       if (f.sel)
         return `${br}<label class="fld ${cl}">${f.pre ? `<span>${T(f.pre)}</span>` : ''}<select id="${pfx}f${i}" aria-label="${f.label || 'Kies het teken'}" aria-describedby="${pfx}q" ${locked ? 'disabled' : ''}><option value="">kies</option>${f.sel.map((o) => `<option ${vals[i] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>${f.post ? `<span>${T(f.post)}</span>` : ''}</label>`;
       const input = `<input id="${pfx}f${i}" ${f.teken ? 'type="hidden" data-teken' : `type="text" inputmode="text" autocomplete="off"${f.berekening ? ' data-berekening spellcheck="false"' : ''}`} ${f.label ? `aria-label="${f.label}"` : f.pre ? '' : `aria-label="Antwoord ${i + 1}"`} aria-describedby="${pfx}q" value="${esc(vals[i] ?? '').replace(/"/g, '&quot;')}" ${locked ? 'disabled' : ''}>`;
@@ -47,7 +48,7 @@ function stappenBron(q, pfx, waarde, locked) {
 // woord, ook met een index (x_A) of een kwadraat: een getal of een berekening zoals "20 * 6 =" is geen naam. Een veld
 // zonder = ervoor, zoals een coördinaat in A(…, …), een keuzelijst of een veld voor een berekening, heeft geen naam.
 function stapNaam(f) {
-  if (f.sel || f.teken || f.berekening || f.uitdrukking) return '';
+  if (f.sel || f.teken || f.berekening || f.uitdrukking || f.som) return '';
   const naam = /(?:^|\s)([^\s=(),:]+)\s*=\s*$/.exec(f.pre ?? '')?.[1] ?? '';
   return /^[a-z]+(_[a-z0-9]+)?(\^2|²)?$/i.test(naam) ? naam : '';
 }
@@ -77,6 +78,8 @@ function unreadable(q, vals) {
   const leeg = (i) => !vals[i].trim();
   if (q.fields.some((f, i) => f.berekening && !leeg(i) && !BEREKENING.lees?.(vals[i])))
     return 'Deze berekening kan ik niet lezen. Kijk of elk haakje dicht is, en of er tussen twee getallen een rekenteken staat.';
+  if (q.fields.some((f, i) => f.som && !leeg(i) && !BEREKENING.leesSom?.(vals[i], f.post)))
+    return 'Typ twee getallen met + of − ertussen, zoals 8 − 2.';
   const nietTeLezen = q.fields.findIndex(
     (f, i) => f.uitdrukking && !leeg(i) && !UITDRUKKING.lees?.(vals[i]),
   );
@@ -91,6 +94,7 @@ function unreadable(q, vals) {
       !f.teken &&
       !f.berekening &&
       !f.uitdrukking &&
+      !f.som &&
       !leeg(i) &&
       Number.isNaN(parseNum(vals[i])),
   )

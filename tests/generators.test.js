@@ -157,7 +157,7 @@ function assertSound(q) {
   for (const f of q.fields) {
     // Het scherm zet pre zelf door T: HTML erin verschijnt als tekst.
     assert.ok(!/<[a-z]/.test(f.pre ?? ''), `HTML in pre van een veld: ${q.q}`);
-    if (!f.sel && !f.teken && !f.berekening && !f.uitdrukking)
+    if (!f.sel && !f.teken && !f.berekening && !f.uitdrukking && !f.som)
       assert.ok(Number.isFinite(f.a), `geen getal: ${q.q}`);
     if (f.vorm != null) assert.ok(VORMEN.includes(f.vorm), `onbekende vorm ${f.vorm}: ${q.q}`);
   }
@@ -185,7 +185,7 @@ function assertSound(q) {
     assert.ok(size >= 2 && size <= 4, `groep met ${size} velden: ${q.q}`);
   }
   const right = q.fields.map((f) =>
-    f.sel || f.berekening || f.uitdrukking
+    f.sel || f.berekening || f.uitdrukking || f.som
       ? f.a
       : f.round != null
         ? String(rd(f.a, f.round)).replace('.', ',')
@@ -202,7 +202,7 @@ function assertSound(q) {
   const wrong = q.fields.map((f, i) =>
     f.sel
       ? f.a
-      : f.berekening || f.uitdrukking
+      : f.berekening || f.uitdrukking || f.som
         ? `${f.a} + 1`
         : f.marge != null
           ? typed(f.a + 1.01 * f.marge + 1e-6)

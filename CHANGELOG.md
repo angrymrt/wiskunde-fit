@@ -2,6 +2,12 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.36.5
+
+### Verbeterd
+
+- **Woordformules zelf typen.** Bij Woordformule opstellen typ je de twee getallen nu in één vak, zoals `3 + 6`, met `· aantal spellen` er al achter. Bij Woordformule met letters typ je de hele formule, zoals `h = 10 + 6d`, in plaats van een keuze te maken.
+
 ## 1.36.4
 
 ### Verbeterd

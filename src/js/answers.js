@@ -48,7 +48,7 @@ function parseNum(s) {
 const VORMEN = ['vereenvoudigd', 'gemengd', 'onecht'];
 // De vorm van een veld, of null bij een veld waarin je geen getal typt.
 const vormVan = (f) =>
-  f.vorm ?? (f.sel || f.teken || f.berekening || f.uitdrukking ? null : 'vrij');
+  f.vorm ?? (f.sel || f.teken || f.berekening || f.uitdrukking || f.som ? null : 'vrij');
 // Leest de vorm van wat de leerling typte: een heel getal, een breuk (t/n) of een gemengd getal
 // (heel t/n), of een kommagetal. Geeft null als het geen getal is.
 function leesVorm(raw) {
@@ -81,6 +81,8 @@ function checkField(f, raw, metVorm = true) {
   if (f.sel) return raw === f.a || (f.ook || []).includes(raw);
   // Een berekening (#262): berekening.js vult BEREKENING in, en laadt met de onderwerpen die zo'n veld hebben.
   if (f.berekening) return !!BEREKENING.klopt && BEREKENING.klopt(f.berekening, raw);
+  // Twee getallen met + of − (#338): ook uit berekening.js.
+  if (f.som) return !!BEREKENING.somKlopt && BEREKENING.somKlopt(f, raw);
   // Een uitdrukking (#304), zoals 12a^3b^6: uitdrukking.js vult UITDRUKKING in.
   if (f.uitdrukking) return !!UITDRUKKING.klopt && UITDRUKKING.klopt(f, raw);
   const v = parseNum(raw);

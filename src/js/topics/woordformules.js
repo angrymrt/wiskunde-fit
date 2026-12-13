@@ -1,6 +1,7 @@
 // Onderwerp: Woordformules. Vraaggeneratoren staan bovenaan, de uitleg en de lijst met vraagsoorten onderaan.
 import { ri, pick, coin, until, Q, qv, near, isNice, rd, d, fr, ap } from '../math.js';
 import { F, H, MC } from './shared.js';
+import { leesSom } from '../berekening.js';
 import { T, dt } from '../typeset.js';
 
 // Een bedrag in euro met twee decimalen als het geen heel getal is: 12,50 en geen 12,5.
@@ -341,24 +342,33 @@ const MAKE = [
     per: (b) => `Per minuut gaat er ${d(b)} meter af.`,
   },
 ];
-const SIGN = ['+', '−'];
 
-// Een woordformule opstellen uit een verhaal. De leerling vult het vaste getal en het getal per
-// keer in en kiest + of −.
+// Een woordformule opstellen uit een verhaal. De leerling typt het vaste getal en het getal per keer,
+// met + of − ertussen (#338). De woorden voor het aantal staan er al achter.
 function wfMake() {
   const c = pick(MAKE),
     a = pick(c.a),
     b = pick(c.b),
     sign = c.up ? '+' : '−',
-    op = c.up ? '+' : '-';
+    op = c.up ? '+' : '-',
+    post = `· ${c.x}`;
+  // Een valkuil die naar de twee getypte getallen kijkt.
+  const opSom =
+    (klopt) =>
+    (v, raw = []) => {
+      const r = leesSom(raw[0], post);
+      return !!r && klopt(r);
+    };
+  const veld = {
+    pre: `${c.y} =`,
+    a: `${d(a)} ${sign} ${d(b)}`,
+    post,
+    som: true,
+    label: 'Twee getallen',
+  };
   return {
-    q: T(`${c.s(a, b)} Vul de getallen in en kies + of −.`),
-    fields: [
-      { ...F(`${c.y} =`, a), label: 'Het getal vooraan' },
-      { sel: SIGN, a: sign, label: 'Plus of min' },
-      { ...F('', b, `· ${c.x}`), label: `Het getal voor ${c.x}` },
-    ],
-    compact: true,
+    q: T(`${c.s(a, b)} Typ de twee getallen met + of − ertussen.`),
+    fields: [veld],
     hint: T(
       'Vooraan staat het getal waarmee je begint. Voor het aantal staat wat er elke keer bij komt of af gaat.',
     ),
@@ -366,32 +376,34 @@ function wfMake() {
     traps: [
       {
         id: 'vast-en-per-omgewisseld',
-        f: (v) => near(v[0], b) && near(v[2], a),
+        f: opSom((r) => near(r.a, b) && near(r.b, a)),
         m: 'Je hebt de getallen omgewisseld. Vooraan staat het getal waarmee je begint, voor het aantal wat er elke keer bij komt of af gaat.',
+      },
+      {
+        id: 'min-in-getal',
+        f: opSom((r) => near(r.b, -b)),
+        m: `Zet geen min voor het getal voor ${c.x}. Typ + als er elke keer iets bij komt, en − als er iets af gaat.`,
       },
       c.up
         ? {
             id: 'toename-als-min',
-            f: (v) => v[1] === '−',
+            f: opSom((r) => r.teken === '-'),
             m: 'Er komt elke keer iets bij. Dan staat er een plus in de formule.',
           }
         : {
             id: 'afname-als-plus',
-            f: (v) => v[1] === '+',
+            f: opSom((r) => r.teken === '+'),
             m: 'Er gaat elke keer iets af. Dan staat er een min in de formule.',
           },
-      {
-        id: 'min-in-getal',
-        f: (v) => near(v[2], -b),
-        m: 'Typ het getal zonder min. Het teken kies je in de lijst.',
-      },
     ],
-    // Na 3 keer: tel stap voor stap op of trek af, en vergelijk met de formule.
-    v: () =>
-      near(
+    // Na 3 keer: tel stap voor stap op of trek af, en vergelijk met de formule in het antwoord.
+    v: () => {
+      const r = leesSom(veld.a);
+      return near(
         [1, 2, 3].reduce((t) => (c.up ? t + b : t - b), a),
-        a + (sign === '+' ? 1 : -1) * b * 3,
-      ),
+        r.a + (r.teken === '+' ? 1 : -1) * r.b * 3,
+      );
+    },
   };
 }
 
