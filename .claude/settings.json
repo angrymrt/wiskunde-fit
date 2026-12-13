@@ -20,6 +20,11 @@
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tokens-hook.js\"",
             "timeout": 120
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/roadmap-week.js\" --hook",
+            "timeout": 60
           }
         ]
       }

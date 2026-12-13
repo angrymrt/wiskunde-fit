@@ -89,6 +89,8 @@ Leg feedback, gevonden fouten, ideeën en open vragen vast als issue op GitHub, 
 
 Elk nieuw issue komt op het [projectbord](https://github.com/users/angrymrt/projects/1) met een Fase. Staat het punt er niet op, dan zet je het erop. Werk aan de code van de site zelf krijgt de Fase Onderhoud, en werk aan hoe we de site bouwen de Fase Ontwikkelproces (zie [BEGRIPPEN.md](BEGRIPPEN.md)). Merken leerlingen er nu iets van, geef het dan Prioriteit Hoog. Een nieuw besluit komt als opmerking in het besluit-issue van het thema, of als nieuw issue met het label `besluit`. Besluiten zijn [issues met het label `besluit`](https://github.com/angrymrt/wiskunde-fit/issues?q=label%3Abesluit), met de reden erbij.
 
+Een sub-issue staat in de roadmap in dezelfde Week als zijn parent-issue. In Claude Code zet de hook in `.claude/settings.json` die Week zelf, na een `gh`-commando dat een issue maakt, een sub-issue koppelt, het bord wijzigt of samenvoegt (`scripts/roadmap-week.js`). Zonder die hook, of na een wijziging met de hand op GitHub, draai je `node scripts/roadmap-week.js`. Een Week die al is ingevuld, blijft staan.
+
 De repository is openbaar, en dus de issues ook. Zet er geen namen of andere gegevens van leerlingen, docenten of ouders in, en geen materiaal uit een boek.
 
 ## Een pull request maken
