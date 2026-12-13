@@ -35,7 +35,7 @@ function somVeld(q, i, pfx, waarde, cl, locked) {
   const f = q.fields[i],
     id = `${pfx}f${i}`,
     attr = (s) => esc(s).replace(/"/g, '&quot;');
-  return `<label class="fld som ${cl}"><span>${T(f.pre)}</span><span class="fin"><input type="text" id="${id}" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100" data-som="${attr(f.post)}" data-pre="${attr(f.pre)}" aria-label="${attr(f.label)}" aria-describedby="${pfx}q ${id}z" value="${attr(waarde ?? '')}" ${locked ? 'disabled' : ''}><span>${T(f.post)}</span></span></label><div class="uitdr-zien" id="${id}z">${somZienHTML(waarde, f.pre, f.post)}</div>`;
+  return `<label class="fld som ${cl}"><span>${T(f.pre)}</span><span class="fin"><input type="text" id="${id}" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100" data-som="${attr(f.post)}" data-pre="${attr(f.pre)}" aria-label="${attr(f.label)}" aria-describedby="${pfx}q ${id}n ${id}z" value="${attr(waarde ?? '')}" ${locked ? 'disabled' : ''}><span>${T(f.post)}</span></span></label><span class="sr" id="${id}n">${esc(f.pre.replace(/\s*=$/, ''))} is: twee getallen, daarachter staat al keer ${esc(f.post.replace(/^·\s*/, ''))}.</span><div class="uitdr-zien" id="${id}z">${somZienHTML(waarde, f.pre, f.post)}</div>`;
 }
 
 // Wat onder het veld staat. Het zichtbare deel is voor een schermlezer verborgen, want die leest de

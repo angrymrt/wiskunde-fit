@@ -5395,6 +5395,16 @@ test('een woordformule: twee getallen met + of − bij 135, de hele formule bij 
     assert.equal(await p.inputValue('#pf0'), '2,5 + 4');
     assert.match(await p.textContent('#pf0z'), /Zo lees ik het: .+ = 2,5 \+ 4 · aantal /);
     await p.screenshot({ path: `${shotDir}woordformule-telefoon.png` });
+    // Met een gewoon toetsenbord in de Rekenhulp is een punt ook een komma, en keer komt er niet in.
+    await p.fill('#pf0', '');
+    await p.focus('#rh-tab-toetsenbord');
+    for (const k of ['2', '.', '5', '*', '-', '1']) await p.keyboard.press(k);
+    assert.equal(await p.inputValue('#pf0'), '2,5 − 1');
+    // Neem over op het tabblad Rekenen zet geen uitkomst in dit vak.
+    await p.click('#rh-tab-rekenen');
+    await p.focus('#rh-tab-rekenen');
+    for (const k of ['3', '+', '6', 'Enter']) await p.keyboard.press(k);
+    assert.equal(await p.isDisabled('#rh-neem'), true);
     await p.goto(at('/formules-met-letters/oefenen?soort=138&seed=k3x9q'));
     await p.waitForSelector('input#pf0[data-zonder-rekenen]');
     assert.equal(await p.$('#pform .stappen-knop'), null);

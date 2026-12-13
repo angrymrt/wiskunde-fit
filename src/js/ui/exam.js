@@ -210,7 +210,7 @@ function answerRows({ q, vals, c }) {
   const to = matchFields(q.fields, vals);
   return q.fields.map((f, i) => [
     label(f, i),
-    `${typed(f.uitdrukking ? stappenOpEenRij(vals[i]) : vals[i])}${f.post && filled(vals[i]) ? ' ' + T(f.post) : ''}`,
+    `${typed(f.uitdrukking ? stappenOpEenRij(vals[i]) : vals[i])}${f.post && filled(vals[i]) && !(f.som && /[a-z]\s*$/i.test(vals[i])) ? ' ' + T(f.post) : ''}`,
     c.each[i],
     rightField(q.fields[to[i]], vals[i]),
   ]);

@@ -260,7 +260,9 @@ function teken() {
   uit.textContent = r?.tekst ? `= ${r.tekst}` : (h().fout ?? '');
   uit.classList.toggle('fout', !r?.tekst && !!h().fout);
   const lijst = velden();
-  paneel.querySelector('#rh-neem').disabled = !r?.tekst || !lijst.length;
+  // In een vak voor twee getallen (#338) past geen uitkomst: daar staat Neem over uit.
+  paneel.querySelector('#rh-neem').disabled =
+    !r?.tekst || !lijst.length || !!lijst[h().doel]?.hasAttribute('data-som');
   // Wat de leerling typte komt als tekst in het paneel, nooit als HTML.
   const veld = lijst[h().doel];
   const doel = veld
@@ -529,7 +531,7 @@ function neemOver() {
   const r = uitkomst(h().som, h().ans);
   const lijst = velden();
   const veld = lijst[h().doel];
-  if (!r?.tekst || !veld) return;
+  if (!r?.tekst || !veld || veld.hasAttribute('data-som')) return;
   veld.value = r.tekst;
   veld.dispatchEvent(new Event('input', { bubbles: true }));
   let tekst = `${veldNaam(veld)} ${r.tekst} ingevuld.`;
@@ -601,6 +603,16 @@ function toetsenbord(e) {
     const t = { '×': '*', '·': '*', '−': '-', Backspace: 'WIS', Enter: 'CONTROLEER' };
     const r = t[e.key] ?? e.key;
     if (/^[0-9a-z+\-*/^(),√ =]$/.test(r) || r === 'WIS' || r === 'CONTROLEER') {
+      e.preventDefault();
+      typ(r);
+    }
+    return;
+  }
+  // Bij twee getallen (#338) alleen cijfers, plus, min en de komma. Een punt is ook een komma.
+  if (h().tab === 'toetsenbord' && rekenToetsen === 'som') {
+    const t = { '.': ',', '−': '-', Backspace: 'WIS', Enter: 'CONTROLEER' };
+    const r = t[e.key] ?? e.key;
+    if (/^[0-9+\-,]$/.test(r) || r === 'WIS' || r === 'CONTROLEER') {
       e.preventDefault();
       typ(r);
     }
