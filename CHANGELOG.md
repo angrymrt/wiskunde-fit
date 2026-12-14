@@ -2,6 +2,12 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.36.6
+
+### Verbeterd
+
+- **Verschoven parabool zelf typen.** Bij Formule na een verschuiving typ je nu de hele formule, zoals `g(x) = 2(x + 3)^2 - 5`, in plaats van een teken te kiezen en losse getallen in te vullen.
+
 ## 1.36.5
 
 ### Verbeterd

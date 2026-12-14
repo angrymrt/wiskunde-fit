@@ -10,16 +10,20 @@ import { esc, T } from '../typeset.js';
 
 // Bij een formule (de optie links, #336) is het veld één regel: de formule zelf. De berekening typt de leerling in het
 // tabblad Stappen van de Rekenhulp.
-function formuleZienHTML(waarde, links) {
+function formuleZienHTML(waarde, links, functie) {
   const lijst = UITDRUKKING.stappen?.(waarde) ?? [],
     s = lijst[lijst.length - 1];
   if (!s) return '';
   // Een andere letter links van =, zoals b = 49, is fout: toon dan niet y = 49.
   const letter = /^\s*([a-z])\s*=\s*\S/i.exec(String(waarde).trim().split('\n')[0])?.[1];
   if (letter && letter.toLowerCase() !== links.toLowerCase())
-    return `<span class="muted">Links van = hoort de letter ${esc(links)}.</span>`;
+    return `<span class="muted">Links van = hoort ${functie ? `${esc(functie)} of` : 'de letter'} ${esc(links)}.</span>`;
+  // Bij een topvorm (#339) is g(x) = goed, maar f(x) = niet.
+  const naam = functie && /^\s*([a-z])\s*\(\s*x\s*\)\s*=/i.exec(String(waarde))?.[1];
+  if (naam && naam.toLowerCase() !== functie[0])
+    return `<span class="muted">Links van = hoort ${esc(functie)} of ${esc(links)}.</span>`;
   if (!UITDRUKKING.lees(s)) return '<span class="muted">Dit kan ik nog niet lezen.</span>';
-  return `<span aria-hidden="true"><span class="muted">Zo lees ik het:</span> ${T(`${links} =`)} ${UITDRUKKING.html(s)}</span><span class="sr">Zo lees ik het: ${esc(links)} is ${esc(UITDRUKKING.zeg(s))}.</span>`;
+  return `<span aria-hidden="true"><span class="muted">Zo lees ik het:</span> ${T(`${functie || links} =`)} ${UITDRUKKING.html(s)}</span><span class="sr">Zo lees ik het: ${esc(functie || links)} is ${esc(UITDRUKKING.zeg(s))}.</span>`;
 }
 
 // Een veld voor twee getallen met + of − (#338), met de woorden vast erachter. Eronder staat de hele formule,
@@ -42,8 +46,8 @@ function somVeld(q, i, pfx, waarde, cl, locked) {
 // opmaak slecht voor. In plaats daarvan staat er een zin in woorden. Het veld verwijst ernaar met
 // aria-describedby, zodat een schermlezer hem voorleest als je naar het veld gaat, en niet bij elke toets.
 // Bij meer stappen leest een schermlezer alleen de laatste stap voor, want daar typt de leerling.
-function zienHTML(waarde, links, eenRegel) {
-  if (links) return formuleZienHTML(waarde, links);
+function zienHTML(waarde, links, eenRegel, functie) {
+  if (links) return formuleZienHTML(waarde, links, functie);
   let lijst = UITDRUKKING.stappen ? UITDRUKKING.stappen(waarde) : [];
   // Bij een ontbinding telt alleen het laatste stuk: x^2 + 5x = x(x + 5) is x(x + 5).
   if (eenRegel) lijst = lijst.slice(-1);
@@ -68,22 +72,25 @@ function uitdrukkingVeld(q, i, pfx, waarde, cl, locked) {
     naam = f.label ? `aria-label="${esc(f.label)}"` : f.pre ? '' : `aria-label="Antwoord ${i + 1}"`,
     links = f.uitdrukking.links,
     product = !!f.uitdrukking.product,
+    topvorm = f.uitdrukking.topvorm,
     tip =
       q.fields.findIndex((g) => g.uitdrukking) !== i
         ? ''
         : product
           ? '<p class="small muted">Typ de ontbinding op één regel, met haakjes.</p>'
-          : links && f.uitdrukking.zonderRekenen
-            ? '<p class="small muted">Typ de formule op één regel.</p>'
-            : links
-              ? `<p class="small muted">Typ de formule op één regel. Een breuk typ je als 2/3${esc(letters)}. Je berekening kun je in de Rekenhulp typen, bij Stappen.</p>`
-              : '<p class="small muted">Een macht typ je als a^3, een wortel als √5 of wortel 5, een breuk als 2a/(3c) en een gemengd getal als 2 1/3. Tussenstappen mogen: zet elke stap op een nieuwe regel. De laatste stap is je antwoord. Nakijken doe je met Controleer, of met Ctrl+Enter.</p>';
+          : topvorm
+            ? '<p class="small muted">Typ de formule op één regel. Een kwadraat typ je als ^2. Je berekening kun je in de Rekenhulp typen, bij Stappen.</p>'
+            : links && f.uitdrukking.zonderRekenen
+              ? '<p class="small muted">Typ de formule op één regel.</p>'
+              : links
+                ? `<p class="small muted">Typ de formule op één regel. Een breuk typ je als 2/3${esc(letters)}. Je berekening kun je in de Rekenhulp typen, bij Stappen.</p>`
+                : '<p class="small muted">Een macht typ je als a^3, een wortel als √5 of wortel 5, een breuk als 2a/(3c) en een gemengd getal als 2 1/3. Tussenstappen mogen: zet elke stap op een nieuwe regel. De laatste stap is je antwoord. Nakijken doe je met Controleer, of met Ctrl+Enter.</p>';
   const attrs = `inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-uitdrukking="${letters}" ${naam} aria-describedby="${pfx}q ${id}z" ${locked ? 'disabled' : ''}`;
   const input =
     links || product
-      ? `<input type="text" id="${id}" ${attrs} maxlength="200" ${product ? 'data-product' : `data-formule="${esc(links)}"${f.uitdrukking.zonderRekenen ? ' data-zonder-rekenen' : ''}`} value="${esc(waarde ?? '').replace(/"/g, '&quot;')}">`
+      ? `<input type="text" id="${id}" ${attrs} maxlength="200" ${product ? 'data-product' : `data-formule="${esc(links)}"${f.uitdrukking.zonderRekenen ? ' data-zonder-rekenen' : ''}${topvorm ? ` data-functie="${esc(topvorm)}"` : ''}`} value="${esc(waarde ?? '').replace(/"/g, '&quot;')}">`
       : `<textarea id="${id}" rows="3" ${attrs} maxlength="600" aria-keyshortcuts="Control+Enter">${esc(waarde ?? '')}</textarea>`;
-  return `<label class="fld uitdr ${cl}">${f.pre ? `<span>${T(f.pre)}</span>` : ''}${input}</label><div class="uitdr-zien" id="${id}z">${zienHTML(waarde, links, product)}</div>${tip}`;
+  return `<label class="fld uitdr ${cl}">${f.pre ? `<span>${T(f.pre)}</span>` : ''}${input}</label><div class="uitdr-zien" id="${id}z">${zienHTML(waarde, links, product, topvorm)}</div>${tip}`;
 }
 
 // Na elke toets in zo'n veld: zet onder het veld hoe het eruitziet.
@@ -93,7 +100,12 @@ function toonUitdrukking(el) {
   const zien = document.getElementById(`${el.id}z`);
   if (zien && som) zien.innerHTML = somZienHTML(el.value, el.dataset.pre, el.dataset.som);
   else if (zien)
-    zien.innerHTML = zienHTML(el.value, el.dataset.formule, el.hasAttribute('data-product'));
+    zien.innerHTML = zienHTML(
+      el.value,
+      el.dataset.formule,
+      el.hasAttribute('data-product'),
+      el.dataset.functie,
+    );
 }
 
 export { somVeld, uitdrukkingVeld, toonUitdrukking };

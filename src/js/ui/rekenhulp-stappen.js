@@ -126,7 +126,7 @@ function zet(form) {
   // Bij een ontbinding (#337) past geen voorbeeld met een som of een oplossing.
   const ontbinding = !!form.querySelector('[data-product]');
   v.placeholder =
-    ontbinding || form.querySelector('[data-zonder-rekenen], [data-som]')
+    ontbinding || form.querySelector('[data-zonder-rekenen], [data-som], [data-functie]')
       ? 'Typ hier je tussenstappen'
       : form.querySelector('[data-formule]')
         ? 'Bijvoorbeeld:\n7 = 2 · 3 + b\nb = 1'
@@ -233,6 +233,8 @@ function veldenVan(form) {
         i,
         el,
         naam: soort === 'formule' ? el.dataset.formule : soort === 'getal' ? (namen[i] ?? '') : '',
+        // Bij een topvorm (#339) mag een regel ook met g(x) = beginnen.
+        functie: el.dataset.functie,
         letter: el.dataset.uitdrukking,
         waarde: el.value ?? '',
         soort,

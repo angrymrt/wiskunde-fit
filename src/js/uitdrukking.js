@@ -414,7 +414,11 @@ const antwoordVan = (raw) => stappen(raw).pop() ?? '';
 // Heeft het veld een letter links van = (de optie links), dan is een andere letter vóór het antwoord
 // fout. Regels erboven, zoals a = 2, tellen niet: alleen de laatste regel, of 'y =' met het antwoord eronder.
 const andereLetter = (f, raw) => {
-  const links = f.uitdrukking?.links;
+  const links = f.uitdrukking?.links,
+    topvorm = f.uitdrukking?.topvorm;
+  const functie =
+    topvorm && String(raw ?? '').match(/^[ \t]*([a-z])[ \t]*\([ \t]*x[ \t]*\)[ \t]*=/im)?.[1];
+  if (functie && functie.toLowerCase() !== topvorm[0]) return true;
   const letter =
     links && String(raw ?? '').match(/^[ \t]*([a-z])[ \t]*=\s*[^\n]*\s*(?![^])/im)?.[1];
   return !!letter && letter.toLowerCase() !== links.toLowerCase();
@@ -675,6 +679,81 @@ function factorGetallen(raw, letter) {
 }
 
 // ---------------------------------------------------------------------------------------------------
+// Topvorm (#339). Met de optie topvorm is het antwoord een formule als a(x − p)² + q, zoals 2(x + 3)^2 - 5:
+// één kwadraat met a als getal ervoor, x vooraan tussen de haakjes, en hoogstens één getal erachter. Met
+// p = 0 staat er x^2 zonder haakjes, en met q = 0 niets achter het kwadraat.
+const NIET_TOPVORM = {
+  uitgeschreven: 'Schrijf het met één kwadraat, als a(x − p)² + q, net als de formule van f.',
+  'geen-kwadraat': 'Schrijf het als een getal keer één kwadraat, zoals 2(x − 1)².',
+  'a-niet-vooraan': 'Zet a als getal vóór het kwadraat, zoals 2(x − 1)² of ½(x − 1)².',
+  'x-niet-vooraan':
+    'Tussen de haakjes hoort eerst x zonder getal ervoor, dan het getal, zoals (x − 4).',
+  'haakjes-niet-samen': 'Neem de getallen tussen de haakjes samen tot één getal.',
+  'q-niet-samen': 'Neem de getallen achter het kwadraat samen tot één getal.',
+};
+const bevatLetter = (n) =>
+  n.k === 'letter' || ['a', 'b'].some((d) => !!n[d]?.k && bevatLetter(n[d]));
+// De delen van een topvorm: { fout } met de reden waarom het dat niet is, of { p, q } van a(x − p)² + q.
+function topvormDelen(r) {
+  const lijst = termen(r.boom.k === 'haakjes' ? r.boom.a : r.boom);
+  if (lijst.some(({ n, op }) => op && n.k === 'min')) return { fout: 'plus-en-min' };
+  const met = lijst.filter(({ n }) => bevatLetter(n)),
+    los = lijst.filter(({ n }) => !bevatLetter(n));
+  if (met.length !== 1) return { fout: 'uitgeschreven' };
+  if (los.length > 1) return { fout: 'q-niet-samen' };
+  let q = 0;
+  if (los.length) {
+    const { n, op } = los[0],
+      k = n.k === 'min' ? n.a : n,
+      fout = k.k === '/' ? breukFout(k, false, {}) : termFout(n, false);
+    if (fout) return { fout };
+    const g = getalVan(waarde(n));
+    if (g) q = ((op === '-' ? -1 : 1) * g.n) / g.d;
+  }
+  let n = met[0].n;
+  // Staat er al een + of − vóór de term, dan mag a niet ook nog een min tussen haakjes hebben.
+  const teken = !!met[0].op || n.k === 'min';
+  if (n.k === 'min') n = n.a;
+  if (n.k === 'min') return { fout: 'plus-en-min' };
+  if (n.k === '/') return { fout: 'a-niet-vooraan' };
+  const fs = factoren(n);
+  while (fs[0].k === 'min') fs.splice(0, 1, ...factoren(fs[0].a));
+  const kwadraat = fs.pop();
+  if (fs.length > 1)
+    return {
+      fout: fs.every((f) => kaal(f).n.k === 'getal') ? 'getallen-niet-samen' : 'geen-kwadraat',
+    };
+  if (fs.length) {
+    const { n: a, min } = kaal(fs[0]);
+    if (min && teken) return { fout: 'plus-en-min' };
+    if (a.k !== 'getal') return { fout: 'a-niet-vooraan' };
+    if (getalFout(a)) return { fout: 'breuk-niet-vereenvoudigd' };
+  }
+  if (kwadraat.k !== 'macht' || kwadraat.e !== 2 || kwadraat.eb)
+    return { fout: kwadraat.k === 'getal' ? 'a-niet-vooraan' : 'geen-kwadraat' };
+  const g = kwadraat.a;
+  if (g.k === 'letter') return { p: 0, q };
+  if (g.k !== 'haakjes') return { fout: 'geen-kwadraat' };
+  const binnen = termen(g.a);
+  if (binnen.length === 1 && binnen[0].n.k === 'letter') return { p: 0, q };
+  if (binnen.length !== 2) return { fout: 'haakjes-niet-samen' };
+  const [x, t] = binnen;
+  if (x.n.k !== 'letter') return { fout: 'x-niet-vooraan' };
+  if (t.n.k === 'min') return { fout: 'plus-en-min' };
+  if (t.n.k !== 'getal') return { fout: 'haakjes-niet-samen' };
+  if (!t.n.q.n) return { fout: 'term-nul' };
+  if (getalFout(t.n)) return { fout: 'breuk-niet-vereenvoudigd' };
+  return { p: ((t.op === '+' ? -1 : 1) * t.n.q.n) / t.n.q.d, q };
+}
+// p en q van een antwoord als a(x − p)² + q, of null. Voor een valkuil.
+function topGetallen(raw) {
+  const r = lees(antwoordVan(raw));
+  if (!r) return null;
+  const d = topvormDelen(r);
+  return d.fout ? null : d;
+}
+
+// ---------------------------------------------------------------------------------------------------
 // Nakijken. Een veld met een uitdrukking heeft het goede antwoord als tekst in a, zoals '12a^3b^6', en
 // de opties in uitdrukking (zie UF). Geeft { gelijk, fout, goed }: gelijk als de waarde klopt, fout met
 // de reden als het niet herleid is, en goed als het allebei klopt.
@@ -685,7 +764,7 @@ function oordeel(f, raw) {
     return { gelijk: false, fout: null, goed: false };
   let fout = null;
   try {
-    fout = f.uitdrukking.product ? ontbondenFout(r) : herleidFout(r, f.uitdrukking, v);
+    fout = vormFout(r, f.uitdrukking, v);
   } catch (e) {
     // Een getal dat te groot is om na te gaan: dan telt het als herleid.
     if (e !== KAPOT) throw e;
@@ -693,6 +772,13 @@ function oordeel(f, raw) {
   return { gelijk: true, fout, goed: !fout };
 }
 const uitdrukkingKlopt = (f, raw) => oordeel(f, raw).goed;
+// Waarom een gelijk antwoord toch niet de gevraagde vorm heeft, of null.
+const vormFout = (r, opties, verwacht) =>
+  opties.product
+    ? ontbondenFout(r)
+    : opties.topvorm
+      ? (topvormDelen(r).fout ?? null)
+      : herleidFout(r, opties, verwacht);
 
 // De valkuilen voor een antwoord dat klopt maar niet herleid is, een per reden. Ze vallen alleen als elk
 // veld goed is of gelijk maar niet herleid, net als bij de vorm van een breuk (vormTraps in answers.js).
@@ -727,7 +813,13 @@ function herleidValkuilen(fields) {
   const ontbonden = fields.some((f) => f.uitdrukking?.product)
     ? Object.entries(NIET_ONTBONDEN)
     : [];
-  return [...ontbonden, ...herleid].map(([id, m]) => ({
+  const topvorm = fields.some((f) => f.uitdrukking?.topvorm)
+    ? Object.entries(NIET_TOPVORM).map(([id, m]) => [
+        id,
+        `Je antwoord klopt, maar niet in deze vorm. ${m}`,
+      ])
+    : [];
+  return [...ontbonden, ...topvorm, ...herleid].map(([id, m]) => ({
     id,
     f: (v, raw) => reden(raw) === id,
     m,
@@ -851,6 +943,8 @@ function zeg(n) {
 // - links: de letter links van =, bij een formule. De leerling mag die erbij typen, maar geen andere.
 // - product: true als het antwoord een product van factoren moet zijn (#337), zoals (x + 2)(x − 9). Het
 //   veld is dan één regel.
+// - topvorm: de naam van de functie, zoals 'g(x)', als het antwoord een formule als a(x − p)² + q moet
+//   zijn (#339), zoals 2(x + 3)^2 - 5. Geef ook links, zoals 'y': de leerling mag y = of g(x) = erbij typen.
 // - zonderRekenen: true bij een formule waar niets uit te rekenen is (#338). Dan zegt het veld niets over
 //   een berekening.
 // toon is het goede antwoord als HTML, voor de uitslag van de proeftoets.
@@ -859,7 +953,7 @@ function UF(pre, a, opties = {}) {
   if (!r) throw new Error(`Het antwoord is niet te lezen: ${a}`);
   const letters = opties.letters ?? [...new Set(normaal(a).match(/[a-z]/g) ?? [])].sort().join('');
   const f = { pre, a, uitdrukking: { ...opties, letters }, toon: html(r.boom) };
-  const fout = opties.product ? ontbondenFout(r) : herleidFout(r, f.uitdrukking, r);
+  const fout = vormFout(r, f.uitdrukking, r);
   if (fout) throw new Error(`Het antwoord ${a} is niet herleid: ${fout}`);
   return f;
 }
@@ -911,7 +1005,9 @@ function metUitdrukking(q) {
             {
               id: 'andere-letter',
               f: (v, raw = []) => andereLetter(f, raw[i]),
-              m: `Links van = hoort de letter ${f.uitdrukking.links}.`,
+              m: f.uitdrukking.topvorm
+                ? `Links van = hoort ${f.uitdrukking.topvorm} of ${f.uitdrukking.links}.`
+                : `Links van = hoort de letter ${f.uitdrukking.links}.`,
             },
           ]
         : [],
@@ -978,6 +1074,8 @@ export {
   antwoordVan,
   metUitdrukking,
   factorGetallen,
+  topGetallen,
+  NIET_TOPVORM,
   ontbondenFout,
   NIET_ONTBONDEN,
   lees as leesUitdrukking,

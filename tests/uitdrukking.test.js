@@ -615,3 +615,42 @@ test('Neem over zet bij een ontbinding (#337) alleen een product in het veld', (
   for (const regel of ['3 + -7 = -4', '3 · 7 = 21', 'x^2 + 10x + 21'])
     assert.match(overnemen(regel, velden).reden, /nog geen ontbinding/, regel);
 });
+
+test('een topvorm (#339): a(x − p)² + q, niet uitgeschreven en met de getallen samen', () => {
+  const opties = { links: 'y', topvorm: 'g(x)' };
+  // Niet met uitslag, want die leest geen 'y =' ervoor.
+  const bij = (a, lijst, verwacht) => {
+    for (const raw of lijst) {
+      const o = oordeel(veld(a, opties), raw);
+      assert.equal(o.goed ? 'goed' : o.gelijk ? o.fout : 'fout', verwacht, `${raw} bij ${a}`);
+    }
+  };
+  const a = '2(x + 3)^2 - 5';
+  bij(a, ['2(x+3)^2-5', 'y = 2(x + 3)² − 5', 'g(x) = 2(x+3)^2 - 5', '-5 + 2(x+3)^2'], 'goed');
+  bij(a, ['2x^2 + 12x + 13'], 'uitgeschreven');
+  bij(a, ['2(x+3)^2 + 4 - 9'], 'q-niet-samen');
+  bij(a, ['2(x+1+2)^2 - 5'], 'haakjes-niet-samen');
+  bij(a, ['2(x - -3)^2 - 5', '2(x+3)^2 + -5'], 'plus-en-min');
+  bij(a, ['2(x+3)(x+3) - 5'], 'geen-kwadraat');
+  bij(a, ['2(3+x)^2 - 5'], 'x-niet-vooraan');
+  bij(a, ['(x+3)^2*2 - 5'], 'a-niet-vooraan');
+  bij(a, ['2(x-3)^2 - 5', '2(x+3)^2', 'f(x) = 2(x+3)^2 - 5', 'x = 2(x+3)^2 - 5'], 'fout');
+  bij('-1/2(x - 6)^2 - 5', ['−½(x − 6)² − 5', '-0,5(x-6)^2-5'], 'goed');
+  bij('-1/2(x - 6)^2 - 5', ['-(x-6)^2/2 - 5'], 'a-niet-vooraan');
+  bij('-1/2(x - 6)^2 - 5', ['-2/4(x-6)^2 - 5'], 'breuk-niet-vereenvoudigd');
+  bij('-(x - 2)^2', ['-(x-2)^2', '-1(x-2)^2', '(-1)(x-2)^2'], 'goed');
+  // Twee minnen voor a is niet samengenomen.
+  bij(a, ['-(-2)(x+3)^2 - 5', '-5 - (-2)(x+3)^2'], 'plus-en-min');
+  bij('-2(x + 3)^2 - 5', ['-5 + (-2)(x+3)^2'], 'plus-en-min');
+  bij('-(x - 2)^2', ['-(x-2)^2 + 0'], 'term-nul');
+  bij('-(x - 3)^2 + 5', ['5 - (x-3)^2'], 'goed');
+  bij('0,3x^2 - 4', ['0,3x^2-4', '3/10x^2 - 4'], 'goed');
+  bij('0,3x^2 - 4', ['0,3(x+0)^2-4'], 'term-nul');
+});
+
+test('Neem over zet bij een topvorm (#339) ook g(x) = in het veld', () => {
+  const velden = [{ soort: 'formule', naam: 'y', letter: 'x', functie: 'g(x)' }];
+  for (const regel of ['g(x) = 2(x + 3)^2 - 5', 'y = 2(x + 3)^2 - 5', '2(x + 3)^2 - 5'])
+    assert.deepEqual(overnemen(regel, velden).vul, [[0, '2(x + 3)^2 - 5']], regel);
+  assert.match(overnemen('q = 4 - 9', velden).reden, /g\(x\) = /);
+});
