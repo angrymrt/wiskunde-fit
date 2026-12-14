@@ -1,20 +1,12 @@
 // Onderwerp: Procentuele verandering. Vraaggeneratoren staan bovenaan, de uitleg en de lijst met vraagsoorten onderaan.
 import { ri, pick, coin, near, rd, isNice, d, until } from '../math.js';
-import { F, RF, needRound, euro } from './shared.js';
+import { F, RF, needRound, euro, mn, dots, missTrap } from './shared.js';
 import { T } from '../typeset.js';
 
 // Een percentage zoals in het boek: afgerond op één decimaal, ook als dat een 0 is (≈ 5,0%).
 // Een percentage dat precies uitkomt, zoals 25%, krijgt geen decimaal erbij.
 const pc = (x) => (isNice(x, 1) ? d(x) : rd(x, 1).toFixed(1).replace('.', ','));
 const eq = (x) => `${isNice(x, 1) ? '=' : '≈'} ${pc(x)}`;
-// Een getal met een niet-afgeronde staart, zoals 1,0399... in het boek.
-function dots(x, k = 4) {
-  if (isNice(x, k)) return d(x);
-  const s = x.toFixed(k + 4);
-  return `${s.slice(0, s.indexOf('.') + k + 1).replace('.', ',')}...`;
-}
-// Een melding na een valkuil is gewone tekst, dus met een echt minteken.
-const mn = (x) => d(x).replace('-', '−');
 // De vermenigvuldigingsfactor bij een verandering { p, up }: +16% geeft 1,16 en −12% geeft 0,88.
 const fac = (c) => rd((100 + (c.up ? c.p : -c.p)) / 100, 6);
 const signed = (c) => (c.up ? c.p : -c.p);
@@ -23,19 +15,6 @@ const joinAnd = (xs) =>
 // De zin bij een rondingsvraag over geld.
 const centen = (fs) => (fs.some((f) => f.round != null) ? ' Rond af op centen.' : '');
 
-// Een valkuil voor veld i: de leerling vult een getal uit ws in dat je met een bekende fout krijgt,
-// ook als hij dat zelf afrondt (tol). allow is hoeveel het goede antwoord na afronden mag schelen.
-// Een fout getal dat te dicht bij het goede antwoord ligt, telt niet mee.
-function miss(id, i, ws, right, tol, allow, m) {
-  const wrong = ws.filter((w) => Number.isFinite(w) && Math.abs(w - right) > tol + allow + 1e-9);
-  return wrong.length
-    ? {
-        id,
-        f: (v) => Number.isFinite(v[i]) && wrong.some((w) => Math.abs(v[i] - w) <= tol + 1e-9),
-        m,
-      }
-    : null;
-}
 // Afronden op 1 decimaal: een fout percentage mag de leerling ook zelf hebben afgerond.
 const PCT = [0.05, 0.05];
 // Geld op centen.
@@ -111,7 +90,7 @@ function partOf() {
       ...(bare ? [] : [`Dat zijn ${d(ans)} ${c.unit}.`]),
     ],
     traps: [
-      miss(
+      missTrap(
         'komma-verschoven',
         0,
         [10, 0.1, 100, 0.01].map((k) => rd(ans * k, 6)),
@@ -155,7 +134,7 @@ function shareOf() {
     hint: 'Deel het deel door het totaal en vermenigvuldig met 100%.',
     steps: [`{${d(x)}/${t}}*100% ${eq(pct)}%`],
     traps: [
-      miss(
+      missTrap(
         'keer-100-vergeten',
         0,
         [x / t],
@@ -163,7 +142,7 @@ function shareOf() {
         ...PCT,
         'Je hebt het deel als kommagetal berekend. Vermenigvuldig nog met 100% om er een percentage van te maken.',
       ),
-      miss(
+      missTrap(
         'deling-omgedraaid',
         0,
         [(t / x) * 100, t / x],
@@ -253,8 +232,8 @@ function s41change() {
       `Dus de procentuele ${word} is ${pc(A)}%.`,
     ],
     traps: [
-      miss('min-teken', 0, [-A], A, ...PCT, msgSign),
-      miss(
+      missTrap('min-teken', 0, [-A], A, ...PCT, msgSign),
+      missTrap(
         'gedeeld-door-nieuw',
         0,
         [(Math.abs(n - o) / n) * 100],
@@ -262,7 +241,7 @@ function s41change() {
         ...PCT,
         'Je hebt door het nieuwe getal gedeeld. Deel het verschil door oud, het getal van vóór de verandering.',
       ),
-      miss(
+      missTrap(
         'nieuw-gedeeld-door-oud',
         0,
         [(n / o) * 100],
@@ -270,7 +249,7 @@ function s41change() {
         ...PCT,
         'Je hebt nieuw gedeeld door oud. Dat is het nieuwe getal als percentage van het oude. Deel het verschil nieuw − oud door oud.',
       ),
-      miss(
+      missTrap(
         'verschil-geen-procent',
         0,
         [Math.abs(n - o)],
@@ -320,11 +299,12 @@ function pctToFactor() {
       `De {{vermenigvuldigingsfactor|vermenigvuldigingsfactor}} is ${d(f)}.`,
     ],
     traps: [
-      miss('alleen-het-procent', 0, [p / 100, p], f, 1e-6, 0, ONLY_PCT),
-      miss('factor-als-procent', 0, [f * 100], f, 1e-6, 0, FACTOR_IS_PCT),
-      p < 100 && miss('toename-afname-omgedraaid', 0, [fac({ p, up: !up })], f, 1e-6, 0, UP_DOWN),
+      missTrap('alleen-het-procent', 0, [p / 100, p], f, 1e-6, 0, ONLY_PCT),
+      missTrap('factor-als-procent', 0, [f * 100], f, 1e-6, 0, FACTOR_IS_PCT),
+      p < 100 &&
+        missTrap('toename-afname-omgedraaid', 0, [fac({ p, up: !up })], f, 1e-6, 0, UP_DOWN),
       p < 10 &&
-        miss(
+        missTrap(
           'komma-verschoven',
           0,
           [rd(1 + (up ? p : -p) / 10, 6)],
@@ -360,10 +340,11 @@ function wordToFactor() {
     hint: 'Bedenk hoeveel procent het nieuwe getal is van het oude. Deel dat percentage door 100.',
     steps: [step, `De {{vermenigvuldigingsfactor|vermenigvuldigingsfactor}} is ${d(f)}.`],
     traps: [
-      p && miss('alleen-het-procent', 0, [Math.abs(p) / 100, Math.abs(p)], f, 1e-6, 0, ONLY_PCT),
-      miss('factor-als-procent', 0, [f * 100], f, 1e-6, 0, FACTOR_IS_PCT),
+      p &&
+        missTrap('alleen-het-procent', 0, [Math.abs(p) / 100, Math.abs(p)], f, 1e-6, 0, ONLY_PCT),
+      missTrap('factor-als-procent', 0, [f * 100], f, 1e-6, 0, FACTOR_IS_PCT),
       f < 1 &&
-        miss(
+        missTrap(
           'toename-afname-omgedraaid',
           0,
           [1 / f, 2 - f],
@@ -402,7 +383,7 @@ function factorToPct() {
       `Dus een ${a} van ${d(p)}%.`,
     ],
     traps: [
-      miss(
+      missTrap(
         'factor-als-procent',
         1,
         [f * 100],
@@ -411,7 +392,7 @@ function factorToPct() {
         0,
         `Bij × ${mn(f)} hoort ${mn(f * 100)}%. De verandering is hoeveel dat van 100% verschilt.`,
       ),
-      miss(
+      missTrap(
         'keer-100-vergeten',
         1,
         [p / 100],
@@ -512,7 +493,7 @@ function s41new() {
     ),
     steps,
     traps: [
-      miss(
+      missTrap(
         'alleen-de-verandering',
         0,
         [(o * p) / 100],
@@ -520,9 +501,9 @@ function s41new() {
         ...tol,
         `Dit is hoeveel er ${up ? 'bij komt' : 'af gaat'}. Gebruik de vermenigvuldigingsfactor, dan krijg je in één keer het nieuwe getal.`,
       ),
-      miss('toename-afname-omgedraaid', 0, [o * fac({ p, up: !up })], x, ...tol, UP_DOWN),
+      missTrap('toename-afname-omgedraaid', 0, [o * fac({ p, up: !up })], x, ...tol, UP_DOWN),
       p < 10 &&
-        miss(
+        missTrap(
           'komma-verschoven',
           0,
           [o * (1 + (up ? p : -p) / 10)],
@@ -555,7 +536,7 @@ function chainText(ch, kind, y0) {
 const factorsText = (ch) =>
   joinAnd(ch.map((c) => `${c.up ? '+' : '-'}${d(c.p)}% geeft × ${d(fac(c))}`));
 const factorCalc = (ch, fx) =>
-  `vermenigvuldigingsfactor = ${ch.map((c) => d(fac(c))).join('*')} = ${dots(fx)}`;
+  `vermenigvuldigingsfactor = ${ch.map((c) => d(fac(c))).join('*')} = ${dots(fx, 4)}`;
 const CHAIN_SUBJ = [
   ['De prijs van een concertkaartje', 'prijs', 'de prijs'],
   ['De prijs van een treinabonnement', 'prijs', 'de prijs'],
@@ -599,12 +580,12 @@ function s41chain() {
     steps: [
       factorsText(ch),
       factorCalc(ch, fx),
-      `× ${dots(fx)} hoort bij ${dots(pctF, 2)}%`,
+      `× ${dots(fx, 4)} hoort bij ${dots(pctF, 2)}%`,
       up ? `${dots(pctF, 2)}% - 100% ${eq(A)}%` : `100% - ${dots(pctF, 2)}% ${eq(A)}%`,
       `Dus in totaal een ${a} van ${pc(A)}%.`,
     ],
     traps: [
-      miss(
+      missTrap(
         'procenten-opgeteld',
         1,
         [Math.abs(sum)],
@@ -612,7 +593,7 @@ function s41chain() {
         ...PCT,
         'Percentages na elkaar tel je niet op, want elke verandering gaat over een ander getal. Vermenigvuldig de vermenigvuldigingsfactoren.',
       ),
-      miss(
+      missTrap(
         'factor-als-procent',
         1,
         [pctF],
@@ -620,7 +601,7 @@ function s41chain() {
         ...PCT,
         `Bij de vermenigvuldigingsfactor hoort ${mn(rd(pctF, 1))}%. De verandering is hoeveel dat van 100% verschilt.`,
       ),
-      miss(
+      missTrap(
         'keer-100-vergeten',
         1,
         [A / 100],
@@ -698,7 +679,7 @@ function s41chainNew() {
     steps = [
       factorsText(ch),
       factorCalc(ch, fx),
-      `nieuw = ${dots(fx)}*${euro(o)} ${isNice(x, 2) ? '=' : '≈'} ${euro(rd(x, 2))}`,
+      `nieuw = ${dots(fx, 4)}*${euro(o)} ${isNice(x, 2) ? '=' : '≈'} ${euro(rd(x, 2))}`,
       `Eind ${yl} kost ${short} ${euro(rd(x, 2))} euro.`,
     ];
     tol = EUR;
@@ -730,7 +711,7 @@ function s41chainNew() {
     steps = [
       factorsText(ch),
       factorCalc(ch, fx),
-      `nieuw = ${dots(fx)}*${o} = ${x}`,
+      `nieuw = ${dots(fx, 4)}*${o} = ${x}`,
       ctx.say(x, yl),
     ];
     tol = [0.5, 0];
@@ -744,7 +725,7 @@ function s41chainNew() {
     ),
     steps,
     traps: [
-      miss(
+      missTrap(
         'procenten-opgeteld',
         0,
         [o * (1 + sum / 100)],
@@ -752,7 +733,7 @@ function s41chainNew() {
         ...tol,
         'Percentages na elkaar tel je niet op, want elke verandering gaat over een ander getal. Vermenigvuldig de vermenigvuldigingsfactoren.',
       ),
-      miss(
+      missTrap(
         'factor-afgerond',
         0,
         [o * rd(fx, 2), o * rd(fx, 3)],
@@ -760,7 +741,7 @@ function s41chainNew() {
         ...tol,
         'Je hebt de vermenigvuldigingsfactor afgerond. Reken door met de factor die niet is afgerond, en rond pas het antwoord af.',
       ),
-      miss(
+      missTrap(
         'alleen-de-verandering',
         0,
         [o * Math.abs(fx - 1)],

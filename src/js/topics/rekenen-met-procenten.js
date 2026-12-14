@@ -1,35 +1,17 @@
 // Onderwerp: Rekenen met procenten. Vraaggeneratoren staan bovenaan, de uitleg en de lijst met vraagsoorten onderaan.
 import { ri, pick, coin, near, rd, isNice, d, until } from '../math.js';
-import { F, RF, H, needRound, euro, group } from './shared.js';
+import { F, RF, H, needRound, euro, group, mn, dots, missTrap } from './shared.js';
 import { T, schema } from '../typeset.js';
 
 const g = (x) => group(d(x));
 // Geld: op centen, of zonder komma als het een heel bedrag is.
 const eu = (x) => group(euro(rd(x, 2)));
-// Een getal met een niet-afgeronde staart, zoals 22 191,01... in het boek.
-const dots = (x, k = 2) =>
-  isNice(x, k) ? g(x) : `${group(d(Math.trunc(x * 10 ** k) / 10 ** k))}...`;
-// Een melding na een valkuil is gewone tekst, dus met een echt minteken.
-const mn = (x) => g(x).replace('-', '−');
 // Hoe nauwkeurig een antwoord is: tol is hoeveel een fout getal mag schelen als de leerling het zelf
 // afrondt, allow hoeveel het goede antwoord na afronden scheelt.
 const EUR = [0.005, 0];
 const WHOLE = [0.5, 0];
 const tolFor = (round) => (round == null ? WHOLE : [0.5 * 10 ** -round, 0.5 * 10 ** -round]);
 
-// Een valkuil voor veld i: de leerling vult een getal uit ws in dat je met een bekende fout krijgt,
-// ook als hij dat zelf afrondt (tol). Een fout getal dat te dicht bij het goede antwoord ligt, telt
-// niet mee.
-function miss(id, i, ws, right, tol, allow, m) {
-  const wrong = ws.filter((w) => Number.isFinite(w) && Math.abs(w - right) > tol + allow + 1e-9);
-  return wrong.length
-    ? {
-        id,
-        f: (v) => Number.isFinite(v[i]) && wrong.some((w) => Math.abs(v[i] - w) <= tol + 1e-9),
-        m,
-      }
-    : null;
-}
 // Een valkuil bij grote getallen, met een marge in procenten (r): een leerling rondt een fout
 // getal vaak grof af. Alleen fouten die minstens een factor 2 schelen, zoals een verschoven komma.
 function far(id, i, ws, right, r, m) {
@@ -296,7 +278,7 @@ function roundBig() {
       `${g(x)} ≈ ${g(r)}, oftewel ${g(r / k)} ${one}.`,
     ],
     traps: [
-      miss(
+      missTrap(
         'nullen-vergeten',
         0,
         [r / k],
@@ -305,7 +287,7 @@ function roundBig() {
         0,
         `Je hebt het aantal ${word} gegeven, dus ${g(r / k)} ${one}. Schrijf het hele getal, met de nullen erachter.`,
       ),
-      miss(
+      missTrap(
         'te-grof-afgerond',
         0,
         coarse,
@@ -523,7 +505,7 @@ function backTraps(i, b) {
   const f = fac(b.p, b.up),
     P = d(b.p);
   return [
-    miss(
+    missTrap(
       'nieuw-keer-factor',
       i,
       [b.n * f],
@@ -531,7 +513,7 @@ function backTraps(i, b) {
       ...b.tol,
       `Je hebt nieuw keer ${d(f)} gedaan. Je weet nieuw, dus reken terug: deel door de vermenigvuldigingsfactor, oud = nieuw / ${d(f)}.`,
     ),
-    miss(
+    missTrap(
       'procent-van-nieuw',
       i,
       [b.n * fac(b.p, !b.up)],
@@ -539,7 +521,7 @@ function backTraps(i, b) {
       ...b.tol,
       `Je hebt ${P}% van nieuw ${b.up ? 'afgehaald' : 'erbij gedaan'}. Maar de ${P}% hoort bij oud, niet bij nieuw. Deel nieuw door de vermenigvuldigingsfactor ${d(f)}.`,
     ),
-    miss(
+    missTrap(
       'alleen-de-verandering',
       i,
       [(b.n * b.p) / 100],
@@ -697,7 +679,7 @@ function wholeTraps(i, w) {
   const P = d(w.p),
     q = d(w.p / 100);
   return [
-    miss(
+    missTrap(
       'deel-keer-procent',
       i,
       [(w.x * w.p) / 100, w.x * w.p],
@@ -705,7 +687,7 @@ function wholeTraps(i, w) {
       ...w.tol,
       `Je hebt ${w.show(w.x)} keer ${P}% gedaan. Maar ${w.show(w.x)} is zelf al ${P}% van het totaal. Je weet deel, dus deel door ${q}.`,
     ),
-    miss(
+    missTrap(
       'gedeeld-door-procent',
       i,
       [w.x / w.p],
@@ -762,7 +744,7 @@ function backThenOn() {
       ],
       traps: [
         ...backTraps(0, b),
-        miss(
+        missTrap(
           'niet-eerst-terug',
           1,
           [n * f2],
@@ -770,7 +752,7 @@ function backThenOn() {
           ...EUR,
           `Je hebt de verhoging over de prijs met korting berekend. Reken eerst terug naar de prijs zonder korting, en verhoog die met ${p2}%.`,
         ),
-        miss(
+        missTrap(
           'procenten-opgeteld',
           1,
           [n * fac(p1 + p2, true)],
@@ -801,7 +783,7 @@ function backThenOn() {
     ],
     traps: [
       ...backTraps(0, b),
-      miss(
+      missTrap(
         'niet-eerst-terug',
         1,
         [n * 1.21],
@@ -809,7 +791,7 @@ function backThenOn() {
         ...EUR,
         'Je hebt 21% btw berekend over het bedrag dat al btw bevat. Reken eerst terug naar het bedrag zonder btw.',
       ),
-      miss(
+      missTrap(
         'procenten-opgeteld',
         1,
         [n * 1.12],
@@ -896,7 +878,7 @@ function partOfPart() {
         a[1],
         b[1],
       ),
-      miss(
+      missTrap(
         'stap-overgeslagen',
         1,
         [x / (p1 / 100)],
@@ -976,7 +958,7 @@ function twoBack() {
         b[1],
       ),
       s &&
-        miss(
+        missTrap(
           'procenten-opgeteld',
           1,
           [n / (1 + s / 100)],

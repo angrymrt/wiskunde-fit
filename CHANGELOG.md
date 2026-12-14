@@ -2,6 +2,12 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.36.7
+
+### Verbeterd
+
+- **Rekenen met procenten.** Komt een uitkomst in de uitwerking niet precies uit, dan zie je voor de puntjes nu altijd twee decimalen, zoals `22 362,20...` in plaats van `22 362,2...`.
+
 ## 1.36.6
 
 ### Verbeterd

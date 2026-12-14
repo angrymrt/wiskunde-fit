@@ -102,6 +102,18 @@ function miss(i, ws, right, tol, allow = 0) {
     ? (v) => Number.isFinite(v[i]) && wrong.some((w) => Math.abs(v[i] - w) <= tol + 1e-9)
     : null;
 }
+// Een valkuil met id en melding voor veld i, zoals miss en trap samen. Hier telt een fout getal dat
+// dicht bij 0 ligt wel mee.
+function missTrap(id, i, ws, right, tol, allow, m) {
+  const wrong = ws.filter((w) => Number.isFinite(w) && Math.abs(w - right) > tol + allow + 1e-9);
+  return wrong.length
+    ? {
+        id,
+        f: (v) => Number.isFinite(v[i]) && wrong.some((w) => Math.abs(v[i] - w) <= tol + 1e-9),
+        m,
+      }
+    : null;
+}
 // Eén valkuil voor dezelfde fout in een of meer velden.
 function trap(id, m, ...fs) {
   const ts = fs.filter(Boolean);
@@ -366,6 +378,13 @@ function group(s) {
     a = neg ? w.slice(1) : w,
     g = a.length > 4 ? a.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : a;
   return `${neg ? '-' : ''}${g}${f ? `,${f}` : ''}`;
+}
+// Een uitkomst die niet precies uitkomt, met drie puntjes: 2,82... Komt hij precies uit op k
+// decimalen, dan zonder puntjes.
+function dots(x, k = 2) {
+  if (isNice(x, k)) return group(d(x));
+  const s = x.toFixed(k + 4);
+  return `${group(s.slice(0, s.indexOf('.') + k + 1).replace('.', ','))}...`;
 }
 // Een berekening als rij tekens, zoals [4, '*', '(', 5, '-', -2, ')'], als tekst voor T: 4 * (5 - -2).
 // Een negatief getal staat zonder haakjes, zoals in het boek.
@@ -730,6 +749,7 @@ export {
   reeks,
   LV,
   group,
+  dots,
   H,
   F,
   RF,
@@ -738,6 +758,7 @@ export {
   orFields,
   flipTrap,
   miss,
+  missTrap,
   trap,
   MC,
   plug,
