@@ -886,7 +886,7 @@ function s390bereikt() {
       `Los de bijbehorende vergelijking op: ${f} = ${d(g)}`,
       `${quad(diff, [2, 1, 0], 't')} = 0`,
       `a = ${d(a)}, b = ${d(b)} en c = ${d(diff[2])}`,
-      `D = ${b < 0 ? `(${d(b)})^2` : `${d(b)}^2`} - 4*${d(a)}*${diff[2] < 0 ? `(${d(diff[2])})` : d(diff[2])} = ${d(rd(b * b, 6))} ${rd(4 * a * diff[2], 6) > 0 ? '-' : '+'} ${d(Math.abs(rd(4 * a * diff[2], 6)))} = ${d(D)}`,
+      `D = ${b < 0 ? `(${d(b)})^2` : `${d(b)}^2`} - 4*${a < 0 ? `(${d(a)})` : d(a)}*${diff[2] < 0 ? `(${d(diff[2])})` : d(diff[2])} = ${d(rd(b * b, 6))} ${rd(4 * a * diff[2], 6) > 0 ? '-' : '+'} ${d(Math.abs(rd(4 * a * diff[2], 6)))} = ${d(D)}`,
       ja
         ? `D > 0, dus de vergelijking heeft twee oplossingen. De grafiek snijdt de lijn ${V} = ${d(g)} en ligt daartussen ${kant} die lijn.`
         : `D < 0, dus de vergelijking heeft geen oplossing. De grafiek snijdt de lijn ${V} = ${d(g)} niet: hij blijft ${dal ? 'boven' : 'onder'} die lijn.`,
