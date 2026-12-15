@@ -938,9 +938,9 @@ function s389abc() {
             `A en B liggen op de lijn y = ${R[2]}, dus A(${d(w2(r))}; ${d(R[2])}) en B(${d(w2(s))}; ${d(R[2])}).`,
           ]
         : [
-            `Vul de x-coördinaten in bij ${g}, met de x die de Rekenhulp onthoudt en niet met de afgeronde x.`,
-            `${g}(x) = ${quad(R)} ≈ ${d(w2(ya))}, dus A(${d(w2(r))}; ${d(w2(ya))}).`,
-            `${g}(x) = ${quad(R)} ≈ ${d(w2(yb))}, dus B(${d(w2(s))}; ${d(w2(yb))}).`,
+            `Vul de x-coördinaten in bij ${g}. Reken liever met de exacte x (met de wortel, of ANS direct na het berekenen van die x) dan met de afgeronde x.`,
+            `Voor A is x ≈ ${d(w2(r))}: ${g}(x) = ${quad(R)} ≈ ${d(w2(ya))}, dus A(${d(w2(r))}; ${d(w2(ya))}).`,
+            `Voor B is x ≈ ${d(w2(s))}: ${g}(x) = ${quad(R)} ≈ ${d(w2(yb))}, dus B(${d(w2(s))}; ${d(w2(yb))}).`,
           ]),
     ],
     traps,
@@ -962,7 +962,7 @@ export default {
   intro:
     'Een parabool en een lijn kunnen elkaar snijden, net als twee parabolen. Hier leer je de snijpunten berekenen: je zet de twee formules gelijk, lost de vergelijking op met ontbinden in factoren of met de abc-formule en rekent daarna de y-coördinaat uit. Ook bereken je de lengte van een lijnstuk tussen twee snijpunten.',
   description:
-    'Snijpunten van een parabool en een lijn berekenen oefenen: los f(x) = g(x) op met ontbinden, ook bij twee parabolen. Havo 3, gratis met uitwerkingen.',
+    'Snijpunten van een parabool en een lijn berekenen oefenen: los f(x) = g(x) op met ontbinden of de abc-formule. Havo 3, gratis.',
   videos: {},
   skills: [
     [337, 'De x-coördinaten van de snijpunten', s337x],
@@ -1046,12 +1046,12 @@ export default {
           abcRegel([1, -3, -3]),
           dRegel([1, -3, -3]),
           ...abcRegels([1, -3, -3]),
-          'g(x) = x + 2 ≈ 1,21, dus A(-0,79; 1,21).',
-          'g(x) = x + 2 ≈ 5,79, dus B(3,79; 5,79).',
+          'Voor A is x ≈ -0,79: g(x) = x + 2 ≈ 1,21, dus A(-0,79; 1,21).',
+          'Voor B is x ≈ 3,79: g(x) = x + 2 ≈ 5,79, dus B(3,79; 5,79).',
         ],
       },
       watch:
-        'Reken niet met de afgeronde x verder als je dat kunt vermijden: bewaar de x op de Rekenhulp en vul die in. Zo komt er geen afrondfout in de y.',
+        'Reken niet met de afgeronde x verder als je dat kunt vermijden: vul de exacte x in, met de wortel of met ANS direct na het berekenen van die x. Zo komt er geen afrondfout in de y.',
     },
     {
       t: 'Snijpunten met de assen',
