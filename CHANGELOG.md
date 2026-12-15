@@ -2,6 +2,12 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.37.0
+
+### Nieuw
+
+- **Snijpunten met de abc-formule.** Bij Snijpunten van een parabool en een lijn is er een nieuwe vraagsoort voor als ontbinden niet lukt. Je lost f(x) = g(x) op met de abc-formule en geeft de coördinaten van A en B afgerond op twee decimalen. De vraagsoort hoort bij paragraaf 7.2 van havo 3.
+
 ## 1.36.7
 
 ### Verbeterd

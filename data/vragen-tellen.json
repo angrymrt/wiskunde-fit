@@ -1621,6 +1621,10 @@
       "aantal": 10771035,
       "ondergrens": true,
       "exact": false
+    },
+    "389": {
+      "aantal": 93402,
+      "exact": true
     }
   }
 }
