@@ -46,9 +46,10 @@ const toestellen = gekozen?.length
   : TOESTELLEN;
 const shotDir = fileURLToPath(new URL('../test-results/mobiel/', import.meta.url));
 
-// Een vaste vraag, zodat elke run hetzelfde doet: twee velden, a en b.
-const ONDERWERP = 'lineaire-formule-opstellen';
-const VRAAG = `/${ONDERWERP}/oefenen?soort=5&seed=k3x9q`;
+// Een vaste vraag, zodat elke run hetzelfde doet: twee gewone getalvelden (x en y) met een negatief antwoord, om de
+// ±-toets te testen. Kies geen vraag met een formuleveld: dat toetsenbord heeft geen ±-toets (#423).
+const ONDERWERP = 'coordinaten-en-assenstelsels';
+const VRAAG = `/${ONDERWERP}/oefenen?soort=127&seed=k3x9q`;
 
 // De juiste antwoorden van de vraag op het scherm, getypt zoals een leerling dat zou doen.
 const antwoorden = `return ((q) => {
