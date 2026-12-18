@@ -622,6 +622,8 @@ const rij = (ts) =>
     .join(' ');
 const lijst = (xs) =>
   xs.length > 1 ? `${xs.slice(0, -1).join(', ')} en ${xs[xs.length - 1]}` : xs[0];
+// Een afgerond getal met altijd n decimalen en een komma, zoals bij afronden hoort: 3,30 en niet 3,3.
+const vast = (x, n) => rd(x, n).toFixed(n).replace('.', ',');
 const abcRegel = ([a, b, c]) => `a = ${a}, b = ${b} en c = ${c}`;
 // D = b² − 4ac zoals in het boek, met haakjes om een negatieve b: D = (-5)^2 - 4*2*-3 = 25 + 24 = 49.
 function dRegel([a, b, c]) {
@@ -653,7 +655,7 @@ function abcRegels([a, b, c]) {
     out.push(formule(b, `√${D}`, 2 * a));
     out.push(
       ['+', '-']
-        .map((t) => `x ≈ ${d(rd((-b + (t === '+' ? 1 : -1) * Math.sqrt(D)) / (2 * a), 2))}`)
+        .map((t) => `x ≈ ${vast((-b + (t === '+' ? 1 : -1) * Math.sqrt(D)) / (2 * a), 2)}`)
         .join(' ∨ '),
     );
   }
@@ -733,6 +735,7 @@ export {
   mn,
   rootsOf,
   oplosTraps,
+  vast,
   zelfde,
   term,
   rij,

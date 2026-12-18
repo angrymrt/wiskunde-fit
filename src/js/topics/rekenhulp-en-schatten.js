@@ -4,7 +4,7 @@
 // en een negatief getal zonder haakjes, ook na een rekenteken. We bouwen geen rij toetsen van de Rekenhulp na: de
 // vragen wijzen naar de Rekenhulp (#269).
 import { ri, pick, coin, near, rd, isNice, d, until } from '../math.js';
-import { F, RF, SF, MC, group, needRound, miss, trap, tekst } from './shared.js';
+import { F, RF, SF, MC, group, needRound, miss, trap, tekst, vast } from './shared.js';
 import { T } from '../typeset.js';
 import { rekenUit } from '../rekenen.js';
 import { schatGrenzen } from '../answers.js';
@@ -13,8 +13,6 @@ import { schatGrenzen } from '../answers.js';
 const g = (x) => group(d(x));
 // Een getal in gewone tekst, zoals een melding bij een valkuil: met een echt minteken.
 const mt = (s) => String(s).replace(/-/g, '−');
-// Een afgerond getal met precies n decimalen, ook als de laatste een 0 is: 2,10.
-const vast = (x, n) => rd(x, n).toFixed(n).replace('.', ',');
 // Een lange uitkomst zoals de Rekenhulp hem geeft, ingekort tot vier decimalen met drie puntjes: 24,7568...
 // Een uitkomst met hoogstens vier decimalen staat er helemaal.
 function lang(x) {

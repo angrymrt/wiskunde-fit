@@ -19,6 +19,7 @@ import {
   dRegel,
   abcRegels,
   oplosTraps,
+  vast,
 } from './shared.js';
 import { graph } from '../figures.js';
 import { T } from '../typeset.js';
@@ -711,7 +712,7 @@ function s341lengte() {
             `${lijnIn(g, R, s)}, dus ${punt('B', s, yb)}.`,
             `Het verschil in x is ${s} - ${r} = ${dx} en het verschil in y is ${d(hoog)} - ${d(laag)} = ${d(dy)}.`,
             `AB^2 = ${dx}^2 + ${d(dy)}^2 = ${dx * dx} + ${d(dy * dy)} = ${d(som)}`,
-            `AB = √${d(som)} ${ap(len, 2)}`,
+            `AB = √${d(som)} ${isNice(len, 2) ? ap(len, 2) : `≈ ${vast(len, 2)}`}`,
           ]),
     ],
     traps,
@@ -935,12 +936,12 @@ function s389abc() {
       'A ligt links van B, dus A heeft de kleinste x.',
       ...(hor
         ? [
-            `A en B liggen op de lijn y = ${R[2]}, dus A(${d(w2(r))}; ${d(R[2])}) en B(${d(w2(s))}; ${d(R[2])}).`,
+            `A en B liggen op de lijn y = ${R[2]}, dus A(${vast(r, 2)}; ${d(R[2])}) en B(${vast(s, 2)}; ${d(R[2])}).`,
           ]
         : [
             `Vul de x-coördinaten in bij ${g}. Reken liever met de exacte x (met de wortel, of ANS direct na het berekenen van die x) dan met de afgeronde x.`,
-            `Voor A is x ≈ ${d(w2(r))}: ${g}(x) = ${quad(R)} ≈ ${d(w2(ya))}, dus A(${d(w2(r))}; ${d(w2(ya))}).`,
-            `Voor B is x ≈ ${d(w2(s))}: ${g}(x) = ${quad(R)} ≈ ${d(w2(yb))}, dus B(${d(w2(s))}; ${d(w2(yb))}).`,
+            `Voor A is x ≈ ${vast(r, 2)}: ${g}(x) = ${quad(R)} ≈ ${vast(ya, 2)}, dus A(${vast(r, 2)}; ${vast(ya, 2)}).`,
+            `Voor B is x ≈ ${vast(s, 2)}: ${g}(x) = ${quad(R)} ≈ ${vast(yb, 2)}, dus B(${vast(s, 2)}; ${vast(yb, 2)}).`,
           ]),
     ],
     traps,
