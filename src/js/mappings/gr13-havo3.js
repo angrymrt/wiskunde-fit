@@ -186,9 +186,9 @@ export default {
         [
           '7.2',
           'Kwadratische vergelijkingen oplossen met de abc-formule',
-          [327, 328, 329, 330, 331, 332, 333],
+          [327, 328, 329, 330, 331, 332, 333, 389],
           'deels',
-          'Met de abc-formule de snijpunten van een parabool met een lijn berekenen kun je hier nog niet oefenen. Een opgave als "Reken na dat D = ..." ook niet.',
+          'Een opgave als "Reken na dat D = ..." kun je hier nog niet oefenen.',
         ],
         [
           '7.3',

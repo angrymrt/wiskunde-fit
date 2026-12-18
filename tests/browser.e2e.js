@@ -4811,7 +4811,8 @@ const LIMITS = {
   // dus de grens ging van 33 naar 34.
   // Hoofdstuk 7 van havo 3 (#103) voegt vier woorden toe (discriminant, parameter, interval en kwadratische ongelijkheid): 82,2 kB, dus de grens ging van 82 naar 83 kB.
   // Hoofdstuk 5 van havo/vwo 1 (#400): met Hoeken berekenen bij snijdende lijnen en het woord deelhoek is het 83,1 kB, dus de grens ging van 83 naar 84 kB.
-  start: { sent: 34, own: 84, why: 'de code bij het eerste bezoek' },
+  // Havo 3 hoofdstuk 7 (#391): met de nummers van nieuwe vraagsoorten in de catalogus was het 34,01 kB verstuurd, dus de grens ging van 34 naar 35.
+  start: { sent: 35, own: 84, why: 'de code bij het eerste bezoek' },
   // De tellen voor de pagina Cijfers (src/js/cijfers-data.js). Dit bestand groeit met elke week aan
   // tellen en valt niet onder de code bij het eerste bezoek. Wordt het te groot, dan moet de build de
   // cijfers beperken of in delen splitsen. Nu is het 5,4 kB zelf en 1,0 kB verstuurd (vier dagen

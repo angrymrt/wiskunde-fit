@@ -1,5 +1,5 @@
 // Onderwerp: Snijpunten van een parabool en een lijn. Vraaggeneratoren staan bovenaan, de uitleg en de lijst met vraagsoorten onderaan.
-import { ri, nz, pick, coin, near, d, rd, ap, sg, Q, dlin, isNice, until } from '../math.js';
+import { ri, nz, pick, coin, near, d, rd, ap, sg, Q, dlin, isNice, until, gcd } from '../math.js';
 import {
   F,
   RF,
@@ -14,6 +14,11 @@ import {
   fillQuad,
   term,
   lijst,
+  rootsOf,
+  abcRegel,
+  dRegel,
+  abcRegels,
+  oplosTraps,
 } from './shared.js';
 import { graph } from '../figures.js';
 import { T } from '../typeset.js';
@@ -830,13 +835,134 @@ function fontein() {
 }
 const s342verhaal = () => pick([golf, fontein])();
 
+// --- 389 Snijpunten met de abc-formule ---
+
+// Een punt met afgeronde coördinaten: P( x , y ). Een y die precies uitkomt, zoals bij een horizontale lijn, blijft
+// een gewoon veld.
+const puntVeldenRond = (P, x, y, br = false) => [
+  { ...RF(`${P}(`, x, 2, ';'), label: `x-coördinaat van ${P}`, ...(br ? { br } : {}) },
+  { ...RF('', y, 2, ')'), label: `y-coördinaat van ${P}` },
+];
+const ggd3 = ([a, b, c]) => gcd(gcd(a, b), c);
+const w2 = (x) => rd(x, 2);
+// De snijpunten van L en R = [0, p, q]: x uit L − R = 0, en de y uit de lijn.
+function abcSnijpunten(L, R) {
+  const LR = verschil(L, R),
+    D = LR[1] * LR[1] - 4 * LR[0] * LR[2],
+    rs = rootsOf(LR);
+  return { LR, D, rs, ys: rs && rs.map((x) => R[1] * x + R[2]) };
+}
+function s389abc() {
+  const hor = pick(['schuin', 'schuin', 'schuin', 'horizontaal']) === 'horizontaal',
+    { L, R } = until(
+      () => ({
+        L: [pick([1, 1, 1, -1, -1, 2, -2, 3]), ri(-6, 6), ri(-8, 8)],
+        R: [0, hor ? 0 : nz(-4, 4), hor ? nz(-9, 9) : ri(-8, 8)],
+      }),
+      ({ L, R }) => {
+        const { LR, D, rs, ys } = abcSnijpunten(L, R);
+        return (
+          D > 0 &&
+          D <= 150 &&
+          !Number.isInteger(Math.sqrt(D)) &&
+          ggd3(LR) === 1 &&
+          LR.every((x) => Math.abs(x) <= 12) &&
+          ys.every((y) => Math.abs(y) <= 25) &&
+          // Rekent de leerling met de afgeronde x verder, dan komt hij op dezelfde afgeronde y uit.
+          rs.every((x, i) => w2(R[1] * w2(x) + R[2]) === w2(ys[i])) &&
+          leesbaar(
+            [{ abc: L }],
+            rs.map((x, i) => ({ x, y: ys[i] })),
+          )
+        );
+      },
+    ),
+    { LR, rs, ys } = abcSnijpunten(L, R),
+    [f, g] = pick(PAREN),
+    { tekst, vgl } = opgave(f, g, L, R),
+    [r, s] = rs,
+    [ya, yb] = ys,
+    fields = [...puntVeldenRond('A', r, ya), ...puntVeldenRond('B', s, yb, true)],
+    // De ingevulde x en y van A en B, de eerste twee getallen bij A en de laatste twee bij B.
+    punten = [
+      [r, ya],
+      [s, yb],
+    ],
+    traps = [
+      {
+        id: 'volgorde-a-b',
+        f: (v) => near(v[0], w2(s)) && near(v[2], w2(r)),
+        m: 'A ligt links van B, dus A heeft de kleinste x-coördinaat.',
+      },
+      ...(punten.some(([x, y]) => w2(x) !== w2(y))
+        ? [
+            {
+              id: 'x-en-y-verwisseld',
+              f: (v) =>
+                punten.some(
+                  ([x, y], i) =>
+                    w2(x) !== w2(y) && near(v[2 * i], w2(y)) && near(v[2 * i + 1], w2(x)),
+                ),
+              m: 'In een punt staat eerst de x-coördinaat en daarna de y-coördinaat.',
+            },
+          ]
+        : []),
+      // De x-coördinaten met een fout in de abc-formule: v is [xA, yA, xB, yB].
+      ...oplosTraps(LR, rs, { L, R }).map((t) => ({ ...t, f: (v) => t.f([v[0], v[2]]) })),
+    ];
+  return {
+    q: T(
+      `${tekst} snijden elkaar in A en B, met A links van B. Bereken de coördinaten van A en B.${needRound(fields)}`,
+    ),
+    fig: lijnFig(f, g, L, R, [
+      { x: r, y: ya, label: 'A' },
+      { x: s, y: yb, label: 'B' },
+    ]),
+    fields,
+    compact: true,
+    tussenstappen: TS([LR]),
+    hint: T(
+      hor
+        ? `Op de lijn y = ${R[2]} is y altijd ${R[2]}. Los ${vgl} op met de abc-formule. Laat de wortel staan en rond pas aan het eind af.`
+        : `In een {{snijpunt|snijpunt}} zijn de functiewaarden gelijk. Los ${vgl} op: maak het {{lid|rechterlid}} 0 en gebruik de abc-formule, want ontbinden lukt niet. Laat de wortel staan en rond pas aan het eind af. Vul daarna de exacte x in bij ${g}.`,
+    ),
+    steps: [
+      `${vgl} geeft ${quad(L)} = ${quad(R)}`,
+      ...naarLinks(L, R),
+      abcRegel(LR),
+      dRegel(LR),
+      ...abcRegels(LR),
+      'A ligt links van B, dus A heeft de kleinste x.',
+      ...(hor
+        ? [
+            `A en B liggen op de lijn y = ${R[2]}, dus A(${d(w2(r))}; ${d(R[2])}) en B(${d(w2(s))}; ${d(R[2])}).`,
+          ]
+        : [
+            `Vul de x-coördinaten in bij ${g}. Reken liever met de exacte x (met de wortel, of ANS direct na het berekenen van die x) dan met de afgeronde x.`,
+            `Voor A is x ≈ ${d(w2(r))}: ${g}(x) = ${quad(R)} ≈ ${d(w2(ya))}, dus A(${d(w2(r))}; ${d(w2(ya))}).`,
+            `Voor B is x ≈ ${d(w2(s))}: ${g}(x) = ${quad(R)} ≈ ${d(w2(yb))}, dus B(${d(w2(s))}; ${d(w2(yb))}).`,
+          ]),
+    ],
+    traps,
+    // De y uit de parabool, en niet uit de lijn zoals in de uitwerking, en de x uit L − R = 0 met de wortel.
+    v: () =>
+      r < s &&
+      rs.every(
+        (x, i) =>
+          Math.abs(LR[0] * x * x + LR[1] * x + LR[2]) < 1e-9 &&
+          near(horner(L, x), ys[i], 1e-6) &&
+          near(R[1] * x + R[2], ys[i], 1e-6),
+      ),
+  };
+}
+
 export default {
   slug: 'snijpunten-van-een-parabool-en-een-lijn',
   title: 'Snijpunten van een parabool en een lijn',
   intro:
-    'Een parabool en een lijn kunnen elkaar snijden, net als twee parabolen. Hier leer je de snijpunten berekenen: je zet de twee formules gelijk, lost de vergelijking op met ontbinden in factoren en rekent daarna de y-coördinaat uit. Ook bereken je de lengte van een lijnstuk tussen twee snijpunten.',
+    'Een parabool en een lijn kunnen elkaar snijden, net als twee parabolen. Hier leer je de snijpunten berekenen: je zet de twee formules gelijk, lost de vergelijking op met ontbinden in factoren of met de abc-formule en rekent daarna de y-coördinaat uit. Ook bereken je de lengte van een lijnstuk tussen twee snijpunten.',
   description:
-    'Snijpunten van een parabool en een lijn berekenen oefenen: los f(x) = g(x) op met ontbinden, ook bij twee parabolen. Havo 3, gratis met uitwerkingen.',
+    'Snijpunten van een parabool en een lijn berekenen oefenen: los f(x) = g(x) op met ontbinden of de abc-formule. Havo 3, gratis.',
   videos: {},
   skills: [
     [337, 'De x-coördinaten van de snijpunten', s337x],
@@ -845,6 +971,7 @@ export default {
     [340, 'Alle snijpunten in een figuur', s340figuur],
     [341, 'De lengte van een lijnstuk', s341lengte],
     [342, 'Snijpunten in een verhaal', s342verhaal],
+    [389, 'Snijpunten met de abc-formule', s389abc],
   ],
   learn: [
     {
@@ -894,6 +1021,37 @@ export default {
       },
       watch:
         'Vergeet de y-coördinaat niet. Een snijpunt is een punt, dus je schrijft het op met een x en een y.',
+    },
+    {
+      t: 'Lukt ontbinden niet?',
+      p: [
+        T(
+          'Soms lukt {{ontbinden-in-factoren|ontbinden}} niet, want de oplossingen zijn geen gehele getallen. Los f(x) = g(x) dan op met de abc-formule. Laat de wortel staan en rond pas aan het eind af, op het aantal decimalen dat in de vraag staat.',
+        ),
+      ],
+      how: [
+        T('Schrijf f(x) = g(x) op en maak het {{lid|rechterlid}} 0.'),
+        'Schrijf a, b en c op en bereken D = b^2 - 4ac.',
+        'Vul de abc-formule in en rond de x pas aan het eind af.',
+        'Vul de exacte x in bij de eenvoudigste formule, en rond de y daarna af.',
+      ],
+      ex: {
+        q: T(
+          'Gegeven zijn f(x) = x^2 - 2x - 1 en g(x) = x + 2. De grafieken snijden elkaar in A en B, met A links van B. Bereken de coördinaten van A en B. Rond af op twee decimalen.',
+        ),
+        steps: [
+          'f(x) = g(x) geeft x^2 - 2x - 1 = x + 2',
+          'Breng x en 2 naar het linkerlid. Daarbij verandert x in -x en 2 in -2.',
+          'x^2 - 3x - 3 = 0',
+          abcRegel([1, -3, -3]),
+          dRegel([1, -3, -3]),
+          ...abcRegels([1, -3, -3]),
+          'Voor A is x ≈ -0,79: g(x) = x + 2 ≈ 1,21, dus A(-0,79; 1,21).',
+          'Voor B is x ≈ 3,79: g(x) = x + 2 ≈ 5,79, dus B(3,79; 5,79).',
+        ],
+      },
+      watch:
+        'Reken niet met de afgeronde x verder als je dat kunt vermijden: vul de exacte x in, met de wortel of met ANS direct na het berekenen van die x. Zo komt er geen afrondfout in de y.',
     },
     {
       t: 'Snijpunten met de assen',
