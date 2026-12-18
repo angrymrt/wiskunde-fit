@@ -207,9 +207,9 @@ export default {
         [
           '7.5',
           'Kwadratische ongelijkheden oplossen',
-          [361, 362, 363, 364, 365, 366],
+          [361, 362, 363, 364, 365, 366, 390],
           'deels',
-          'Uitzoeken of een waarde bereikt wordt en grenzen op twee decimalen geven kun je hier nog niet oefenen.',
+          'Grenzen op twee decimalen geven kun je hier nog niet oefenen.',
         ],
       ],
     },

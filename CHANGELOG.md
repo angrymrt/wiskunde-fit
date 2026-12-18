@@ -2,6 +2,12 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.38.0
+
+### Nieuw
+
+- **Wordt een waarde bereikt?** Bij Kwadratische ongelijkheden is er een nieuwe vraagsoort in een situatie, zoals een temperatuur of een aantal bezoekers. Je berekent D van de vergelijking met de grens uit de vraag en beslist daarmee of die waarde bereikt wordt. De vraagsoort hoort bij paragraaf 7.5 van havo 3.
+
 ## 1.37.0
 
 ### Nieuw

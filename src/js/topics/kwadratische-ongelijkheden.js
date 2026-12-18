@@ -734,6 +734,186 @@ function s365situatie() {
   };
 }
 
+// --- 390 Wordt een waarde bereikt? ---
+
+// Een situatie met een kwadratische formule V = a·t² + b·t + c in t, met 0 ≤ t ≤ t1 en de top ertussen. Een dalparabool
+// heeft een laagste waarde (soort 'dal'), een bergparabool een hoogste ('berg'). De vraag is of V lager dan g (dal) of
+// hoger dan g (berg) wordt. g is een getal in de situatie, vlak bij de top. as is de naam van de tijd op de as.
+const BEREIK = [
+  {
+    V: 'T',
+    soort: 'dal',
+    a: [0.25, 0.25, 0.5, 1],
+    t1: 10,
+    top: [-3, 5],
+    y: 'temperatuur in °C',
+    tekst: (f) =>
+      `De temperatuur in een schuur is 's nachts te benaderen met T = ${f} graden Celsius. Hierbij is t de tijd in uren na 22.00 uur, met 0 ≤ t ≤ 10.`,
+    vraag: (g) => `Onderzoek of het in de schuur kouder wordt dan ${d(g)} graden.`,
+  },
+  {
+    V: 'H',
+    soort: 'dal',
+    a: [0.25, 0.5, 1],
+    t1: 12,
+    top: [60, 90],
+    y: 'hartslag in slagen per minuut',
+    tekst: (f) =>
+      `Na een sprint zakt de hartslag van een hardloper en stijgt hij weer als de loper opnieuw start. Voor 0 ≤ t ≤ 12 is de hartslag H = ${f} slagen per minuut, met t de tijd in minuten na de sprint.`,
+    vraag: (g) => `Onderzoek of de hartslag lager wordt dan ${d(g)} slagen per minuut.`,
+  },
+  {
+    V: 'B',
+    soort: 'berg',
+    a: [-0.25, -0.5, -1],
+    t1: 8,
+    top: [40, 90],
+    y: 'bezoekers per uur',
+    tekst: (f) =>
+      `Op een zomerdag komen er bij een zwembad B = ${f} bezoekers per uur. Hierbij is t de tijd in uren na 10.00 uur, met 0 ≤ t ≤ 8.`,
+    vraag: (g) => `Onderzoek of er meer dan ${d(g)} bezoekers per uur komen.`,
+  },
+];
+// De discriminant van at² + bt + (c − g) = 0, met de getallen afgerond op zes decimalen.
+const dBereik = ([a, b, c], g) => rd(b * b - 4 * a * (c - g), 6);
+function s390bereikt() {
+  const S = pick(BEREIK),
+    dal = S.soort === 'dal',
+    ja = coin(),
+    { a, b, c, g } = until(
+      () => {
+        const a = pick(S.a),
+          // De top ligt bij t0 = −b/(2a), ver genoeg van de rand van de situatie.
+          t0 = ri(20, (S.t1 - 2) * 10) / 10,
+          b = rd(-2 * a * t0, 3),
+          top = ri(S.top[0] * 2, S.top[1] * 2) / 2,
+          c = rd(top + (b * b) / (4 * a), 1),
+          // Een grens vlak bij de top, aan de kant van de situatie.
+          g = rd(top + (dal ? 1 : -1) * ri(-8, 8) * (S.top[1] > 20 ? 2 : 0.5), 0);
+        return { a, b, c, g };
+      },
+      ({ a, b, c, g }) => {
+        const D = dBereik([a, b, c], g);
+        return (
+          rd(b, 1) === b &&
+          Math.abs(D) >= 0.1 &&
+          Math.abs(D) <= (S.top[1] > 20 ? 40 : 6) &&
+          D > 0 === ja &&
+          // De grens ligt in beeld van de situatie.
+          (dal ? g > 0 || S.top[0] < 0 : g > 0)
+        );
+      },
+    ),
+    abc = [a, b, c],
+    diff = [a, b, rd(c - g, 6)],
+    D = dBereik(abc, g),
+    f = quad(abc, [2, 1, 0], 't'),
+    V = S.V,
+    kant = dal ? 'onder' : 'boven',
+    ongelijkheid = dal ? '<' : '>',
+    antwoord = ja ? 'ja' : 'nee',
+    t0 = -b / (2 * a),
+    toppunt = c - (b * b) / (4 * a),
+    waarden = [0, S.t1, t0].map((t) => horner(abc, t)),
+    lo = Math.min(...waarden, g) - 1,
+    hi = Math.max(...waarden, g) + 1,
+    stap = Math.max(1, Math.ceil((hi - lo) / 8)),
+    fig = contextGraph({
+      schets: true,
+      x: { naam: 'tijd in uren', van: 0, tot: S.t1, stap: 1 },
+      y: {
+        naam: S.y,
+        van: Math.floor(lo / stap) * stap,
+        tot: Math.ceil(hi / stap) * stap,
+        stap,
+      },
+      grafieken: [
+        {
+          naam: V,
+          punten: Array.from({ length: 2 * S.t1 + 1 }, (_, i) => [i / 2, horner(abc, i / 2)]),
+          vorm: 'kromme',
+          c: 1,
+        },
+        {
+          naam: `${V} = ${d(g)}`,
+          punten: [
+            [0, g],
+            [S.t1, g],
+          ],
+          vorm: 'lijn',
+          c: 2,
+        },
+      ],
+      zeg: 'vorm',
+      label: `Schets van de grafiek van ${V} en de lijn ${V} = ${d(g)}`,
+    }),
+    fields = [
+      F('D =', D),
+      { sel: ['ja', 'nee'], a: antwoord, pre: 'Wordt dat bereikt?', label: 'Wordt dat bereikt?' },
+    ],
+    traps = [
+      {
+        id: 'grens-vergeten',
+        f: (v) => near(v[0], dBereik(abc, 0)) && !near(D, dBereik(abc, 0)),
+        m: `Je hebt D van ${f} = 0 berekend. De grens is ${d(g)}: los ${V} = ${d(g)} op, dus breng ${d(g)} naar het linkerlid.`,
+      },
+      {
+        id: 'grens-opgeteld',
+        f: (v) => near(v[0], dBereik(abc, -g)) && !near(D, dBereik(abc, -g)),
+        m: `Let op het teken bij het overbrengen. ${V} = ${d(g)} geeft ${f} − ${d(g)} = 0, en dus c = ${d(rd(c - g, 6))}.`.replace(
+          /-/g,
+          '−',
+        ),
+      },
+      {
+        id: 'conclusie-omgekeerd',
+        f: (v) => near(v[0], D) && v[1] !== antwoord,
+        m: ja
+          ? `D > 0 betekent twee oplossingen: de grafiek snijdt de lijn ${V} = ${d(g)}. Dus het wordt wel bereikt.`
+          : `D < 0 betekent geen oplossing: de grafiek komt niet bij de lijn ${V} = ${d(g)}. Dus het wordt niet bereikt.`,
+      },
+    ];
+  return {
+    q: T(`${S.tekst(f)} ${S.vraag(g)} Bereken daarvoor D van de vergelijking ${V} = ${d(g)}.`),
+    fig,
+    fields,
+    compact: true,
+    tussenstappen: TS([diff], 't'),
+    hint: T(
+      `Los de bijbehorende vergelijking ${V} = ${d(g)} op. Breng alles naar het linkerlid, schrijf a, b en c op en bereken D = b^2 - 4ac. Is D < 0, dan heeft de vergelijking geen oplossing en snijdt de grafiek de lijn niet.`,
+    ),
+    steps: [
+      `Los de bijbehorende vergelijking op: ${f} = ${d(g)}`,
+      `${quad(diff, [2, 1, 0], 't')} = 0`,
+      `a = ${d(a)}, b = ${d(b)} en c = ${d(diff[2])}`,
+      `D = ${b < 0 ? `(${d(b)})^2` : `${d(b)}^2`} - 4*${a < 0 ? `(${d(a)})` : d(a)}*${diff[2] < 0 ? `(${d(diff[2])})` : d(diff[2])} = ${d(rd(b * b, 6))} ${rd(4 * a * diff[2], 6) > 0 ? '-' : '+'} ${d(Math.abs(rd(4 * a * diff[2], 6)))} = ${d(D)}`,
+      ja
+        ? `D > 0, dus de vergelijking heeft twee oplossingen. De grafiek snijdt de lijn ${V} = ${d(g)} en ligt daartussen ${kant} die lijn.`
+        : `D < 0, dus de vergelijking heeft geen oplossing. De grafiek snijdt de lijn ${V} = ${d(g)} niet: hij blijft ${dal ? 'boven' : 'onder'} die lijn.`,
+      ja
+        ? `Dus ja, dat wordt bereikt: ${V} ${ongelijkheid} ${d(g)} komt voor.`
+        : `Dus nee, dat wordt niet bereikt: ${V} ${ongelijkheid} ${d(g)} komt niet voor.`,
+    ],
+    traps,
+    // De top van de parabool, bij t = −b/(2a): D = 4a(g − top). Reken ook na of de grafiek in 0 ≤ t ≤ t1 de lijn echt
+    // bereikt, door de waarden te vergelijken.
+    v: () => {
+      let bereikt = false;
+      for (let i = 0; i <= S.t1 * 1000; i++) {
+        const w = horner(abc, i / 1000);
+        if (dal ? w < g : w > g) bereikt = true;
+      }
+      return (
+        t0 > 0 &&
+        t0 < S.t1 &&
+        near(D, 4 * a * (g - toppunt), 1e-6) &&
+        bereikt === ja &&
+        D > 0 === bereikt
+      );
+    },
+  };
+}
+
 // --- 366 Zonder schets ---
 
 function s366zonderSchets() {
@@ -756,6 +936,7 @@ export default {
     [364, 'x buiten haakjes en x² = c', s364buitenHaakjes],
     [365, 'In een situatie', s365situatie],
     [366, 'Zonder schets', s366zonderSchets, 'uitdaging'],
+    [390, 'Wordt een waarde bereikt?', s390bereikt],
   ],
   learn: [
     {
@@ -914,6 +1095,35 @@ export default {
       },
       watch:
         'Vraagt de opgave hoe lang, geef dan een duur en geen tijdstip. Ligt de oplossing links en rechts van de grenzen, tel dan beide stukken op tot de rand van de situatie.',
+    },
+    {
+      t: 'Wordt een waarde bereikt?',
+      p: [
+        T(
+          'Soms vraagt een opgave of iets voorkomt, zoals of het koud genoeg wordt. Los dan de bijbehorende vergelijking op, met de grens uit de vraag. Heeft die vergelijking geen oplossing, dan komt de grafiek niet bij de lijn en wordt de waarde niet bereikt. Dat zie je aan de {{discriminant|discriminant}}: D < 0 betekent geen oplossing.',
+        ),
+      ],
+      how: [
+        'Schrijf de bijbehorende vergelijking op, met de grens uit de vraag.',
+        'Breng alles naar het linkerlid en bereken D.',
+        'Is D < 0, dan wordt de waarde niet bereikt. Is D > 0, dan wel.',
+        'Geef het antwoord in een zin.',
+      ],
+      ex: {
+        q: T(
+          'In een koelcel is de temperatuur T = 0,5t^2 - 3t + 2 graden Celsius, met t de tijd in uren en 0 ≤ t ≤ 8. Onderzoek of het in de koelcel kouder wordt dan -3 graden.',
+        ),
+        steps: [
+          'Los de bijbehorende vergelijking op: 0,5t^2 - 3t + 2 = -3',
+          '0,5t^2 - 3t + 5 = 0',
+          'a = 0,5, b = -3 en c = 5',
+          'D = (-3)^2 - 4*0,5*5 = 9 - 10 = -1',
+          'D < 0, dus de vergelijking heeft geen oplossing. De grafiek snijdt de lijn T = -3 niet: hij blijft erboven.',
+          'Dus het wordt niet kouder dan -3 graden.',
+        ],
+      },
+      watch:
+        'Vergeet de grens niet: de vergelijking is T = -3, niet T = 0. Breng de grens naar het linkerlid, met het andere teken.',
     },
     {
       t: 'Zelf een schets maken',

@@ -384,4 +384,5 @@ export default {
   387: 's387tweeDriehoeken',
   388: 's388lijnstuk',
   389: 's389abc',
+  390: 's390bereikt',
 };
