@@ -712,7 +712,7 @@ function s341lengte() {
             `${lijnIn(g, R, s)}, dus ${punt('B', s, yb)}.`,
             `Het verschil in x is ${s} - ${r} = ${dx} en het verschil in y is ${d(hoog)} - ${d(laag)} = ${d(dy)}.`,
             `AB^2 = ${dx}^2 + ${d(dy)}^2 = ${dx * dx} + ${d(dy * dy)} = ${d(som)}`,
-            `AB = √${d(som)} ${ap(len, 2)}`,
+            `AB = √${d(som)} ${isNice(len, 2) ? ap(len, 2) : `≈ ${vast(len, 2)}`}`,
           ]),
     ],
     traps,
