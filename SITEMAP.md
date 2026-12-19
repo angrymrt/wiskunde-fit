@@ -8,33 +8,26 @@ Dit bestand wordt gemaakt door `scripts/sitemap-md.js` uit `src/js/routes.js` en
 
 ```mermaid
 flowchart LR
-  home["/ Home"]
-  kies["/methode-indeling Kies uit je boek"]
-  stof["/mijn-stof"]
-  toets["/proeftoets"]
-  info["Informatie: over, privacy, contact, cijfers, zo-maken-we-vragen"]
-  home --> kies & stof & toets & info
-  d_getallen_en_rekenen["/getallen-en-rekenen (10 onderwerpen)"]
-  home --> d_getallen_en_rekenen
-  d_verhoudingen_en_procenten["/verhoudingen-en-procenten (4 onderwerpen)"]
-  home --> d_verhoudingen_en_procenten
-  d_rekenen_met_letters["/rekenen-met-letters (6 onderwerpen)"]
-  home --> d_rekenen_met_letters
-  d_formules_en_grafieken["/formules-en-grafieken (14 onderwerpen)"]
-  home --> d_formules_en_grafieken
-  d_vergelijkingen_en_ongelijkheden["/vergelijkingen-en-ongelijkheden (8 onderwerpen)"]
-  home --> d_vergelijkingen_en_ongelijkheden
-  d_meetkunde["/meetkunde (25 onderwerpen)"]
-  home --> d_meetkunde
-  d_statistiek["/statistiek (3 onderwerpen)"]
-  home --> d_statistiek
-  kies --> mapping["/methode-indeling/[methode-indeling]"]
-  stof --> stofoefen["/mijn-stof/oefenen"]
-  toets --> toetsres["/proeftoets/uitslag"] --> toetsklaar["/proeftoets/klaar"]
-  home -.-> topic["/[onderwerp] en /[onderwerp]/oefenen"]
+  home["<b>Home</b><br/>/"]
+  kies["<b>Kies uit je boek</b><br/>/methode-indeling"]
+  mapping["<b>Methode-indeling</b><br/>/methode-indeling/‹methode-indeling›"]
+  domain["<b>Domein (7)</b><br/>/‹domein›"]
+  topic["<b>Onderwerp, uitleg (70)</b><br/>/‹onderwerp›"]
+  topicoefen["<b>Onderwerp, oefenen</b><br/>/‹onderwerp›/oefenen"]
+  stof["<b>Mijn stof</b><br/>/mijn-stof"]
+  stofoefen["<b>Mijn stof, oefenen</b><br/>/mijn-stof/oefenen"]
+  toets["<b>Proeftoets</b><br/>/proeftoets"]
+  toetsres["<b>Uitslag</b><br/>/proeftoets/uitslag"]
+  toetsklaar["<b>Ingeleverd</b><br/>/proeftoets/klaar"]
+  info["<b>Informatie</b><br/>/over<br/>/privacy<br/>/contact<br/>/cijfers<br/>/zo-maken-we-vragen"]
+  home --> domain --> topic --> topicoefen
+  stof --> kies --> mapping
+  home --> stof --> stofoefen
+  home --> toets --> toetsres --> toetsklaar
+  home --> info
 ```
 
-Per domein staan de onderwerpen op de pagina van dat domein; ze zijn hier niet allemaal uitgetekend. Elk onderwerp heeft twee adressen: de uitleg (`/<onderwerp>`) en het oefenscherm (`/<onderwerp>/oefenen`).
+In elk blokje staat de soort pagina dik en daaronder het adres. De pijlen volgen de weg die een bezoeker meestal loopt, niet het adres: een onderwerp staat direct onder `/` (het adres bevat geen domein). De domeinen en hun aantallen staan onderaan. Elk onderwerp heeft twee adressen: de uitleg (`/<onderwerp>`) en het oefenscherm (`/<onderwerp>/oefenen`).
 
 ## Soorten pagina
 
@@ -64,17 +57,17 @@ Een pijl betekent dat het ene scherm naar het andere linkt. Het kruimelpad komt 
 
 ```mermaid
 flowchart LR
-  home["Home"]
-  domain["Domein"]
-  topic["Onderwerp"]
-  topicoefen["Onderwerp oefenen"]
-  kies["Kies uit je boek"]
-  mapping["Methode-indeling"]
-  stof["Mijn stof"]
-  stofoefen["Mijn stof oefenen"]
-  toets["Proeftoets"]
-  toetsres["Uitslag"]
-  toetsklaar["Klaar"]
+  home["<b>Home</b><br/>/"]
+  domain["<b>Domein</b><br/>/‹domein›"]
+  topic["<b>Onderwerp, uitleg</b><br/>/‹onderwerp›"]
+  topicoefen["<b>Onderwerp, oefenen</b><br/>/‹onderwerp›/oefenen"]
+  kies["<b>Kies uit je boek</b><br/>/methode-indeling"]
+  mapping["<b>Methode-indeling</b><br/>/methode-indeling/‹methode-indeling›"]
+  stof["<b>Mijn stof</b><br/>/mijn-stof"]
+  stofoefen["<b>Mijn stof, oefenen</b><br/>/mijn-stof/oefenen"]
+  toets["<b>Proeftoets</b><br/>/proeftoets"]
+  toetsres["<b>Uitslag</b><br/>/proeftoets/uitslag"]
+  toetsklaar["<b>Ingeleverd</b><br/>/proeftoets/klaar"]
   domain -->|kruimelpad| home
   domain -->|lijst met onderwerpen| topic
   home -->|Mijn onderwerpen| topic

@@ -107,31 +107,32 @@ export const DOORKLIKKEN = [
 const kolom = (s) => String(s).replace(/\|/g, '\\|');
 const tel = (n, een, meer) => `${n} ${n === 1 ? een : meer}`;
 
+// Een blokje in een diagram: de soort pagina dik, het adres eronder.
+const blok = (soort, adres) => `"<b>${soort}</b><br/>${adres}"`;
+
 function boomDiagram() {
-  const regels = [
+  return [
     '```mermaid',
     'flowchart LR',
-    '  home["/ Home"]',
-    '  kies["/methode-indeling Kies uit je boek"]',
-    '  stof["/mijn-stof"]',
-    '  toets["/proeftoets"]',
-    '  info["Informatie: over, privacy, contact, cijfers, zo-maken-we-vragen"]',
-    '  home --> kies & stof & toets & info',
-  ];
-  for (const d of DOMAINS) {
-    regels.push(
-      `  d_${d.slug.replace(/\W/g, '_')}["/${d.slug} (${tel(d.topics.length, 'onderwerp', 'onderwerpen')})"]`,
-      `  home --> d_${d.slug.replace(/\W/g, '_')}`,
-    );
-  }
-  regels.push(
-    '  kies --> mapping["/methode-indeling/[methode-indeling]"]',
-    '  stof --> stofoefen["/mijn-stof/oefenen"]',
-    '  toets --> toetsres["/proeftoets/uitslag"] --> toetsklaar["/proeftoets/klaar"]',
-    '  home -.-> topic["/[onderwerp] en /[onderwerp]/oefenen"]',
+    `  home[${blok('Home', '/')}]`,
+    `  kies[${blok('Kies uit je boek', '/methode-indeling')}]`,
+    `  mapping[${blok('Methode-indeling', '/methode-indeling/‹methode-indeling›')}]`,
+    `  domain[${blok(`Domein (${DOMAINS.length})`, '/‹domein›')}]`,
+    `  topic[${blok(`Onderwerp, uitleg (${TOPICS.length})`, '/‹onderwerp›')}]`,
+    `  topicoefen[${blok('Onderwerp, oefenen', '/‹onderwerp›/oefenen')}]`,
+    `  stof[${blok('Mijn stof', '/mijn-stof')}]`,
+    `  stofoefen[${blok('Mijn stof, oefenen', '/mijn-stof/oefenen')}]`,
+    `  toets[${blok('Proeftoets', '/proeftoets')}]`,
+    `  toetsres[${blok('Uitslag', '/proeftoets/uitslag')}]`,
+    `  toetsklaar[${blok('Ingeleverd', '/proeftoets/klaar')}]`,
+    `  info[${blok('Informatie', '/over<br/>/privacy<br/>/contact<br/>/cijfers<br/>/zo-maken-we-vragen')}]`,
+    '  home --> domain --> topic --> topicoefen',
+    '  stof --> kies --> mapping',
+    '  home --> stof --> stofoefen',
+    '  home --> toets --> toetsres --> toetsklaar',
+    '  home --> info',
     '```',
-  );
-  return regels.join('\n');
+  ].join('\n');
 }
 
 function klikDiagram() {
@@ -164,18 +165,18 @@ function klikDiagram() {
   }
   for (const [van, naar, label] of DOORKLIKKEN) lijnen.add(`  ${van} -->|${label}| ${naar}`);
   const namen = [
-    'home["Home"]',
-    'domain["Domein"]',
-    'topic["Onderwerp"]',
-    'topicoefen["Onderwerp oefenen"]',
-    'kies["Kies uit je boek"]',
-    'mapping["Methode-indeling"]',
-    'stof["Mijn stof"]',
-    'stofoefen["Mijn stof oefenen"]',
-    'toets["Proeftoets"]',
-    'toetsres["Uitslag"]',
-    'toetsklaar["Klaar"]',
-  ].map((n) => `  ${n}`);
+    ['home', 'Home', '/'],
+    ['domain', 'Domein', '/‹domein›'],
+    ['topic', 'Onderwerp, uitleg', '/‹onderwerp›'],
+    ['topicoefen', 'Onderwerp, oefenen', '/‹onderwerp›/oefenen'],
+    ['kies', 'Kies uit je boek', '/methode-indeling'],
+    ['mapping', 'Methode-indeling', '/methode-indeling/‹methode-indeling›'],
+    ['stof', 'Mijn stof', '/mijn-stof'],
+    ['stofoefen', 'Mijn stof, oefenen', '/mijn-stof/oefenen'],
+    ['toets', 'Proeftoets', '/proeftoets'],
+    ['toetsres', 'Uitslag', '/proeftoets/uitslag'],
+    ['toetsklaar', 'Ingeleverd', '/proeftoets/klaar'],
+  ].map(([id, soort, adres]) => `  ${id}[${blok(soort, adres)}]`);
   return ['```mermaid', 'flowchart LR', ...namen, ...[...lijnen].sort(), '```'].join('\n');
 }
 
@@ -215,7 +216,7 @@ ${tel(echt.length, 'adres', 'adressen')} in totaal, waarvan ${echt.filter((p) =>
 
 ${boomDiagram()}
 
-Per domein staan de onderwerpen op de pagina van dat domein; ze zijn hier niet allemaal uitgetekend. Elk onderwerp heeft twee adressen: de uitleg (\`/<onderwerp>\`) en het oefenscherm (\`/<onderwerp>/oefenen\`).
+In elk blokje staat de soort pagina dik en daaronder het adres. De pijlen volgen de weg die een bezoeker meestal loopt, niet het adres: een onderwerp staat direct onder \`/\` (het adres bevat geen domein). De domeinen en hun aantallen staan onderaan. Elk onderwerp heeft twee adressen: de uitleg (\`/<onderwerp>\`) en het oefenscherm (\`/<onderwerp>/oefenen\`).
 
 ## Soorten pagina
 
