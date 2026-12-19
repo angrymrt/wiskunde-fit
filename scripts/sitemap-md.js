@@ -178,7 +178,8 @@ function klikDiagram(soort) {
   }
   if (soort !== 'kruimelpad')
     for (const [van, naar, label, wanneer] of DOORKLIKKEN)
-      if (!wanneer || wanneer === soort) lijnen.add(`  ${van} -->|${label}| ${naar}`);
+      if (soort === 'zonder' ? wanneer === 'zonder' : !wanneer || wanneer === soort)
+        lijnen.add(`  ${van} -->|${label}| ${naar}`);
   const gebruikt = (id) =>
     [...lijnen].some((l) => l.split(/\s+/).includes(id) || l.endsWith(` ${id}`));
   const namen = [
@@ -252,17 +253,17 @@ ${secties.join('\n')}
 
 Drie diagrammen met dezelfde blokjes. Een pijl betekent dat het ene scherm naar het andere linkt. Het oefenscherm van een onderwerp is \`/<onderwerp>/oefenen\`.
 
-### Navigatie zolang je geen stof koos
+### Navigatie, zodra je stof koos
 
-Links op de pagina zelf: kaarten, lijsten en knoppen. Niet getekend: het hoofdmenu (Home, Mijn stof, Proeftoets) en de voet (over, privacy, contact, cijfers, zo-maken-we-vragen) staan op elke pagina. Dit staat met de hand in \`DOORKLIKKEN\` in het script.
-
-${klikDiagram('zonder')}
-
-### Navigatie zodra je stof koos
-
-Dezelfde pagina's, maar Home en Proeftoets bieden nu je stof aan in plaats van het kiezen ervan, en Mijn stof toont je gekozen stof.
+De gewone toestand. Links op de pagina zelf: kaarten, lijsten en knoppen. Niet getekend: het hoofdmenu (Home, Mijn stof, Proeftoets) en de voet (over, privacy, contact, cijfers, zo-maken-we-vragen) staan op elke pagina. Dit staat met de hand in \`DOORKLIKKEN\` in het script.
 
 ${klikDiagram('met')}
+
+### Navigatie, zolang je nog geen stof koos
+
+Alleen wat er in deze toestand bij komt. De andere links zijn zoals hierboven, behalve "Verder met mijn stof" op Home en "Wijzig mijn stof" op Proeftoets: die zijn er dan niet, en Mijn stof toont geen gekozen stof.
+
+${klikDiagram('zonder')}
 
 ### Kruimelpad
 

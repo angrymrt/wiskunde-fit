@@ -55,42 +55,9 @@ Hoofdmenu: Home (/), Mijn stof (/mijn-stof), Proeftoets (/proeftoets). Per menup
 
 Drie diagrammen met dezelfde blokjes. Een pijl betekent dat het ene scherm naar het andere linkt. Het oefenscherm van een onderwerp is `/<onderwerp>/oefenen`.
 
-### Navigatie zolang je geen stof koos
+### Navigatie, zodra je stof koos
 
-Links op de pagina zelf: kaarten, lijsten en knoppen. Niet getekend: het hoofdmenu (Home, Mijn stof, Proeftoets) en de voet (over, privacy, contact, cijfers, zo-maken-we-vragen) staan op elke pagina. Dit staat met de hand in `DOORKLIKKEN` in het script.
-
-```mermaid
-flowchart LR
-  home["<b>Home</b><br/>/"]
-  domain["<b>Domein</b><br/>/‹domein›"]
-  topic["<b>Onderwerp, uitleg</b><br/>/‹onderwerp›"]
-  topicoefen["<b>Onderwerp, oefenen</b><br/>/‹onderwerp›/oefenen"]
-  kies["<b>Kies uit je boek</b><br/>/methode-indeling"]
-  mapping["<b>Methode-indeling</b><br/>/methode-indeling/‹methode-indeling›"]
-  stof["<b>Mijn stof</b><br/>/mijn-stof"]
-  toets["<b>Proeftoets</b><br/>/proeftoets"]
-  toetsres["<b>Uitslag</b><br/>/proeftoets/uitslag"]
-  home -->|kaarten per domein| domain
-  domain -->|lijst met onderwerpen| topic
-  home -->|lijst met onderwerpen| topic
-  topic -->|voorkennis en vervolg| topic
-  topic -->|knop Oefenen| topicoefen
-  kies -->|lijst met boeken| mapping
-  home -->|knop Kies uit je boek| kies
-  home -->|dezelfde knop, als je een boek koos| mapping
-  toets -->|knop Kies uit je boek| kies
-  toets -->|dezelfde knop, als je een boek koos| mapping
-  toets -->|knop Kies op onderwerp| stof
-  stof -->|knop Kies uit je boek| kies
-  stof -->|dezelfde knop, als je een boek koos| mapping
-  mapping -->|onderwerp per paragraaf| topic
-  toets -->|inleveren| toetsres
-  toetsres -->|oefen wat je miste| topicoefen
-```
-
-### Navigatie zodra je stof koos
-
-Dezelfde pagina's, maar Home en Proeftoets bieden nu je stof aan in plaats van het kiezen ervan, en Mijn stof toont je gekozen stof.
+De gewone toestand. Links op de pagina zelf: kaarten, lijsten en knoppen. Niet getekend: het hoofdmenu (Home, Mijn stof, Proeftoets) en de voet (over, privacy, contact, cijfers, zo-maken-we-vragen) staan op elke pagina. Dit staat met de hand in `DOORKLIKKEN` in het script.
 
 ```mermaid
 flowchart LR
@@ -119,6 +86,24 @@ flowchart LR
   stof -->|knop Oefenen| stofoefen
   toets -->|inleveren| toetsres
   toetsres -->|oefen wat je miste| topicoefen
+```
+
+### Navigatie, zolang je nog geen stof koos
+
+Alleen wat er in deze toestand bij komt. De andere links zijn zoals hierboven, behalve "Verder met mijn stof" op Home en "Wijzig mijn stof" op Proeftoets: die zijn er dan niet, en Mijn stof toont geen gekozen stof.
+
+```mermaid
+flowchart LR
+  home["<b>Home</b><br/>/"]
+  kies["<b>Kies uit je boek</b><br/>/methode-indeling"]
+  mapping["<b>Methode-indeling</b><br/>/methode-indeling/‹methode-indeling›"]
+  stof["<b>Mijn stof</b><br/>/mijn-stof"]
+  toets["<b>Proeftoets</b><br/>/proeftoets"]
+  home -->|knop Kies uit je boek| kies
+  home -->|dezelfde knop, als je een boek koos| mapping
+  toets -->|knop Kies uit je boek| kies
+  toets -->|dezelfde knop, als je een boek koos| mapping
+  toets -->|knop Kies op onderwerp| stof
 ```
 
 ### Kruimelpad
