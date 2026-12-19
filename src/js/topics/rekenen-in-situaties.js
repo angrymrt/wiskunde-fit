@@ -4,7 +4,7 @@
 // getallen met een komma, ≈ bij een afgeronde uitkomst en grote getallen met een spatie per drie
 // cijfers.
 import { ri, pick, coin, near, rd, isNice, d, until } from '../math.js';
-import { F, RF, H, euro, group, dots, miss, trap } from './shared.js';
+import { F, RF, H, euro, group, dots, miss, trap, vast } from './shared.js';
 import { T } from '../typeset.js';
 
 // Een getal met een komma, en vanaf 10 000 een spatie per drie cijfers.
@@ -13,8 +13,6 @@ const g = (x) => group(d(x));
 const TM = (s) => T(s).replace(/<span class="v">m<\/span>/g, 'm');
 // Een stap van de uitwerking met de eenheid meter.
 const HM = (s) => H(TM(s));
-// Een afgerond getal met precies n decimalen, ook als de laatste een 0 is: 8,0 en 32,90.
-const vast = (x, n) => rd(x, n).toFixed(n).replace('.', ',');
 // De zin bij een vraag over geld die je moet afronden.
 const centen = (fs) => (fs.some((f) => f.round != null) ? ' Rond af op centen.' : '');
 // Een aantal dat niet heel is, maar wel bij de deling hoort: de leerling heeft niet afgerond.

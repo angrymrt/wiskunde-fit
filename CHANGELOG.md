@@ -2,11 +2,17 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
-## 1.38.1
+## 1.38.2
 
 ### Hersteld
 
 - **Rekenhulp op een kleine telefoon.** Op een scherm van 320 pixels breed was het tabblad Stappen afgesneden. Nu passen Rekenen, Toetsenbord en Stappen met hun hele tekst naast de knop om te sluiten.
+
+## 1.38.1
+
+### Verbeterd
+
+- **Afronden op twee decimalen.** Bij het oplossen met de abc-formule schrijft de uitwerking nu ook de nul achteraan: x ≈ 3,30 in plaats van x ≈ 3,3. Dat geldt ook bij Snijpunten van een parabool en een lijn.
 
 ## 1.38.0
 
