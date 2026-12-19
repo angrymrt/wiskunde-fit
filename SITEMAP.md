@@ -77,7 +77,7 @@ flowchart LR
   topic -->|voorkennis en vervolg| topic
   topic -->|knop Oefenen| topicoefen
   kies -->|lijst met boeken| mapping
-  home -->|knop Verder met mijn stof| stof
+  home -->|Verder met mijn stof| stof
   toets -->|Wijzig mijn stof| stof
   stof -->|knop Kies uit je boek| kies
   stof -->|dezelfde knop, als je een boek koos| mapping
@@ -90,7 +90,7 @@ flowchart LR
 
 ### Navigatie, zolang je nog geen stof koos
 
-Alleen wat er in deze toestand bij komt. De andere links zijn zoals hierboven, behalve "Verder met mijn stof" op Home en "Wijzig mijn stof" op Proeftoets: die zijn er dan niet, en Mijn stof toont geen gekozen stof.
+Alleen wat er in deze toestand bij komt. De andere links zijn zoals hierboven. Een gestippelde, doorgestreepte pijl is een link die dan juist weg is: "Verder met mijn stof" op Home en "Wijzig mijn stof" op Proeftoets. Mijn stof toont ook geen gekozen stof.
 
 ```mermaid
 flowchart LR
@@ -101,9 +101,11 @@ flowchart LR
   toets["<b>Proeftoets</b><br/>/proeftoets"]
   home -->|knop Kies uit je boek| kies
   home -->|dezelfde knop, als je een boek koos| mapping
+  home -.->|<s>Verder met mijn stof</s>| stof
   toets -->|knop Kies uit je boek| kies
   toets -->|dezelfde knop, als je een boek koos| mapping
   toets -->|knop Kies op onderwerp| stof
+  toets -.->|<s>Wijzig mijn stof</s>| stof
 ```
 
 ### Kruimelpad

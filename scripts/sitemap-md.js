@@ -90,7 +90,8 @@ const SOORTEN = [
 
 // Links die niet uit het kruimelpad komen: de lijsten, kaarten en knoppen op de pagina's. De
 // vierde waarde zegt wanneer de link er is: zonder waarde altijd, 'zonder' zolang je nog geen stof
-// koos, 'met' zodra je stof koos. Dit is met de hand bijgehouden; de test controleert alleen dat elk
+// koos, 'met' zodra je stof koos. Een vijfde waarde 'vervalt' tekent de link doorgestreept in het
+// diagram van de toestand zonder stof, want daar verdwijnt hij. Dit is met de hand bijgehouden; de test controleert alleen dat elk
 // genoemd scherm bestaat. De volgorde bepaalt hoe Mermaid de pijlen tekent.
 // bookPath() in stof.js: naar Kies uit je boek, of direct naar je methode-indeling als je al een boek koos.
 export const DOORKLIKKEN = [
@@ -102,11 +103,11 @@ export const DOORKLIKKEN = [
   ['kies', 'mapping', 'lijst met boeken'],
   ['home', 'kies', 'knop Kies uit je boek', 'zonder'],
   ['home', 'mapping', 'dezelfde knop, als je een boek koos', 'zonder'],
-  ['home', 'stof', 'knop Verder met mijn stof', 'met'],
+  ['home', 'stof', 'Verder met mijn stof', 'met', 'vervalt'],
   ['toets', 'kies', 'knop Kies uit je boek', 'zonder'],
   ['toets', 'mapping', 'dezelfde knop, als je een boek koos', 'zonder'],
   ['toets', 'stof', 'knop Kies op onderwerp', 'zonder'],
-  ['toets', 'stof', 'Wijzig mijn stof', 'met'],
+  ['toets', 'stof', 'Wijzig mijn stof', 'met', 'vervalt'],
   ['stof', 'kies', 'knop Kies uit je boek'],
   ['stof', 'mapping', 'dezelfde knop, als je een boek koos'],
   ['mapping', 'topic', 'onderwerp per paragraaf'],
@@ -177,9 +178,11 @@ function klikDiagram(soort) {
     if (van && soort === 'kruimelpad') lijnen.add(`  ${naam} --> ${van}`);
   }
   if (soort !== 'kruimelpad')
-    for (const [van, naar, label, wanneer] of DOORKLIKKEN)
-      if (soort === 'zonder' ? wanneer === 'zonder' : !wanneer || wanneer === soort)
+    for (const [van, naar, label, wanneer, vervalt] of DOORKLIKKEN) {
+      if (soort === 'zonder' && vervalt) lijnen.add(`  ${van} -.->|<s>${label}</s>| ${naar}`);
+      else if (soort === 'zonder' ? wanneer === 'zonder' : !wanneer || wanneer === soort)
         lijnen.add(`  ${van} -->|${label}| ${naar}`);
+    }
   const gebruikt = (id) =>
     [...lijnen].some((l) => l.split(/\s+/).includes(id) || l.endsWith(` ${id}`));
   const namen = [
@@ -261,7 +264,7 @@ ${klikDiagram('met')}
 
 ### Navigatie, zolang je nog geen stof koos
 
-Alleen wat er in deze toestand bij komt. De andere links zijn zoals hierboven, behalve "Verder met mijn stof" op Home en "Wijzig mijn stof" op Proeftoets: die zijn er dan niet, en Mijn stof toont geen gekozen stof.
+Alleen wat er in deze toestand bij komt. De andere links zijn zoals hierboven. Een gestippelde, doorgestreepte pijl is een link die dan juist weg is: "Verder met mijn stof" op Home en "Wijzig mijn stof" op Proeftoets. Mijn stof toont ook geen gekozen stof.
 
 ${klikDiagram('zonder')}
 
