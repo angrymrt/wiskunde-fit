@@ -27,7 +27,7 @@ flowchart LR
   home --> info
 ```
 
-In elk blokje staat de soort pagina dik en daaronder het adres. De pijlen volgen de weg die een bezoeker meestal loopt, niet het adres: een onderwerp staat direct onder `/` (het adres bevat geen domein). De domeinen en hun aantallen staan onderaan. Elk onderwerp heeft twee adressen: de uitleg (`/<onderwerp>`) en het oefenscherm (`/<onderwerp>/oefenen`).
+In elk blokje staat de soort pagina dik en daaronder het adres. De pijlen volgen de weg die een bezoeker meestal loopt, niet het adres: een onderwerp staat direct onder `/` (het adres bevat geen domein). De domeinen met al hun onderwerpen staan onderaan. Elk onderwerp heeft twee adressen: de uitleg (`/<onderwerp>`) en het oefenscherm (`/<onderwerp>/oefenen`).
 
 ## Soorten pagina
 
@@ -99,12 +99,97 @@ flowchart LR
 | `(op elke onderwerppagina)` | Regel "Dit onderwerp wordt behandeld in" | #142 |
 | `/methode-indeling/<methode-indeling>` | Hoofdstukken standaard ingeklapt (bestaand adres) | #141 |
 
-## Domeinen
+## Domeinen en onderwerpen
 
-- `/getallen-en-rekenen`: Getallen en rekenen, 10 onderwerpen
-- `/verhoudingen-en-procenten`: Verhoudingen en procenten, 4 onderwerpen
-- `/rekenen-met-letters`: Rekenen met letters, 6 onderwerpen
-- `/formules-en-grafieken`: Formules en grafieken, 14 onderwerpen
-- `/vergelijkingen-en-ongelijkheden`: Vergelijkingen en ongelijkheden, 8 onderwerpen
-- `/meetkunde`: Meetkunde, 25 onderwerpen
-- `/statistiek`: Statistiek, 3 onderwerpen
+Per domein de onderwerpen in de volgorde van de site, met het adres van de uitleg. Het oefenscherm is steeds dat adres met `/oefenen` erachter.
+
+### Getallen en rekenen (`/getallen-en-rekenen`, 10 onderwerpen)
+
+- Rekenvolgorde: `/rekenvolgorde`
+- Breuken: `/breuken`
+- Rekenen met breuken: `/rekenen-met-breuken`
+- Negatieve getallen: `/negatieve-getallen`
+- Vermenigvuldigen en delen met negatieve getallen: `/vermenigvuldigen-en-delen-met-negatieve-getallen`
+- Negatieve breuken: `/negatieve-breuken`
+- Decimale getallen: `/decimale-getallen`
+- Afronden: `/afronden`
+- Rekenhulp en schatten: `/rekenhulp-en-schatten`
+- Rekenen in situaties: `/rekenen-in-situaties`
+
+### Verhoudingen en procenten (`/verhoudingen-en-procenten`, 4 onderwerpen)
+
+- Procentuele verandering: `/procentuele-verandering`
+- Rekenen met procenten: `/rekenen-met-procenten`
+- Percentages berekenen: `/percentages-berekenen`
+- Evenredig en omgekeerd evenredig: `/evenredig-en-omgekeerd-evenredig`
+
+### Rekenen met letters (`/rekenen-met-letters`, 6 onderwerpen)
+
+- Ontbinden in factoren: `/ontbinden-in-factoren`
+- Haakjes wegwerken: `/haakjes-wegwerken`
+- Herleiden: `/herleiden`
+- Machten herleiden: `/machten-herleiden`
+- Breuken met letters: `/breuken-met-letters`
+- Wortels herleiden: `/wortels-herleiden`
+
+### Formules en grafieken (`/formules-en-grafieken`, 14 onderwerpen)
+
+- Coördinaten en assenstelsels: `/coordinaten-en-assenstelsels`
+- Grafieken lezen en tekenen: `/grafieken-lezen-en-tekenen`
+- Globale grafieken: `/globale-grafieken`
+- Woordformules: `/woordformules`
+- Formules met letters: `/formules-met-letters`
+- Grafiek bij een formule: `/grafiek-bij-een-formule`
+- Rekenen met een formule: `/rekenen-met-een-formule`
+- Lineaire grafieken tekenen: `/lineaire-grafieken-tekenen`
+- Lineaire formule opstellen: `/lineaire-formule-opstellen`
+- Snijpunten van lijnen: `/snijpunten-van-lijnen`
+- Kwadratische functies: `/kwadratische-functies`
+- Top en snijpunten van een parabool: `/top-en-snijpunten-van-een-parabool`
+- Snijpunten van een parabool en een lijn: `/snijpunten-van-een-parabool-en-een-lijn`
+- Parabolen verschuiven: `/parabolen-verschuiven`
+
+### Vergelijkingen en ongelijkheden (`/vergelijkingen-en-ongelijkheden`, 8 onderwerpen)
+
+- Lineaire vergelijkingen: `/lineaire-vergelijkingen`
+- Lineaire ongelijkheden: `/lineaire-ongelijkheden`
+- Vergelijkingen met twee variabelen: `/vergelijkingen-met-twee-variabelen`
+- Kwadratische vergelijkingen: `/kwadratische-vergelijkingen`
+- De abc-formule: `/de-abc-formule`
+- De handigste manier: `/de-handigste-manier`
+- Ongelijkheden en grafieken: `/ongelijkheden-en-grafieken`
+- Kwadratische ongelijkheden: `/kwadratische-ongelijkheden`
+
+### Meetkunde (`/meetkunde`, 25 onderwerpen)
+
+- Ruimtefiguren herkennen: `/ruimtefiguren-herkennen`
+- Vierkant en rechthoek: `/vierkant-en-rechthoek`
+- Kubus en balk: `/kubus-en-balk`
+- Blokjes tellen: `/blokjes-tellen`
+- Cirkel: `/cirkel`
+- Veelhoeken en diagonalen: `/veelhoeken-en-diagonalen`
+- Prisma: `/prisma`
+- Piramide: `/piramide`
+- Regelmatige veelvlakken: `/regelmatige-veelvlakken`
+- Tekenopdrachten: `/tekenopdrachten`
+- Lijnen, loodrecht en evenwijdig: `/lijnen-loodrecht-en-evenwijdig`
+- Soorten hoeken en graden: `/soorten-hoeken-en-graden`
+- Hoeken meten en tekenen: `/hoeken-meten-en-tekenen`
+- Hoeken berekenen bij snijdende lijnen: `/hoeken-berekenen-bij-snijdende-lijnen`
+- Hoekensom van een driehoek: `/hoekensom-van-een-driehoek`
+- Stelling van Pythagoras: `/stelling-van-pythagoras`
+- Verhoudingstabellen: `/verhoudingstabellen`
+- Gelijkvormige driehoeken: `/gelijkvormige-driehoeken`
+- Gelijkvormigheid aantonen: `/gelijkvormigheid-aantonen`
+- Lengtes van lijnstukken berekenen: `/lengtes-van-lijnstukken-berekenen`
+- Hellingen: `/hellingen`
+- Tangens: `/tangens`
+- Sinus en cosinus: `/sinus-en-cosinus`
+- Goniometrische verhoudingen: `/goniometrische-verhoudingen`
+- Goniometrie in de ruimte: `/goniometrie-in-de-ruimte`
+
+### Statistiek (`/statistiek`, 3 onderwerpen)
+
+- Tabellen en diagrammen: `/tabellen-en-diagrammen`
+- Misleidende statistiek: `/misleidende-statistiek`
+- Interpoleren en extrapoleren: `/interpoleren-en-extrapoleren`

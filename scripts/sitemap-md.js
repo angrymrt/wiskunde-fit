@@ -216,7 +216,7 @@ ${tel(echt.length, 'adres', 'adressen')} in totaal, waarvan ${echt.filter((p) =>
 
 ${boomDiagram()}
 
-In elk blokje staat de soort pagina dik en daaronder het adres. De pijlen volgen de weg die een bezoeker meestal loopt, niet het adres: een onderwerp staat direct onder \`/\` (het adres bevat geen domein). De domeinen en hun aantallen staan onderaan. Elk onderwerp heeft twee adressen: de uitleg (\`/<onderwerp>\`) en het oefenscherm (\`/<onderwerp>/oefenen\`).
+In elk blokje staat de soort pagina dik en daaronder het adres. De pijlen volgen de weg die een bezoeker meestal loopt, niet het adres: een onderwerp staat direct onder \`/\` (het adres bevat geen domein). De domeinen met al hun onderwerpen staan onderaan. Elk onderwerp heeft twee adressen: de uitleg (\`/<onderwerp>\`) en het oefenscherm (\`/<onderwerp>/oefenen\`).
 
 ## Soorten pagina
 
@@ -240,9 +240,11 @@ ${klikDiagram()}
 | --- | --- | --- |
 ${GEPLAND.map((g) => `| \`${kolom(g.pad)}\` | ${g.wat} | #${g.issue} |`).join('\n')}
 
-## Domeinen
+## Domeinen en onderwerpen
 
-${DOMAINS.map((d) => `- \`/${d.slug}\`: ${d.name}, ${tel(d.topics.length, 'onderwerp', 'onderwerpen')}`).join('\n')}
+Per domein de onderwerpen in de volgorde van de site, met het adres van de uitleg. Het oefenscherm is steeds dat adres met \`/oefenen\` erachter.
+
+${DOMAINS.map((d) => `### ${d.name} (\`/${d.slug}\`, ${tel(d.topics.length, 'onderwerp', 'onderwerpen')})\n\n${d.topics.map((t) => `- ${t.title}: \`/${t.slug}\``).join('\n')}`).join('\n\n')}
 `;
 }
 
