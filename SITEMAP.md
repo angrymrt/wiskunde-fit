@@ -74,11 +74,17 @@ flowchart LR
   domain -->|lijst met onderwerpen| topic
   home -->|Mijn onderwerpen| topic
   home -->|kaarten per domein| domain
+  home -->|knop Kies uit je boek| kies
+  home -->|knop, als je een boek koos| mapping
   kies -->|lijst met boeken| mapping
   mapping -->|onderwerp per paragraaf| topic
   stof -->|gekozen stof| topic
+  stof -->|knop Kies uit je boek| kies
   stof -->|knop Oefenen| stofoefen
+  stof -->|knop, als je een boek koos| mapping
   toets -->|inleveren| toetsres
+  toets -->|knop Kies uit je boek| kies
+  toets -->|knop, als je een boek koos| mapping
   toetsres -->|oefen wat je miste| topicoefen
   topic -->|knop Oefenen| topicoefen
   topic -->|voorkennis en vervolg| topic

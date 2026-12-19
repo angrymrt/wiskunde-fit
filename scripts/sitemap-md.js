@@ -97,6 +97,13 @@ export const DOORKLIKKEN = [
   ['topic', 'topic', 'voorkennis en vervolg'],
   ['topic', 'topicoefen', 'knop Oefenen'],
   ['kies', 'mapping', 'lijst met boeken'],
+  // bookPath() in stof.js: naar Kies uit je boek, of direct naar je methode-indeling als je al een boek koos.
+  ['home', 'kies', 'knop Kies uit je boek'],
+  ['stof', 'kies', 'knop Kies uit je boek'],
+  ['toets', 'kies', 'knop Kies uit je boek'],
+  ['home', 'mapping', 'knop, als je een boek koos'],
+  ['stof', 'mapping', 'knop, als je een boek koos'],
+  ['toets', 'mapping', 'knop, als je een boek koos'],
   ['mapping', 'topic', 'onderwerp per paragraaf'],
   ['stof', 'topic', 'gekozen stof'],
   ['stof', 'stofoefen', 'knop Oefenen'],
