@@ -2981,12 +2981,14 @@ html.rh-open body {
 }
 .rh-tabs {
   display: inline-flex;
+  min-width: 0;
   border: 1px solid var(--rule);
   border-radius: 6px;
   overflow: hidden;
 }
 .rh-tab {
   padding: 6px 12px;
+  white-space: nowrap;
   border: 0;
   background: var(--sheet);
   color: var(--ink);
@@ -3002,6 +3004,16 @@ html.rh-open body {
   background: var(--ink);
   color: var(--sheet);
   font-weight: 700;
+}
+/* Op een scherm van 320 px passen drie tabbladen, de knop om in te klappen en de sluitknop alleen met minder ruimte. */
+@media (max-width: 360px) {
+  .rh-kop {
+    gap: 4px;
+  }
+  .rh-tab {
+    padding: 6px 7px;
+    font-size: 0.875rem;
+  }
 }
 /* De twee tabbladen staan op dezelfde plek. Het hoogste bepaalt de hoogte, zodat het paneel niet verspringt. */
 .rh-panelen {

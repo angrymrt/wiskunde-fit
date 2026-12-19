@@ -3176,6 +3176,72 @@ test('de Rekenhulp rekent met sin, cos en tan, en de toets 2nd zet ze om in hun 
   }
 });
 
+test('op een scherm van 320 px passen de drie tabbladen van de Rekenhulp met hun tekst (#416)', async () => {
+  const browser = await launch();
+  try {
+    const errors = [];
+    // Een vraag met het tabblad Stappen, zodat alle drie de tabbladen er zijn.
+    const link = '/snijpunten-van-een-parabool-en-een-lijn/oefenen?soort=337&seed=k3x9q';
+    for (const [breedte, kleur] of [
+      [320, 'light'],
+      [320, 'dark'],
+      [360, 'light'],
+    ]) {
+      const p = await browser.newPage({
+        reducedMotion: 'reduce',
+        viewport: { width: breedte, height: 640 },
+        colorScheme: kleur,
+      });
+      p.on('pageerror', (e) => errors.push(e.message));
+      p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+      await p.goto(at(link));
+      await p.waitForSelector('#pform');
+      await p.click('[data-act="rekenhulp"]');
+      await p.waitForSelector('#rekenhulp:not([hidden])');
+      assert.equal(await p.isVisible('#rh-tab-stappen'), true, 'het tabblad Stappen is er');
+      for (const tab of ['stappen', 'toetsenbord', 'rekenen']) {
+        await p.click(`#rh-tab-${tab}`);
+        // De rij kapt wat te breed is af, dus kijk of de tekst van elke knop binnen de rij blijft.
+        const afgesneden = await p.$$eval('.rh-tab:not([hidden])', (e) =>
+          e
+            .filter((b) => {
+              const r = document.createRange();
+              r.selectNodeContents(b);
+              const tekst = r.getBoundingClientRect();
+              const rij = b.parentElement.getBoundingClientRect();
+              return (
+                b.scrollWidth > b.clientWidth ||
+                tekst.right > rij.right + 0.5 ||
+                tekst.right > b.getBoundingClientRect().right + 0.5
+              );
+            })
+            .map((b) => b.textContent),
+        );
+        assert.deepEqual(afgesneden, [], `${breedte} px, tabblad ${tab}: de tekst past`);
+        // Alle knoppen in de kop staan binnen het scherm en over elkaar heen komen ze niet.
+        const kop = await p.$$eval('.rh-kop > :not(.sr):not([hidden])', (e) =>
+          e
+            .filter((b) => getComputedStyle(b).display !== 'none')
+            .map((b) => b.getBoundingClientRect())
+            .map((r) => [r.left, r.right]),
+        );
+        for (let i = 0; i < kop.length; i++) {
+          assert.ok(kop[i][1] <= breedte, `${breedte} px: de kop past in het scherm`);
+          if (i) assert.ok(kop[i][0] >= kop[i - 1][1] - 0.5, `${breedte} px: de kop overlapt niet`);
+        }
+      }
+      if (breedte === 320 && kleur === 'light') {
+        await p.click('#rh-tab-stappen');
+        await p.screenshot({ path: `${shotDir}rekenhulp-tabs-320.png` });
+      }
+      await p.close();
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
 test('de Rekenhulp houdt zich aan de velden: groep, typen, vergrendeld, HTML, landschap en laden', async () => {
   const browser = await launch();
   try {
