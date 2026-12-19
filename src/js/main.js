@@ -542,6 +542,16 @@ app.addEventListener('click', async (e) => {
   b.focus();
   const a = b.dataset.act,
     id = b.dataset.id;
+  // Een hoofdstuk op de pagina van een methode-indeling open- of dichtklappen (#141). Dat hoeft niet te wachten
+  // op de hoofdstukken: de lijst staat al in de pagina. We onthouden het voor als het scherm opnieuw wordt getekend.
+  if (a === 'chaptoggle') {
+    const open = b.getAttribute('aria-expanded') !== 'true';
+    b.setAttribute('aria-expanded', String(open));
+    document.getElementById(b.getAttribute('aria-controls')).hidden = !open;
+    if (open) state.openChapters[b.dataset.key] = true;
+    else delete state.openChapters[b.dataset.key];
+    return;
+  }
   // Na een mislukte download. Opnieuw laden, want een browser kan onthouden dat een bestand niet
   // te laden was. Een lopende proeftoets blijft bewaard.
   if (a === 'opnieuw') {

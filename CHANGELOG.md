@@ -2,6 +2,12 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.39.0
+
+### Nieuw
+
+- **Hoofdstukken ingeklapt bij Kies uit je boek.** Op de pagina van je boek staat elk hoofdstuk nu als één regel, met de titel en hoeveel paragrafen je kunt oefenen. Met de knop Voeg hoofdstuk toe aan Mijn stof kies je in één keer alles wat je in dat hoofdstuk kunt oefenen. Klap een hoofdstuk open als je per paragraaf wilt kiezen. Zo is de pagina korter en vind je sneller je hoofdstuk.
+
 ## 1.38.2
 
 ### Hersteld

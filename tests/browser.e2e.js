@@ -29,6 +29,13 @@ after(() => {
 });
 const siteUrl = `http://127.0.0.1:${server.address().port}/`;
 const at = (address) => new URL(address, siteUrl).href;
+// De hoofdstukken op de pagina van een methode-indeling staan ingeklapt (#141). Klap ze open, zodat je bij de paragrafen kunt.
+const openHoofdstukken = async (p, ...nummers) => {
+  for (const n of nummers) {
+    const knop = p.locator(`.ch-toggle[data-id="${n}"]`);
+    if ((await knop.getAttribute('aria-expanded')) === 'false') await knop.click();
+  }
+};
 const shotDir = fileURLToPath(new URL('../test-results/', import.meta.url));
 const rounds = Number(process.env.ROUNDS) || 1;
 // Welke onderwerpen de lange test doorloopt: alle, tenzij je er een keuze voor maakt.
@@ -456,7 +463,11 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     // Mijn stof: uit welk boek de stof komt, en een half gekozen onderwerp staat half aangevinkt.
     await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-3'));
     assert.deepEqual(await current(), ['Mijn stof true']);
-    assert.equal(await p.locator('.chapter details').count(), 2, 'ingeklapte hoofdstukken');
+    assert.equal(
+      await p.locator('.ch-toggle[aria-expanded="false"]').count(),
+      9,
+      'ingeklapte hoofdstukken',
+    );
     await p.click('[data-act="chapter"][data-id="1"]');
     // Het vinkje telt pas als de hoofdstukken er zijn (#206).
     await p.waitForFunction(() => (wiskundefit.prog.stof || []).length > 0);
@@ -1586,6 +1597,12 @@ test('een leerling kiest stof uit het boek en oefent die', { timeout: 120_000 },
 
     // Een paragraaf aan- en uitvinken, en een heel hoofdstuk kiezen.
     assert.equal(await p.locator('.chapter').count(), 9);
+    assert.equal(
+      await p.locator('.ch-toggle[aria-expanded="true"]').count(),
+      0,
+      'alle hoofdstukken ingeklapt',
+    );
+    await openHoofdstukken(p, 1, 2, 3);
     await p.click('[data-act="para"][data-id="1.4"]');
     assert.deepEqual(await stof(), [23, 24, 25]);
     assert.ok(await p.isChecked('[data-act="para"][data-id="1.4"]'));
@@ -1601,7 +1618,10 @@ test('een leerling kiest stof uit het boek en oefent die', { timeout: 120_000 },
     assert.ok(await p.isChecked('[data-act="para"][data-id="2.3"]'));
     await p.click('[data-act="para"][data-id="2.3"]');
     assert.equal((await stof()).length, 20);
-    assert.equal(await p.isChecked('[data-act="chapter"][data-id="2"]'), false);
+    assert.match(
+      await p.textContent('[data-act="chapter"][data-id="2"]'),
+      /Voeg de rest van het hoofdstuk toe/,
+    );
     await p.click('[data-act="para"][data-id="2.3"]');
     // Hoofdstuk 3 is deels gedekt: bij de paragraaf staat wat nog ontbreekt.
     assert.match(
@@ -1655,6 +1675,7 @@ test('een leerling kiest stof uit het boek en oefent die', { timeout: 120_000 },
     await p.click('[data-act="boekfilter"][data-id="leerjaar:2"]');
     await p.click('.book a');
     assert.match(await p.textContent('.watch'), /nog niet met dit boek vergeleken/);
+    await openHoofdstukken(p, 6);
     await p.click('[data-act="para"][data-id="6.2"]');
     assert.deepEqual(await stof(), [38]);
     await p.click('.stof-bar a');
@@ -2520,6 +2541,7 @@ test('een uitdaging heeft een label en komt alleen als je hem zelf kiest (#309)'
     await telefoon.close();
     // In je boek staat hij apart bij de paragraaf, en hij komt niet mee met de paragraaf.
     await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-3'));
+    await openHoofdstukken(p, 1);
     await p.check('[data-act="para"][data-id="1.3"]');
     assert.deepEqual(await p.evaluate(() => wiskundefit.prog.stof), [17, 18, 19, 20, 21]);
     const uitdaging = p.locator('.pick-topics', {
@@ -2535,6 +2557,7 @@ test('een uitdaging heeft een label en komt alleen als je hem zelf kiest (#309)'
     await vinkje.check();
     assert.deepEqual(await p.evaluate(() => wiskundefit.prog.stof), [17, 18, 19, 20, 21, 22]);
     await p.reload();
+    await openHoofdstukken(p, 1);
     assert.equal(await vinkje.isChecked(), true);
     assert.equal(await p.isChecked('[data-act="para"][data-id="1.3"]'), true);
     await uitdaging.scrollIntoViewIfNeeded();
@@ -4328,6 +4351,7 @@ test('een methode-indeling openen maakt die nog niet tot je boek', async () => {
     await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-3'));
     assert.equal(await mapping(), null);
     assert.equal(await p.locator('.chapter').count(), 9);
+    await openHoofdstukken(p, 1);
     // Een vinkje telt pas als de hoofdstukken er zijn (#206), dus wacht daarop.
     await p.click('[data-act="para"][data-id="1.4"]');
     await p.waitForFunction(() => wiskundefit.prog.mapping === 'gr13-havo3');
@@ -4340,6 +4364,7 @@ test('een methode-indeling openen maakt die nog niet tot je boek', async () => {
     // Mijn stof laadt apart (#206).
     await p.waitForSelector('a.btn[href="/methode-indeling/getal-en-ruimte-13-havo-3"]');
     await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-vwo-2'));
+    await openHoofdstukken(p, 6);
     await p.click('[data-act="para"][data-id="6.2"]');
     await p.waitForFunction(() => wiskundefit.prog.mapping === 'gr13-hv2');
   } finally {
@@ -4907,7 +4932,8 @@ const LIMITS = {
   // Het volledig-schermmodus op een telefoon (#222) voegde 0,9 kB toe aan de CSS. De grens ging van 9,5 naar 10,5.
   // Het scherm direct na inleveren (#341) voegde 0,4 kB toe aan de CSS (10,9 kB). De grens ging van 10,5 naar 11.
   // De tabel met pijlen van Evenredig en omgekeerd evenredig en de kleur van het domein Verhoudingen en procenten (#269) brachten de CSS boven 11 kB. De grens ging van 11 naar 11,5.
-  css: { sent: 11.5, why: 'de CSS' },
+  // De ingeklapte hoofdstukken op de pagina van een methode-indeling (#141) brachten de CSS op 11,55 kB. De grens ging van 11,5 naar 11,6.
+  css: { sent: 11.6, why: 'de CSS' },
   font: { sent: 25, why: 'een lettertype' },
 };
 const kB = (n) => `${n.toFixed(1).replace('.', ',')} kB`;
@@ -5153,7 +5179,11 @@ test('een boek laadt apart met zijn hoofdstukken, en blijft staan terwijl dat du
       assert.equal(await p.evaluate(() => wiskundefit.prog.stof), null, 'nog niets gekozen');
       release();
       await p.waitForFunction(() => wiskundefit.prog.stof?.length > 0);
-      assert.ok(await p.isChecked('[data-act="chapter"][data-id="1"]'), 'het vinkje staat aan');
+      assert.match(
+        await p.textContent('[data-act="chapter"][data-id="1"]'),
+        /Haal hoofdstuk uit Mijn stof/,
+        'het hoofdstuk staat in Mijn stof',
+      );
       await p.evaluate(() => localStorage.clear());
       await p.close();
     }

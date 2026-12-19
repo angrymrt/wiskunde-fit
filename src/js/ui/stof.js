@@ -137,18 +137,38 @@ const uitdagingHTML = (p) =>
 function chapterHTML(c) {
   const ids = c.paragraphs.flatMap((p) => p.skills);
   const uitdaging = c.paragraphs.some((p) => p.uitdaging.length);
-  const head = `<h2 class="h3">Hoofdstuk ${esc(c.number)}: ${T(c.description)}</h2><span class="small muted">${esc(c.part)}</span>`;
-  const paragraphs = `<ul class="picks">${c.paragraphs.map(paragraphHTML).join('')}</ul>`;
-  // Een hoofdstuk zonder iets om te oefenen staat ingeklapt, zodat de lijst kort blijft en je
-  // toch ziet wat ontbreekt.
-  if (!ids.length && !uitdaging)
-    return `<section class="chapter">${head}<details class="small"><summary>Dit kun je hier nog niet oefenen. Bekijk de ${c.paragraphs.length} paragrafen.</summary>${paragraphs}</details></section>`;
-  const all = ids.length
-    ? `<label class="pick pick-all">${checkbox('chapter', esc(c.number), ids)}<span>Kies alles wat je hier kunt oefenen uit hoofdstuk ${esc(c.number)}</span></label>`
+  const paragraphs = c.paragraphs.map(paragraphHTML).join('');
+  const toBePracticed = c.paragraphs.filter((p) => p.coverage !== 'niet').length;
+  const chosen = c.paragraphs.filter((p) => p.skills.length && allChosen(p.skills)).length;
+  // Een hoofdstuk zonder iets om te oefenen heeft geen knop, maar je ziet wel wat ontbreekt.
+  const nothing = !ids.length && !uitdaging;
+  const meta = [
+    c.part,
+    nothing
+      ? `Dit kun je hier nog niet oefenen (${plural(c.paragraphs.length, 'paragraaf', 'paragrafen')})`
+      : `${toBePracticed} van ${c.paragraphs.length} paragrafen te oefenen`,
+    chosen ? `${chosen} gekozen` : '',
+  ].filter(Boolean);
+  // De knop kiest of wist alles wat je in dit hoofdstuk kunt oefenen. De tekst zegt wat een klik doet.
+  const on = ids.length && allChosen(ids);
+  const mixed = !on && ids.some(isChosen);
+  const label = on
+    ? 'Haal hoofdstuk uit Mijn stof'
+    : mixed
+      ? 'Voeg de rest van het hoofdstuk toe aan Mijn stof'
+      : 'Voeg hoofdstuk toe aan Mijn stof';
+  const button = ids.length
+    ? `<button class="btn ch-add${on ? '' : ' main'}" type="button" data-act="chapter" data-id="${esc(c.number)}">${label}<span class="sr"> (hoofdstuk ${esc(c.number)})</span></button>`
     : '';
-  return `<section class="chapter">${head}
-  ${all}
-  ${paragraphs}</section>`;
+  // Het hoofdstuk klapt open met een knop in de kop. Een knop mag niet in een summary staan, en de
+  // knop om het hoofdstuk toe te voegen staat ernaast. Of het openstaat, onthoudt main.js, zodat het
+  // open blijft als het scherm opnieuw wordt getekend (#141).
+  const key = `${state.view.id}:${c.number}`;
+  const open = !!state.openChapters[key];
+  const list = `ch-${state.view.id}-${c.number}`;
+  return `<section class="chapter">
+  <div class="ch-row"><div class="ch-head"><h2 class="h3"><button class="ch-toggle" type="button" data-act="chaptoggle" data-id="${esc(c.number)}" data-key="${esc(key)}" aria-expanded="${open}" aria-controls="${esc(list)}">Hoofdstuk ${esc(c.number)}: ${T(c.description)}</button></h2><span class="small muted ch-meta">${esc(meta.join(' · '))}</span></div>${button}</div>
+  <ul class="picks" id="${esc(list)}"${open ? '' : ' hidden'}>${paragraphs}</ul></section>`;
 }
 function vMapping(m) {
   const count = (prog.stof || []).length;
