@@ -102,7 +102,7 @@ flowchart LR
   stof["<b>Mijn stof</b><br/>/mijn-stof"]
   toets["<b>Proeftoets</b><br/>/proeftoets"]
   boek{"<b>Boek gekozen?</b>"}
-  home -->|knop Kies uit je boek| boek
+  home -->|knop Oefen voor je toets: kies uit je boek| boek
   home -.->|<s>Verder met mijn stof</s>| stof
   toets -->|knop Kies uit je boek| boek
   toets -->|knop Kies op onderwerp| stof

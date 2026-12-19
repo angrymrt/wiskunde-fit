@@ -101,7 +101,7 @@ export const DOORKLIKKEN = [
   ['topic', 'topic', 'voorkennis en vervolg'],
   ['topic', 'topicoefen', 'knop Oefenen'],
   ['kies', 'mapping', 'lijst met boeken'],
-  ['home', 'boek', 'knop Kies uit je boek', 'zonder'],
+  ['home', 'boek', 'knop Oefen voor je toets: kies uit je boek', 'zonder'],
   ['home', 'stof', 'Verder met mijn stof', 'met', 'vervalt'],
   ['toets', 'boek', 'knop Kies uit je boek', 'zonder'],
   ['toets', 'stof', 'knop Kies op onderwerp', 'zonder'],
