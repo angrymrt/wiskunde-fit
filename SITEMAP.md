@@ -53,7 +53,40 @@ Hoofdmenu: Home (/), Mijn stof (/mijn-stof), Proeftoets (/proeftoets). Per menup
 
 ## Doorklikken
 
-Een pijl betekent dat het ene scherm naar het andere linkt. Het kruimelpad komt uit `crumbsFor`, de rest staat in `DOORKLIKKEN` in het script. Het oefenscherm van een onderwerp is `/<onderwerp>/oefenen`.
+Twee diagrammen met dezelfde blokjes. Een pijl betekent dat het ene scherm naar het andere linkt. Het oefenscherm van een onderwerp is `/<onderwerp>/oefenen`.
+
+### Navigatie
+
+Links op de pagina zelf: kaarten, lijsten en knoppen. Niet getekend: het hoofdmenu (Home, Mijn stof, Proeftoets) en de voet (over, privacy, contact, cijfers, zo-maken-we-vragen) staan op elke pagina. Dit staat met de hand in `DOORKLIKKEN` in het script.
+
+```mermaid
+flowchart LR
+  home["<b>Home</b><br/>/"]
+  domain["<b>Domein</b><br/>/‹domein›"]
+  topic["<b>Onderwerp, uitleg</b><br/>/‹onderwerp›"]
+  topicoefen["<b>Onderwerp, oefenen</b><br/>/‹onderwerp›/oefenen"]
+  kies["<b>Kies uit je boek</b><br/>/methode-indeling"]
+  mapping["<b>Methode-indeling</b><br/>/methode-indeling/‹methode-indeling›"]
+  stof["<b>Mijn stof</b><br/>/mijn-stof"]
+  stofoefen["<b>Mijn stof, oefenen</b><br/>/mijn-stof/oefenen"]
+  toets["<b>Proeftoets</b><br/>/proeftoets"]
+  toetsres["<b>Uitslag</b><br/>/proeftoets/uitslag"]
+  domain -->|lijst met onderwerpen| topic
+  home -->|Mijn onderwerpen| topic
+  home -->|kaarten per domein| domain
+  kies -->|lijst met boeken| mapping
+  mapping -->|onderwerp per paragraaf| topic
+  stof -->|gekozen stof| topic
+  stof -->|knop Oefenen| stofoefen
+  toets -->|inleveren| toetsres
+  toetsres -->|oefen wat je miste| topicoefen
+  topic -->|knop Oefenen| topicoefen
+  topic -->|voorkennis en vervolg| topic
+```
+
+### Kruimelpad
+
+Het kruimelpad boven de kop: elk scherm linkt naar het scherm erboven. Dit komt uit `crumbsFor`.
 
 ```mermaid
 flowchart LR
@@ -68,27 +101,16 @@ flowchart LR
   toets["<b>Proeftoets</b><br/>/proeftoets"]
   toetsres["<b>Uitslag</b><br/>/proeftoets/uitslag"]
   toetsklaar["<b>Ingeleverd</b><br/>/proeftoets/klaar"]
-  domain -->|kruimelpad| home
-  domain -->|lijst met onderwerpen| topic
-  home -->|Mijn onderwerpen| topic
-  home -->|kaarten per domein| domain
-  kies -->|kruimelpad| stof
-  kies -->|lijst met boeken| mapping
-  mapping -->|kruimelpad| kies
-  mapping -->|onderwerp per paragraaf| topic
-  stof -->|gekozen stof| topic
-  stof -->|knop Oefenen| stofoefen
-  stof -->|kruimelpad| home
-  stofoefen -->|kruimelpad| stof
-  toets -->|inleveren| toetsres
-  toets -->|kruimelpad| home
-  toetsklaar -->|kruimelpad| toets
-  toetsres -->|kruimelpad| toets
-  toetsres -->|oefen wat je miste| topicoefen
-  topic -->|knop Oefenen| topicoefen
-  topic -->|kruimelpad| domain
-  topic -->|voorkennis en vervolg| topic
-  topicoefen -->|kruimelpad| topic
+  domain --> home
+  kies --> stof
+  mapping --> kies
+  stof --> home
+  stofoefen --> stof
+  toets --> home
+  toetsklaar --> toets
+  toetsres --> toets
+  topic --> domain
+  topicoefen --> topic
 ```
 
 ## Gepland

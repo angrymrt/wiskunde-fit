@@ -135,7 +135,8 @@ function boomDiagram() {
   ].join('\n');
 }
 
-function klikDiagram() {
+// soort: 'kruimelpad' (de link naar het scherm erboven) of 'navigatie' (alle andere links).
+function klikDiagram(soort) {
   const lijnen = new Set();
   // Het kruimelpad: elk scherm linkt naar het scherm erboven.
   const voorbeeld = {
@@ -161,9 +162,12 @@ function klikDiagram() {
     const pad = crumbsFor(view);
     const boven = pad.length > 1 ? pad[pad.length - 2] : null;
     const van = boven && soortVan(boven.path);
-    if (van) lijnen.add(`  ${naam} -->|kruimelpad| ${van}`);
+    if (van && soort === 'kruimelpad') lijnen.add(`  ${naam} --> ${van}`);
   }
-  for (const [van, naar, label] of DOORKLIKKEN) lijnen.add(`  ${van} -->|${label}| ${naar}`);
+  if (soort === 'navigatie')
+    for (const [van, naar, label] of DOORKLIKKEN) lijnen.add(`  ${van} -->|${label}| ${naar}`);
+  const gebruikt = (id) =>
+    [...lijnen].some((l) => l.split(/\s+/).includes(id) || l.endsWith(` ${id}`));
   const namen = [
     ['home', 'Home', '/'],
     ['domain', 'Domein', '/‹domein›'],
@@ -176,7 +180,9 @@ function klikDiagram() {
     ['toets', 'Proeftoets', '/proeftoets'],
     ['toetsres', 'Uitslag', '/proeftoets/uitslag'],
     ['toetsklaar', 'Ingeleverd', '/proeftoets/klaar'],
-  ].map(([id, soort, adres]) => `  ${id}[${blok(soort, adres)}]`);
+  ]
+    .filter(([id]) => gebruikt(id))
+    .map(([id, naam, adres]) => `  ${id}[${blok(naam, adres)}]`);
   return ['```mermaid', 'flowchart LR', ...namen, ...[...lijnen].sort(), '```'].join('\n');
 }
 
@@ -230,9 +236,19 @@ ${secties.join('\n')}
 
 ## Doorklikken
 
-Een pijl betekent dat het ene scherm naar het andere linkt. Het kruimelpad komt uit \`crumbsFor\`, de rest staat in \`DOORKLIKKEN\` in het script. Het oefenscherm van een onderwerp is \`/<onderwerp>/oefenen\`.
+Twee diagrammen met dezelfde blokjes. Een pijl betekent dat het ene scherm naar het andere linkt. Het oefenscherm van een onderwerp is \`/<onderwerp>/oefenen\`.
 
-${klikDiagram()}
+### Navigatie
+
+Links op de pagina zelf: kaarten, lijsten en knoppen. Niet getekend: het hoofdmenu (Home, Mijn stof, Proeftoets) en de voet (over, privacy, contact, cijfers, zo-maken-we-vragen) staan op elke pagina. Dit staat met de hand in \`DOORKLIKKEN\` in het script.
+
+${klikDiagram('navigatie')}
+
+### Kruimelpad
+
+Het kruimelpad boven de kop: elk scherm linkt naar het scherm erboven. Dit komt uit \`crumbsFor\`.
+
+${klikDiagram('kruimelpad')}
 
 ## Gepland
 
