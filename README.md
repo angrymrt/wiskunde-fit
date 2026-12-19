@@ -132,7 +132,7 @@ tests/                      Generatortests, adressen, schermen, pagina's, server
 
 De belangrijkste plek om te beginnen is een bestand in `src/js/topics/`. Bovenaan staan de functies die vragen maken, onderaan de uitleg en de lijst met vraagsoorten. Elke functie geeft één vraag terug, met het antwoord, een hint en de uitwerking. De schermen in `ui/` tonen die vraag alleen en weten niets van wiskunde.
 
-In [AGENTS.md](AGENTS.md) staan de afspraken. De werkwijzen, zoals een vraag, onderwerp of hoofdstuk toevoegen en een release maken, staan als skills in [.claude/skills/](.claude/skills/). De woorden die we gebruiken staan in [BEGRIPPEN.md](BEGRIPPEN.md).
+In [AGENTS.md](AGENTS.md) staan de afspraken. De werkwijzen, zoals een vraag, onderwerp of hoofdstuk toevoegen en een release maken, staan als skills in [.claude/skills/](.claude/skills/). De woorden die we gebruiken staan in [BEGRIPPEN.md](BEGRIPPEN.md). Welke pagina's er zijn en hoe ze naar elkaar linken staat in [SITEMAP.md](SITEMAP.md), gemaakt door `node scripts/sitemap-md.js`.
 
 ## Laagmodel: de vraagsoort als kern
 
