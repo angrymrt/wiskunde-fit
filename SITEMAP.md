@@ -71,25 +71,25 @@ flowchart LR
   stofoefen["<b>Mijn stof, oefenen</b><br/>/mijn-stof/oefenen"]
   toets["<b>Proeftoets</b><br/>/proeftoets"]
   toetsres["<b>Uitslag</b><br/>/proeftoets/uitslag"]
+  home -->|kaarten per domein| domain
   domain -->|lijst met onderwerpen| topic
   home -->|Mijn onderwerpen| topic
-  home -->|Verder met mijn stof, zodra je stof koos| stof
-  home -->|dezelfde knop, als je een boek koos| mapping
-  home -->|kaarten per domein| domain
-  home -->|knop, zolang je geen stof koos| kies
-  kies -->|lijst met boeken| mapping
-  mapping -->|onderwerp per paragraaf| topic
-  stof -->|dezelfde knop, als je een boek koos| mapping
-  stof -->|gekozen stof| topic
-  stof -->|knop Kies uit je boek| kies
-  stof -->|knop Oefenen| stofoefen
-  toets -->|Wijzig mijn stof, Kies op onderwerp| stof
-  toets -->|dezelfde knop, als je een boek koos| mapping
-  toets -->|inleveren| toetsres
-  toets -->|knop, zolang je geen stof koos| kies
-  toetsres -->|oefen wat je miste| topicoefen
-  topic -->|knop Oefenen| topicoefen
   topic -->|voorkennis en vervolg| topic
+  topic -->|knop Oefenen| topicoefen
+  kies -->|lijst met boeken| mapping
+  home -->|knop, zolang je geen stof koos| kies
+  home -->|dezelfde knop, als je een boek koos| mapping
+  home -->|Verder met mijn stof, zodra je stof koos| stof
+  toets -->|knop, zolang je geen stof koos| kies
+  toets -->|dezelfde knop, als je een boek koos| mapping
+  toets -->|Wijzig mijn stof, Kies op onderwerp| stof
+  stof -->|knop Kies uit je boek| kies
+  stof -->|dezelfde knop, als je een boek koos| mapping
+  mapping -->|onderwerp per paragraaf| topic
+  stof -->|gekozen stof| topic
+  stof -->|knop Oefenen| stofoefen
+  toets -->|inleveren| toetsres
+  toetsres -->|oefen wat je miste| topicoefen
 ```
 
 ### Kruimelpad
@@ -110,15 +110,15 @@ flowchart LR
   toetsres["<b>Uitslag</b><br/>/proeftoets/uitslag"]
   toetsklaar["<b>Ingeleverd</b><br/>/proeftoets/klaar"]
   domain --> home
+  topic --> domain
+  topicoefen --> topic
   kies --> stof
   mapping --> kies
   stof --> home
   stofoefen --> stof
   toets --> home
-  toetsklaar --> toets
   toetsres --> toets
-  topic --> domain
-  topicoefen --> topic
+  toetsklaar --> toets
 ```
 
 ## Gepland

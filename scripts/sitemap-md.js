@@ -193,7 +193,8 @@ function klikDiagram(soort) {
   ]
     .filter(([id]) => gebruikt(id))
     .map(([id, naam, adres]) => `  ${id}[${blok(naam, adres)}]`);
-  return ['```mermaid', 'flowchart LR', ...namen, ...[...lijnen].sort(), '```'].join('\n');
+  // De volgorde van de pijlen bepaalt hoe Mermaid ze tekent; die staat in DOORKLIKKEN, bewust niet gesorteerd.
+  return ['```mermaid', 'flowchart LR', ...namen, ...lijnen, '```'].join('\n');
 }
 
 export function bouwSitemap(pages = PAGES) {
