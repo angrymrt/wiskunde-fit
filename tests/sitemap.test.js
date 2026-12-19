@@ -16,7 +16,7 @@ test('elke soort pagina staat in de tabel', () => {
 });
 
 test('de doorklikken wijzen naar schermen die bestaan', () => {
-  const namen = new Set([...PAGES.map((p) => p.view.name), 'topicoefen']);
+  const namen = new Set([...PAGES.map((p) => p.view.name), 'topicoefen', 'boek']);
   for (const [van, naar] of DOORKLIKKEN) {
     assert.ok(namen.has(van), van);
     assert.ok(namen.has(naar), naar);

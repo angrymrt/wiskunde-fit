@@ -57,7 +57,7 @@ Drie diagrammen met dezelfde blokjes. Een pijl betekent dat het ene scherm naar 
 
 ### Navigatie, zodra je stof koos
 
-De gewone toestand. Links op de pagina zelf: kaarten, lijsten en knoppen. Niet getekend: het hoofdmenu (Home, Mijn stof, Proeftoets) en de voet (over, privacy, contact, cijfers, zo-maken-we-vragen) staan op elke pagina. Dit staat met de hand in `DOORKLIKKEN` in het script.
+De gewone toestand. Links op de pagina zelf: kaarten, lijsten en knoppen. Niet getekend: het hoofdmenu (Home, Mijn stof, Proeftoets) en de voet (over, privacy, contact, cijfers, zo-maken-we-vragen) staan op elke pagina. Dit staat met de hand in `DOORKLIKKEN` in het script. De ruit "Boek gekozen?" is `bookPath()` in `stof.js`: de knop "Kies uit je boek" gaat naar de lijst met boeken, of direct naar je methode-indeling als je al een boek koos.
 
 ```mermaid
 flowchart LR
@@ -71,6 +71,7 @@ flowchart LR
   stofoefen["<b>Mijn stof, oefenen</b><br/>/mijn-stof/oefenen"]
   toets["<b>Proeftoets</b><br/>/proeftoets"]
   toetsres["<b>Uitslag</b><br/>/proeftoets/uitslag"]
+  boek{"<b>Boek gekozen?</b>"}
   home -->|kaarten per domein| domain
   domain -->|lijst met onderwerpen| topic
   home -->|lijst met onderwerpen| topic
@@ -79,13 +80,14 @@ flowchart LR
   kies -->|lijst met boeken| mapping
   home -->|Verder met mijn stof| stof
   toets -->|Wijzig mijn stof| stof
-  stof -->|knop Kies uit je boek| kies
-  stof -->|dezelfde knop, als je een boek koos| mapping
+  stof -->|knop Kies uit je boek| boek
   mapping -->|onderwerp per paragraaf| topic
   stof -->|gekozen stof| topic
   stof -->|knop Oefenen| stofoefen
   toets -->|inleveren| toetsres
   toetsres -->|oefen wat je miste| topicoefen
+  boek -->|nee| kies
+  boek -->|ja| mapping
 ```
 
 ### Navigatie, zolang je nog geen stof koos
@@ -99,13 +101,14 @@ flowchart LR
   mapping["<b>Methode-indeling</b><br/>/methode-indeling/‹methode-indeling›"]
   stof["<b>Mijn stof</b><br/>/mijn-stof"]
   toets["<b>Proeftoets</b><br/>/proeftoets"]
-  home -->|knop Kies uit je boek| kies
-  home -->|dezelfde knop, als je een boek koos| mapping
+  boek{"<b>Boek gekozen?</b>"}
+  home -->|knop Kies uit je boek| boek
   home -.->|<s>Verder met mijn stof</s>| stof
-  toets -->|knop Kies uit je boek| kies
-  toets -->|dezelfde knop, als je een boek koos| mapping
+  toets -->|knop Kies uit je boek| boek
   toets -->|knop Kies op onderwerp| stof
   toets -.->|<s>Wijzig mijn stof</s>| stof
+  boek -->|nee| kies
+  boek -->|ja| mapping
 ```
 
 ### Kruimelpad

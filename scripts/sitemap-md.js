@@ -101,15 +101,15 @@ export const DOORKLIKKEN = [
   ['topic', 'topic', 'voorkennis en vervolg'],
   ['topic', 'topicoefen', 'knop Oefenen'],
   ['kies', 'mapping', 'lijst met boeken'],
-  ['home', 'kies', 'knop Kies uit je boek', 'zonder'],
-  ['home', 'mapping', 'dezelfde knop, als je een boek koos', 'zonder'],
+  ['home', 'boek', 'knop Kies uit je boek', 'zonder'],
   ['home', 'stof', 'Verder met mijn stof', 'met', 'vervalt'],
-  ['toets', 'kies', 'knop Kies uit je boek', 'zonder'],
-  ['toets', 'mapping', 'dezelfde knop, als je een boek koos', 'zonder'],
+  ['toets', 'boek', 'knop Kies uit je boek', 'zonder'],
   ['toets', 'stof', 'knop Kies op onderwerp', 'zonder'],
   ['toets', 'stof', 'Wijzig mijn stof', 'met', 'vervalt'],
-  ['stof', 'kies', 'knop Kies uit je boek'],
-  ['stof', 'mapping', 'dezelfde knop, als je een boek koos'],
+  ['stof', 'boek', 'knop Kies uit je boek'],
+  // De keuzeruit hoort bij elk diagram waarin een pijl naar 'boek' gaat.
+  ['boek', 'kies', 'nee', 'boek'],
+  ['boek', 'mapping', 'ja', 'boek'],
   ['mapping', 'topic', 'onderwerp per paragraaf'],
   ['stof', 'topic', 'gekozen stof', 'met'],
   ['stof', 'stofoefen', 'knop Oefenen', 'met'],
@@ -179,10 +179,14 @@ function klikDiagram(soort) {
   }
   if (soort !== 'kruimelpad')
     for (const [van, naar, label, wanneer, vervalt] of DOORKLIKKEN) {
+      if (wanneer === 'boek') continue;
       if (soort === 'zonder' && vervalt) lijnen.add(`  ${van} -.->|<s>${label}</s>| ${naar}`);
       else if (soort === 'zonder' ? wanneer === 'zonder' : !wanneer || wanneer === soort)
         lijnen.add(`  ${van} -->|${label}| ${naar}`);
     }
+  if ([...lijnen].some((l) => l.endsWith(' boek')))
+    for (const [van, naar, label, wanneer] of DOORKLIKKEN)
+      if (wanneer === 'boek') lijnen.add(`  ${van} -->|${label}| ${naar}`);
   const gebruikt = (id) =>
     [...lijnen].some((l) => l.split(/\s+/).includes(id) || l.endsWith(` ${id}`));
   const namen = [
@@ -200,6 +204,8 @@ function klikDiagram(soort) {
   ]
     .filter(([id]) => gebruikt(id))
     .map(([id, naam, adres]) => `  ${id}[${blok(naam, adres)}]`);
+  // De keuzeruit van bookPath() in stof.js.
+  if (gebruikt('boek')) namen.push('  boek{"<b>Boek gekozen?</b>"}');
   // De volgorde van de pijlen bepaalt hoe Mermaid ze tekent; die staat in DOORKLIKKEN, bewust niet gesorteerd.
   return ['```mermaid', 'flowchart LR', ...namen, ...lijnen, '```'].join('\n');
 }
@@ -258,7 +264,7 @@ Drie diagrammen met dezelfde blokjes. Een pijl betekent dat het ene scherm naar 
 
 ### Navigatie, zodra je stof koos
 
-De gewone toestand. Links op de pagina zelf: kaarten, lijsten en knoppen. Niet getekend: het hoofdmenu (Home, Mijn stof, Proeftoets) en de voet (over, privacy, contact, cijfers, zo-maken-we-vragen) staan op elke pagina. Dit staat met de hand in \`DOORKLIKKEN\` in het script.
+De gewone toestand. Links op de pagina zelf: kaarten, lijsten en knoppen. Niet getekend: het hoofdmenu (Home, Mijn stof, Proeftoets) en de voet (over, privacy, contact, cijfers, zo-maken-we-vragen) staan op elke pagina. Dit staat met de hand in \`DOORKLIKKEN\` in het script. De ruit "Boek gekozen?" is \`bookPath()\` in \`stof.js\`: de knop "Kies uit je boek" gaat naar de lijst met boeken, of direct naar je methode-indeling als je al een boek koos.
 
 ${klikDiagram('met')}
 
