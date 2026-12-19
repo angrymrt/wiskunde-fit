@@ -88,28 +88,30 @@ const SOORTEN = [
   },
 ];
 
-// Links die niet uit het kruimelpad komen: het hoofdmenu, de voet en de lijsten op de pagina's.
-// Dit is met de hand bijgehouden; de test controleert alleen dat elk genoemd scherm bestaat.
+// Links die niet uit het kruimelpad komen: de lijsten, kaarten en knoppen op de pagina's. De
+// vierde waarde zegt wanneer de link er is: zonder waarde altijd, 'zonder' zolang je nog geen stof
+// koos, 'met' zodra je stof koos. Dit is met de hand bijgehouden; de test controleert alleen dat elk
+// genoemd scherm bestaat. De volgorde bepaalt hoe Mermaid de pijlen tekent.
+// bookPath() in stof.js: naar Kies uit je boek, of direct naar je methode-indeling als je al een boek koos.
 export const DOORKLIKKEN = [
   ['home', 'domain', 'kaarten per domein'],
   ['domain', 'topic', 'lijst met onderwerpen'],
-  ['home', 'topic', 'Mijn onderwerpen'],
+  ['home', 'topic', 'lijst met onderwerpen'],
   ['topic', 'topic', 'voorkennis en vervolg'],
   ['topic', 'topicoefen', 'knop Oefenen'],
   ['kies', 'mapping', 'lijst met boeken'],
-  // bookPath() in stof.js: naar Kies uit je boek, of direct naar je methode-indeling als je al een boek koos.
-  // Op Home en Proeftoets staat die knop alleen zolang je nog geen stof koos (home.js, exam.js).
-  ['home', 'kies', 'knop, zolang je geen stof koos'],
-  ['home', 'mapping', 'dezelfde knop, als je een boek koos'],
-  ['home', 'stof', 'Verder met mijn stof, zodra je stof koos'],
-  ['toets', 'kies', 'knop, zolang je geen stof koos'],
-  ['toets', 'mapping', 'dezelfde knop, als je een boek koos'],
-  ['toets', 'stof', 'Wijzig mijn stof, Kies op onderwerp'],
+  ['home', 'kies', 'knop Kies uit je boek', 'zonder'],
+  ['home', 'mapping', 'dezelfde knop, als je een boek koos', 'zonder'],
+  ['home', 'stof', 'knop Verder met mijn stof', 'met'],
+  ['toets', 'kies', 'knop Kies uit je boek', 'zonder'],
+  ['toets', 'mapping', 'dezelfde knop, als je een boek koos', 'zonder'],
+  ['toets', 'stof', 'knop Kies op onderwerp', 'zonder'],
+  ['toets', 'stof', 'Wijzig mijn stof', 'met'],
   ['stof', 'kies', 'knop Kies uit je boek'],
   ['stof', 'mapping', 'dezelfde knop, als je een boek koos'],
   ['mapping', 'topic', 'onderwerp per paragraaf'],
-  ['stof', 'topic', 'gekozen stof'],
-  ['stof', 'stofoefen', 'knop Oefenen'],
+  ['stof', 'topic', 'gekozen stof', 'met'],
+  ['stof', 'stofoefen', 'knop Oefenen', 'met'],
   ['toets', 'toetsres', 'inleveren'],
   ['toetsres', 'topicoefen', 'oefen wat je miste'],
 ];
@@ -174,8 +176,9 @@ function klikDiagram(soort) {
     const van = boven && soortVan(boven.path);
     if (van && soort === 'kruimelpad') lijnen.add(`  ${naam} --> ${van}`);
   }
-  if (soort === 'navigatie')
-    for (const [van, naar, label] of DOORKLIKKEN) lijnen.add(`  ${van} -->|${label}| ${naar}`);
+  if (soort !== 'kruimelpad')
+    for (const [van, naar, label, wanneer] of DOORKLIKKEN)
+      if (!wanneer || wanneer === soort) lijnen.add(`  ${van} -->|${label}| ${naar}`);
   const gebruikt = (id) =>
     [...lijnen].some((l) => l.split(/\s+/).includes(id) || l.endsWith(` ${id}`));
   const namen = [
@@ -247,13 +250,19 @@ ${secties.join('\n')}
 
 ## Doorklikken
 
-Twee diagrammen met dezelfde blokjes. Een pijl betekent dat het ene scherm naar het andere linkt. Het oefenscherm van een onderwerp is \`/<onderwerp>/oefenen\`.
+Drie diagrammen met dezelfde blokjes. Een pijl betekent dat het ene scherm naar het andere linkt. Het oefenscherm van een onderwerp is \`/<onderwerp>/oefenen\`.
 
-### Navigatie
+### Navigatie zolang je geen stof koos
 
 Links op de pagina zelf: kaarten, lijsten en knoppen. Niet getekend: het hoofdmenu (Home, Mijn stof, Proeftoets) en de voet (over, privacy, contact, cijfers, zo-maken-we-vragen) staan op elke pagina. Dit staat met de hand in \`DOORKLIKKEN\` in het script.
 
-${klikDiagram('navigatie')}
+${klikDiagram('zonder')}
+
+### Navigatie zodra je stof koos
+
+Dezelfde pagina's, maar Home en Proeftoets bieden nu je stof aan in plaats van het kiezen ervan, en Mijn stof toont je gekozen stof.
+
+${klikDiagram('met')}
 
 ### Kruimelpad
 
