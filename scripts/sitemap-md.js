@@ -1,0 +1,259 @@
+// Maakt SITEMAP.md: de informatiearchitectuur van de site, uit de adressen en pagina's in de code.
+//
+//   node scripts/sitemap-md.js             schrijft SITEMAP.md
+//   node scripts/sitemap-md.js --controleer  faalt als SITEMAP.md niet meer klopt (npm test doet dit ook)
+//
+// Alles komt uit routes.js en pages.js, behalve de lijst GEPLAND en de vaste links in DOORKLIKKEN.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { PAGES } from '../src/js/pages.js';
+import { crumbsFor, sectionFor, to } from '../src/js/routes.js';
+import { DOMAINS, TOPICS } from '../src/js/topics/index.js';
+
+const BESTAND = fileURLToPath(new URL('../SITEMAP.md', import.meta.url));
+
+// Wat bekend is maar er nog niet is. Haal een regel weg zodra de pagina bestaat: de test laat dan zien
+// dat het adres in PAGES staat.
+export const GEPLAND = [
+  {
+    pad: '/methode-indeling/<methode-indeling>/hoofdstuk-<n>',
+    wat: 'Landingspagina per hoofdstuk',
+    issue: 25,
+  },
+  { pad: '(op elke onderwerppagina)', wat: 'Regel "Dit onderwerp wordt behandeld in"', issue: 142 },
+  {
+    pad: '/methode-indeling/<methode-indeling>',
+    wat: 'Hoofdstukken standaard ingeklapt (bestaand adres)',
+    issue: 141,
+    bestaand: true,
+  },
+];
+
+// Soorten pagina, in de volgorde van de tabel. `welke` kiest de pagina's, `patroon` is het adres.
+const SOORTEN = [
+  { naam: 'Home', patroon: '/', welke: (p) => p.view.name === 'home', scherm: 'ui/home.js' },
+  {
+    naam: 'Domein',
+    patroon: '/<domein>',
+    welke: (p) => p.view.name === 'domain',
+    scherm: 'ui/home.js',
+  },
+  {
+    naam: 'Onderwerp, met uitleg',
+    patroon: '/<onderwerp>',
+    welke: (p) => p.view.name === 'topic' && !p.view.oefen,
+    scherm: 'ui/topic.js',
+  },
+  {
+    naam: 'Onderwerp, oefenen',
+    patroon: '/<onderwerp>/oefenen',
+    welke: (p) => p.view.name === 'topic' && p.view.oefen,
+    scherm: 'ui/topic.js, ui/question-form.js',
+  },
+  {
+    naam: 'Kies uit je boek',
+    patroon: '/methode-indeling',
+    welke: (p) => p.view.name === 'kies',
+    scherm: 'ui/stof.js',
+  },
+  {
+    naam: 'Methode-indeling',
+    patroon: '/methode-indeling/<methode-indeling>',
+    welke: (p) => p.view.name === 'mapping',
+    scherm: 'ui/stof.js',
+  },
+  {
+    naam: 'Mijn stof',
+    patroon: '/mijn-stof, /mijn-stof/oefenen',
+    welke: (p) => ['stof', 'stofoefen'].includes(p.view.name),
+    scherm: 'ui/stof.js',
+  },
+  {
+    naam: 'Proeftoets',
+    patroon: '/proeftoets, /proeftoets/uitslag, /proeftoets/klaar',
+    welke: (p) => ['toets', 'toetsres', 'toetsklaar'].includes(p.view.name),
+    scherm: 'ui/exam.js',
+  },
+  {
+    naam: 'Informatie',
+    patroon: '/over, /privacy, /contact, /cijfers, /zo-maken-we-vragen',
+    welke: (p) => ['over', 'privacy', 'contact', 'cijfers', 'vragen'].includes(p.view.name),
+    scherm: 'ui/layout.js, ui/cijfers.js, ui/vragen.js',
+  },
+  {
+    naam: 'Pagina niet gevonden',
+    patroon: '(elk ander adres)',
+    welke: (p) => p.view.name === 'missing',
+    scherm: 'ui/layout.js',
+  },
+];
+
+// Links die niet uit het kruimelpad komen: het hoofdmenu, de voet en de lijsten op de pagina's.
+// Dit is met de hand bijgehouden; de test controleert alleen dat elk genoemd scherm bestaat.
+export const DOORKLIKKEN = [
+  ['home', 'domain', 'kaarten per domein'],
+  ['domain', 'topic', 'lijst met onderwerpen'],
+  ['home', 'topic', 'Mijn onderwerpen'],
+  ['topic', 'topic', 'voorkennis en vervolg'],
+  ['topic', 'topicoefen', 'knop Oefenen'],
+  ['kies', 'mapping', 'lijst met boeken'],
+  ['mapping', 'topic', 'onderwerp per paragraaf'],
+  ['stof', 'topic', 'gekozen stof'],
+  ['stof', 'stofoefen', 'knop Oefenen'],
+  ['toets', 'toetsres', 'inleveren'],
+  ['toetsres', 'topicoefen', 'oefen wat je miste'],
+];
+
+const kolom = (s) => String(s).replace(/\|/g, '\\|');
+const tel = (n, een, meer) => `${n} ${n === 1 ? een : meer}`;
+
+function boomDiagram() {
+  const regels = [
+    '```mermaid',
+    'flowchart LR',
+    '  home["/ Home"]',
+    '  kies["/methode-indeling Kies uit je boek"]',
+    '  stof["/mijn-stof"]',
+    '  toets["/proeftoets"]',
+    '  info["Informatie: over, privacy, contact, cijfers, zo-maken-we-vragen"]',
+    '  home --> kies & stof & toets & info',
+  ];
+  for (const d of DOMAINS) {
+    regels.push(
+      `  d_${d.slug.replace(/\W/g, '_')}["/${d.slug} (${tel(d.topics.length, 'onderwerp', 'onderwerpen')})"]`,
+      `  home --> d_${d.slug.replace(/\W/g, '_')}`,
+    );
+  }
+  regels.push(
+    '  kies --> mapping["/methode-indeling/[methode-indeling]"]',
+    '  stof --> stofoefen["/mijn-stof/oefenen"]',
+    '  toets --> toetsres["/proeftoets/uitslag"] --> toetsklaar["/proeftoets/klaar"]',
+    '  home -.-> topic["/[onderwerp] en /[onderwerp]/oefenen"]',
+    '```',
+  );
+  return regels.join('\n');
+}
+
+function klikDiagram() {
+  const lijnen = new Set();
+  // Het kruimelpad: elk scherm linkt naar het scherm erboven.
+  const voorbeeld = {
+    home: { name: 'home' },
+    domain: { name: 'domain', slug: DOMAINS[0].slug },
+    topic: { name: 'topic', slug: TOPICS[0].slug },
+    topicoefen: { name: 'topic', slug: TOPICS[0].slug, oefen: true },
+    kies: { name: 'kies' },
+    mapping: { name: 'mapping', id: PAGES.find((p) => p.view.name === 'mapping').view.id },
+    stof: { name: 'stof' },
+    stofoefen: { name: 'stofoefen' },
+    toets: { name: 'toets' },
+    toetsres: { name: 'toetsres' },
+    toetsklaar: { name: 'toetsklaar' },
+  };
+  const soortVan = (pad) => {
+    const p = PAGES.find((x) => x.path === pad);
+    if (!p) return null;
+    if (p.view.name === 'topic') return p.view.oefen ? 'topicoefen' : 'topic';
+    return p.view.name;
+  };
+  for (const [naam, view] of Object.entries(voorbeeld)) {
+    const pad = crumbsFor(view);
+    const boven = pad.length > 1 ? pad[pad.length - 2] : null;
+    const van = boven && soortVan(boven.path);
+    if (van) lijnen.add(`  ${naam} -->|kruimelpad| ${van}`);
+  }
+  for (const [van, naar, label] of DOORKLIKKEN) lijnen.add(`  ${van} -->|${label}| ${naar}`);
+  const namen = [
+    'home["Home"]',
+    'domain["Domein"]',
+    'topic["Onderwerp"]',
+    'topicoefen["Onderwerp oefenen"]',
+    'kies["Kies uit je boek"]',
+    'mapping["Methode-indeling"]',
+    'stof["Mijn stof"]',
+    'stofoefen["Mijn stof oefenen"]',
+    'toets["Proeftoets"]',
+    'toetsres["Uitslag"]',
+    'toetsklaar["Klaar"]',
+  ].map((n) => `  ${n}`);
+  return ['```mermaid', 'flowchart LR', ...namen, ...[...lijnen].sort(), '```'].join('\n');
+}
+
+export function bouwSitemap(pages = PAGES) {
+  const echt = pages.filter((p) => p.path !== null);
+  const tabel = SOORTEN.map((s) => {
+    const lijst = pages.filter(s.welke);
+    const index = lijst.filter((p) => p.index).length;
+    const status =
+      index === lijst.length ? 'ja' : index === 0 ? 'nee, noindex' : `${index} van ${lijst.length}`;
+    return `| ${kolom(s.naam)} | \`${kolom(s.patroon)}\` | ${lijst.length} | ${status} | ${kolom(s.scherm)} |`;
+  });
+  const bedekt = new Set(SOORTEN.flatMap((s) => pages.filter(s.welke)));
+  const vergeten = pages.filter((p) => !bedekt.has(p));
+  if (vergeten.length)
+    throw new Error(
+      `Soort pagina ontbreekt in scripts/sitemap-md.js: ${vergeten.map((p) => p.path)}`,
+    );
+  const menu = [
+    ['Home', 'home'],
+    ['Mijn stof', 'stof'],
+    ['Proeftoets', 'toets'],
+  ].map(([t, n]) => `${t} (${to(n)})`);
+  const secties = Object.entries(
+    echt.reduce((o, p) => ((o[sectionFor(p.view) || 'geen'] ||= []).push(p), o), {}),
+  ).map(
+    ([s, l]) =>
+      `- ${s === 'geen' ? 'Zonder menupunt' : `Menu ${s}`}: ${tel(l.length, 'pagina', 'pagina\u2019s')}`,
+  );
+  return `# Sitemap: de informatiearchitectuur van de site
+
+Dit bestand wordt gemaakt door \`scripts/sitemap-md.js\` uit \`src/js/routes.js\` en \`src/js/pages.js\`. Wijzig het niet met de hand: draai \`node scripts/sitemap-md.js\`. \`npm test\` faalt als het niet meer klopt.
+
+${tel(echt.length, 'adres', 'adressen')} in totaal, waarvan ${echt.filter((p) => p.index).length} vooraf gebouwd en in \`sitemap.xml\`. De rest is een schil met \`noindex\`.
+
+## De adresboom
+
+${boomDiagram()}
+
+Per domein staan de onderwerpen op de pagina van dat domein; ze zijn hier niet allemaal uitgetekend. Elk onderwerp heeft twee adressen: de uitleg (\`/<onderwerp>\`) en het oefenscherm (\`/<onderwerp>/oefenen\`).
+
+## Soorten pagina
+
+| Soort | Adres | Aantal | In sitemap.xml | Scherm |
+| --- | --- | --- | --- | --- |
+${tabel.join('\n')}
+
+Hoofdmenu: ${menu.join(', ')}. Per menupunt:
+
+${secties.join('\n')}
+
+## Doorklikken
+
+Een pijl betekent dat het ene scherm naar het andere linkt. Het kruimelpad komt uit \`crumbsFor\`, de rest staat in \`DOORKLIKKEN\` in het script. Het oefenscherm van een onderwerp is \`/<onderwerp>/oefenen\`.
+
+${klikDiagram()}
+
+## Gepland
+
+| Adres | Wat | Issue |
+| --- | --- | --- |
+${GEPLAND.map((g) => `| \`${kolom(g.pad)}\` | ${g.wat} | #${g.issue} |`).join('\n')}
+
+## Domeinen
+
+${DOMAINS.map((d) => `- \`/${d.slug}\`: ${d.name}, ${tel(d.topics.length, 'onderwerp', 'onderwerpen')}`).join('\n')}
+`;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const nieuw = bouwSitemap();
+  if (process.argv.includes('--controleer')) {
+    if (readFileSync(BESTAND, 'utf8') !== nieuw) {
+      console.error('SITEMAP.md klopt niet meer. Draai: node scripts/sitemap-md.js');
+      process.exit(1);
+    }
+  } else {
+    writeFileSync(BESTAND, nieuw);
+    console.log('SITEMAP.md geschreven');
+  }
+}
