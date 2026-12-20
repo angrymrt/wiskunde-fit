@@ -7,6 +7,9 @@ const state = {
   prac: {},
   // Op een telefoon staan de filters op Kies uit je boek open.
   filtersOpen: false,
+  // Welke hoofdstukken op de pagina van een methode-indeling openstaan, per `<methode-indeling>:<nummer>` (#141).
+  // Het scherm wordt vaak opnieuw getekend, en een hoofdstuk dat je opende moet dan open blijven.
+  openChapters: {},
   // De vraag die je net deelde: { path, url, copied }. Daar staat dan de melding bij.
   shared: null,
   // Het paneel om een probleem te melden, en wat de leerling daar koos of typte: { path, open, soort, wat, tekst }. Gesloten blijft het bewaard tot een ander scherm. Zie ui/melden.js.

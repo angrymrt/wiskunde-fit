@@ -2784,19 +2784,62 @@ html.melden-open body {
     display: none;
   }
 }
-.chapter {
-  display: grid;
-  gap: 6px;
-  padding-top: 16px;
+/* Alle hoofdstukken staan in één blok, onder het kopje van hun deel. Een lijn staat alleen tussen
+   twee hoofdstukken, zodat er onder de kop geen dubbele lijn komt. */
+.deel {
+  margin: 20px 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.chapter + .chapter {
   border-top: 1px solid var(--rule);
 }
-.chapter h2 {
+.chapter h2,
+.chapter h3 {
   margin: 0;
 }
-.chapter summary {
+/* Een hoofdstuk is een regel: het vinkje, de titel (een knop die het hoofdstuk openklapt, met een
+   pijltje dat we zelf tekenen) en wat je kunt oefenen. */
+.ch-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 0 8px;
+  padding: 12px 0;
+}
+.ch-pick input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--blue);
+}
+.ch-head {
+  display: grid;
+  gap: 2px;
+  padding-left: 22px;
+}
+.ch-toggle {
+  all: unset;
+  position: relative;
   cursor: pointer;
-  padding: 6px 0;
+}
+.ch-toggle:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+/* De tweede content-regel laat een schermlezer het teken overslaan; oudere browsers nemen de eerste. */
+.ch-toggle::before {
+  content: '▸';
+  content: '▸' / '';
+  position: absolute;
+  left: -22px;
   color: var(--muted);
+}
+.ch-toggle[aria-expanded='true']::before {
+  content: '▾';
+  content: '▾' / '';
+}
+.chapter .picks {
+  padding: 0 0 12px 54px;
 }
 .picks {
   list-style: none;
@@ -2820,9 +2863,6 @@ label.pick {
   height: 20px;
   margin: 2px 0 0;
   accent-color: var(--blue);
-}
-.pick-all {
-  font-weight: 700;
 }
 .pick-note {
   display: block;
