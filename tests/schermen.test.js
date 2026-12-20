@@ -571,6 +571,13 @@ test('een onderwerp zegt in welke hoofdstukken het staat, met een link naar elk 
     state.view = { name: 'topic', slug: parabool.slug };
     const html = screenHTML();
     assert.match(html, /Dit onderwerp wordt behandeld in/);
+    // De tags zijn in balans, ook die van de regel en van de video's.
+    for (const tag of ['div', 'section', 'ul', 'article'])
+      assert.equal(
+        (html.match(new RegExp(`<${tag}[ >]`, 'g')) || []).length,
+        (html.match(new RegExp(`</${tag}>`, 'g')) || []).length,
+        tag,
+      );
     for (const { m, chapters } of behandeldIn(parabool.skills.map((k) => k.id)))
       for (const { c } of chapters)
         assert.ok(

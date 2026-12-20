@@ -76,7 +76,7 @@ function vVideos(s) {
     }
   }
   return groups.size
-    ? `<div class="block"><h2 class="h3" id="videos">Video's</h2><p class="muted small">Kies de uitleg die jou het best helpt. De video's openen op YouTube.</p><ul class="vids">${[...groups].map(([title, links]) => `<li>${esc(title)}<span class="vid-links">${links.map(([k, id]) => `<a href="https://youtu.be/${id}" target="_blank" rel="noopener" aria-label="${esc(title)}, ${CHANNELS[k]}">${CHANNELS[k]}</a>`).join('')}</span></li>`).join('')}</ul></section>`
+    ? `<div class="block"><h2 class="h3" id="videos">Video's</h2><p class="muted small">Kies de uitleg die jou het best helpt. De video's openen op YouTube.</p><ul class="vids">${[...groups].map(([title, links]) => `<li>${esc(title)}<span class="vid-links">${links.map(([k, id]) => `<a href="https://youtu.be/${id}" target="_blank" rel="noopener" aria-label="${esc(title)}, ${CHANNELS[k]}">${CHANNELS[k]}</a>`).join('')}</span></li>`).join('')}</ul></div>`
     : '';
 }
 // Zonder seed krijgt de vraag een nieuwe. Met ?soort=...&seed=... uit het adres komt precies die
@@ -238,7 +238,7 @@ function boekenHTML(s) {
     return `<li><a href="${pathFor({ name: 'mapping', id: m.id })}">${mappingName(m)}</a>: ${list(links)}${m.note ? `<span class="muted pick-note">${esc(m.note)}</span>` : ''}</li>`;
   });
   return rows.length
-    ? `<section class="small topic-boeken" aria-labelledby="boeken"><h2 id="boeken">Dit onderwerp wordt behandeld in</h2><ul>${rows.join('')}</ul></div>`
+    ? `<section class="small topic-boeken" aria-labelledby="boeken"><h2 id="boeken">Dit onderwerp wordt behandeld in</h2><ul>${rows.join('')}</ul></section>`
     : '';
 }
 // De uitleg staat in één vel. De knop om te oefenen staat op een breed scherm rechts en blijft
@@ -265,9 +265,16 @@ function vTopic(s) {
 }
 
 // De uitleg van een onderwerp wacht op de indelingen, voor de regel over de boeken. Lukt het laden
-// niet, dan blijft die regel weg en is de uitleg er gewoon.
+// niet, dan is de uitleg er gewoon zonder die regel. Dat onthoudt `mislukt`: anders is klaar()
+// onwaar en probeert render() het steeds opnieuw.
+let mislukt = false;
 const nodig = () => state.view.name === 'topic' && !state.view.oefen;
-const klaar = () => !nodig() || MAPPINGS.every(indelingGeladen);
-const laad = () => (nodig() ? laadIndelingen(MAPPINGS).catch(() => {}) : Promise.resolve());
+const klaar = () => !nodig() || mislukt || MAPPINGS.every(indelingGeladen);
+const laad = () =>
+  nodig()
+    ? laadIndelingen(MAPPINGS).catch(() => {
+        mislukt = true;
+      })
+    : Promise.resolve();
 
 export { klaar, laad, vTopic, vPractice, newQuestion, applySoort, readVals, unreadable, empty };

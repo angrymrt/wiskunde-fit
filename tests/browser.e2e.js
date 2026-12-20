@@ -5611,3 +5611,30 @@ test('een onderwerp zegt in welke hoofdstukken het staat, ook na doorklikken (#1
     await browser.close();
   }
 });
+
+test('lukt het laden van de indelingen niet, dan is de uitleg er zonder de regel en blijft het laden niet doorgaan (#142)', async () => {
+  const browser = await launch();
+  try {
+    const p = await browser.newPage({ viewport: { width: 390, height: 800 } });
+    let pogingen = 0;
+    await p.route(/gr13-[a-z0-9]+-[A-Z0-9]+\.js/, (route) => {
+      pogingen++;
+      route.abort();
+    });
+    await p.goto(at('/formules-en-grafieken'));
+    await p.click('a[href="/top-en-snijpunten-van-een-parabool"]');
+    await p.waitForSelector('h1');
+    await p.waitForFunction(() =>
+      /Top en snijpunten/.test(document.querySelector('h1')?.textContent),
+    );
+    await p.waitForSelector('.topic-body');
+    assert.equal(await p.locator('.topic-boeken').count(), 0, 'zonder indelingen geen regel');
+    // Even wachten: een lus zou nu telkens opnieuw proberen.
+    await p.waitForTimeout(1500);
+    const eerst = pogingen;
+    await p.waitForTimeout(2500);
+    assert.equal(pogingen, eerst, `het laden gaat door: ${eerst} en daarna ${pogingen} pogingen`);
+  } finally {
+    await browser.close();
+  }
+});
