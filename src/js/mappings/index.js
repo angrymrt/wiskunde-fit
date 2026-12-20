@@ -38,6 +38,10 @@ function paragrafen(mapping) {
 // nog niet geladen is een functie laad (zie scripts/indelingen.js).
 const indelingGeladen = (m) => !m.laad;
 for (const mapping of MAPPINGS) if (indelingGeladen(mapping)) paragrafen(mapping);
+// Een hoofdstuk krijgt een eigen pagina (#25) als je er iets uit kunt oefenen, ook alleen een
+// uitdaging. Een hoofdstuk zonder dat heeft geen pagina en geen link.
+const hoofdstukPagina = (c) => c.paragraphs.some((p) => p.skills.length || p.uitdaging.length);
+const hoofdstukVan = (m, number) => m.chapters.find((c) => c.number === number);
 // Laadt de hoofdstukken van deze indelingen, allemaal tegelijk. Een mislukte download mag je opnieuw
 // proberen.
 const loading = new Map();
@@ -116,4 +120,13 @@ const matches = (m, chosen = {}, skip = null) =>
       key === skip || !chosen[key]?.length || values(m).some((v) => chosen[key].includes(v)),
   );
 
-export { FILTERS, MAPPINGS, MAPPING, indelingGeladen, laadIndelingen, matches };
+export {
+  FILTERS,
+  MAPPINGS,
+  MAPPING,
+  hoofdstukPagina,
+  hoofdstukVan,
+  indelingGeladen,
+  laadIndelingen,
+  matches,
+};

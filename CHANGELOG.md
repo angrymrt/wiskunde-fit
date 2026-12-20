@@ -2,6 +2,16 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.40.0
+
+### Nieuw
+
+- **Een pagina per hoofdstuk.** Elk hoofdstuk waar je iets uit kunt oefenen heeft nu een eigen pagina, bijvoorbeeld voor hoofdstuk 4 van Getal & Ruimte havo 3. Je ziet per paragraaf wat je kunt oefenen, wat je nog niet kunt oefenen, en met welke onderwerpen je oefent. Met de knop Zet in Mijn stof en oefen kies je het hoofdstuk en ga je meteen door naar Mijn stof.
+
+### Verbeterd
+
+- **Kies uit je boek is rustiger.** Uitgeklapt zie je per hoofdstuk alleen nog de paragrafen met een vinkje. Wat je er kunt oefenen en wat ontbreekt staat nu op de pagina van het hoofdstuk, met de link Hoofdstuk details naast het aantal paragrafen.
+
 ## 1.39.0
 
 ### Nieuw

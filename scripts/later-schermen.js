@@ -38,7 +38,7 @@ const LATER = {
     'somVeld',
     'toonUitdrukking',
   ],
-  'stof.js': ['vPick', 'vMapping', 'vStof', 'vStofPractice'],
+  'stof.js': ['vPick', 'vMapping', 'vHoofdstuk', 'vStof', 'vStofPractice'],
   'topic.js': [
     'vTopic',
     'vPractice',
@@ -71,6 +71,7 @@ const SCHERM_VAN = {
   toetsklaar: 'exam',
   kies: 'stof',
   mapping: 'stof',
+  hoofdstuk: 'stof',
   domain: 'stof',
   stof: 'stof',
   stofoefen: 'stof',

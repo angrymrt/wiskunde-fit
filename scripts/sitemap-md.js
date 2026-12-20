@@ -15,18 +15,7 @@ const BESTAND = fileURLToPath(new URL('../SITEMAP.md', import.meta.url));
 // Wat bekend is maar er nog niet is. Haal een regel weg zodra de pagina bestaat: de test laat dan zien
 // dat het adres in PAGES staat.
 export const GEPLAND = [
-  {
-    pad: '/methode-indeling/<methode-indeling>/hoofdstuk-<n>',
-    wat: 'Landingspagina per hoofdstuk',
-    issue: 25,
-  },
   { pad: '(op elke onderwerppagina)', wat: 'Regel "Dit onderwerp wordt behandeld in"', issue: 142 },
-  {
-    pad: '/methode-indeling/<methode-indeling>',
-    wat: 'Hoofdstukken standaard ingeklapt (bestaand adres)',
-    issue: 141,
-    bestaand: true,
-  },
 ];
 
 // Soorten pagina, in de volgorde van de tabel. `welke` kiest de pagina's, `patroon` is het adres.
@@ -60,6 +49,12 @@ const SOORTEN = [
     naam: 'Methode-indeling',
     patroon: '/methode-indeling/<methode-indeling>',
     welke: (p) => p.view.name === 'mapping',
+    scherm: 'ui/stof.js',
+  },
+  {
+    naam: 'Hoofdstuk',
+    patroon: '/methode-indeling/<methode-indeling>/hoofdstuk-<n>',
+    welke: (p) => p.view.name === 'hoofdstuk',
     scherm: 'ui/stof.js',
   },
   {
@@ -110,7 +105,10 @@ export const DOORKLIKKEN = [
   // De keuzeruit hoort bij elk diagram waarin een pijl naar 'boek' gaat.
   ['boek', 'kies', 'nee', 'boek'],
   ['boek', 'mapping', 'ja', 'boek'],
-  ['mapping', 'topic', 'onderwerp per paragraaf'],
+  ['mapping', 'hoofdstuk', 'Hoofdstuk details'],
+  ['hoofdstuk', 'topic', 'onderwerp per paragraaf'],
+  ['hoofdstuk', 'stof', 'knop Zet in Mijn stof en oefen'],
+  ['hoofdstuk', 'hoofdstuk', 'vorig en volgend hoofdstuk'],
   ['stof', 'topic', 'gekozen stof', 'met'],
   ['stof', 'stofoefen', 'knop Oefenen', 'met'],
   ['toets', 'toetsres', 'inleveren'],
@@ -130,6 +128,7 @@ function boomDiagram() {
     `  home[${blok('Home', '/')}]`,
     `  kies[${blok('Kies uit je boek', '/methode-indeling')}]`,
     `  mapping[${blok('Methode-indeling', '/methode-indeling/‹methode-indeling›')}]`,
+    `  hoofdstuk[${blok('Hoofdstuk', '/methode-indeling/‹methode-indeling›/hoofdstuk-‹n›')}]`,
     `  domain[${blok(`Domein (${DOMAINS.length})`, '/‹domein›')}]`,
     `  topic[${blok(`Onderwerp, uitleg (${TOPICS.length})`, '/‹onderwerp›')}]`,
     `  topicoefen[${blok('Onderwerp, oefenen', '/‹onderwerp›/oefenen')}]`,
@@ -140,7 +139,7 @@ function boomDiagram() {
     `  toetsklaar[${blok('Ingeleverd', '/proeftoets/klaar')}]`,
     `  info[${blok('Informatie', '/over<br/>/privacy<br/>/contact<br/>/cijfers<br/>/zo-maken-we-vragen')}]`,
     '  home --> domain --> topic --> topicoefen',
-    '  stof --> kies --> mapping',
+    '  stof --> kies --> mapping --> hoofdstuk',
     '  home --> stof --> stofoefen',
     '  home --> toets --> toetsres --> toetsklaar',
     '  home --> info',
@@ -159,6 +158,7 @@ function klikDiagram(soort) {
     topicoefen: { name: 'topic', slug: TOPICS[0].slug, oefen: true },
     kies: { name: 'kies' },
     mapping: { name: 'mapping', id: PAGES.find((p) => p.view.name === 'mapping').view.id },
+    hoofdstuk: { name: 'hoofdstuk', ...PAGES.find((p) => p.view.name === 'hoofdstuk').view },
     stof: { name: 'stof' },
     stofoefen: { name: 'stofoefen' },
     toets: { name: 'toets' },
@@ -196,6 +196,7 @@ function klikDiagram(soort) {
     ['topicoefen', 'Onderwerp, oefenen', '/‹onderwerp›/oefenen'],
     ['kies', 'Kies uit je boek', '/methode-indeling'],
     ['mapping', 'Methode-indeling', '/methode-indeling/‹methode-indeling›'],
+    ['hoofdstuk', 'Hoofdstuk', '/methode-indeling/‹methode-indeling›/hoofdstuk-‹n›'],
     ['stof', 'Mijn stof', '/mijn-stof'],
     ['stofoefen', 'Mijn stof, oefenen', '/mijn-stof/oefenen'],
     ['toets', 'Proeftoets', '/proeftoets'],

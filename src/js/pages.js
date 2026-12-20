@@ -4,7 +4,7 @@
 // Een vooraf gebouwde pagina bevat al alle tekst. Een schil bevat alleen het menu, de kop en de
 // voettekst, want de inhoud hangt af van wat er in de browser staat. Zoekmachines nemen een schil
 // niet op.
-import { MAPPINGS } from './mappings/index.js';
+import { MAPPINGS, hoofdstukPagina } from './mappings/index.js';
 import { pathFor, SITE, titleFor } from './routes.js';
 import { DOMAINS, TOPICS } from './topics/index.js';
 
@@ -13,6 +13,12 @@ function mappingDescription(m) {
   const paragraphs = m.chapters.flatMap((c) => c.paragraphs);
   const covered = paragraphs.filter((p) => p.coverage !== 'niet').length;
   return `${mappingName(m)}: zie per paragraaf wat je hier gratis kunt oefenen. Nu bij ${covered} van de ${paragraphs.length} paragrafen.`;
+}
+
+// De beschrijving van de pagina van een hoofdstuk (#25), hoogstens ongeveer 155 tekens.
+function hoofdstukDescription(m, c) {
+  const n = c.paragraphs.filter((p) => p.coverage !== 'niet').length;
+  return `Oefen hoofdstuk ${c.number} (${c.description}) van ${m.method}, ${m.edition}e editie, ${m.level} ${m.year}: ${n} van ${c.paragraphs.length} paragrafen, gratis met hints.`;
 }
 
 // De beschrijving voor zoekmachines en linkvoorbeelden: hoogstens ongeveer 155 tekens, want Google
@@ -58,6 +64,13 @@ const PAGES = [
   ...TOPICS.map((t) => page({ name: 'topic', slug: t.slug }, t.description)),
   page({ name: 'kies' }, DESCRIPTIONS.kies),
   ...MAPPINGS.map((m) => page({ name: 'mapping', id: m.id }, mappingDescription(m))),
+  ...MAPPINGS.flatMap((m) =>
+    m.chapters
+      .filter(hoofdstukPagina)
+      .map((c) =>
+        page({ name: 'hoofdstuk', id: m.id, number: c.number }, hoofdstukDescription(m, c)),
+      ),
+  ),
   ...['over', 'privacy', 'contact', 'cijfers', 'vragen'].map((name) =>
     page({ name }, DESCRIPTIONS[name]),
   ),

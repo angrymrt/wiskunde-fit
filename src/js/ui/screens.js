@@ -1,6 +1,6 @@
 // Het hele scherm bij state.view: het menu, de inhoud en de voettekst. Bevat geen DOM-code, zodat
 // de build hiermee ook de pagina's vooraf kan maken.
-import { MAPPING } from '../mappings/index.js';
+import { MAPPING, hoofdstukPagina, hoofdstukVan } from '../mappings/index.js';
 import { DOMAIN, TOPIC } from '../topics/index.js';
 import { vContact, vOver, vPrivacy } from './about.js';
 import { vCijfers } from './cijfers.js';
@@ -12,7 +12,7 @@ import { esc } from '../typeset.js';
 import { termen } from './termen.js';
 import { crumbs, footer, pageHead, storageNotice, testNotice, topbar, vMissing } from './layout.js';
 import { state } from './state.js';
-import { vMapping, vPick, vStof, vStofPractice } from './stof.js';
+import { vHoofdstuk, vMapping, vPick, vStof, vStofPractice } from './stof.js';
 import { vTopic } from './topic.js';
 
 function content(v) {
@@ -31,6 +31,10 @@ function content(v) {
   if (v.name === 'contact') return vContact();
   if (v.name === 'kies') return vPick();
   if (v.name === 'mapping') return vMapping(MAPPING[v.id]);
+  if (v.name === 'hoofdstuk') {
+    const c = hoofdstukVan(MAPPING[v.id], v.number);
+    return c && hoofdstukPagina(c) ? vHoofdstuk(MAPPING[v.id], c) : vMissing();
+  }
   if (v.name === 'stof') return vStof();
   if (v.name === 'stofoefen') return vStofPractice();
   return '';
