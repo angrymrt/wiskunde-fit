@@ -5586,3 +5586,28 @@ test('een woordformule: twee getallen met + of − bij 135, de hele formule bij 
     await browser.close();
   }
 });
+
+test('een onderwerp zegt in welke hoofdstukken het staat, ook na doorklikken (#142)', async () => {
+  const browser = await launch();
+  try {
+    const p = await browser.newPage({ viewport: { width: 390, height: 800 } });
+    const errors = [];
+    p.on('pageerror', (e) => errors.push(e.message));
+    const parabool = '/top-en-snijpunten-van-een-parabool';
+    const hoofdstuk = '/methode-indeling/getal-en-ruimte-13-havo-3/hoofdstuk-3';
+    // Direct naar het onderwerp: de regel staat in de vooraf gebouwde pagina.
+    await p.goto(at(parabool));
+    assert.match(await p.textContent('main'), /Dit onderwerp wordt behandeld in/);
+    // Vanaf de pagina van een hoofdstuk naar het onderwerp en terug: nu laden de indelingen in de browser.
+    await p.goto(at(hoofdstuk));
+    await p.click(`.hf-list a[href="${parabool}"]`);
+    await p.waitForSelector('.topic-boeken');
+    assert.equal(new URL(p.url()).pathname, parabool);
+    await p.click(`.topic-boeken a[href="${hoofdstuk}"]`);
+    await p.waitForSelector('[data-act="chapteroefen"]');
+    assert.equal(new URL(p.url()).pathname, hoofdstuk);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});

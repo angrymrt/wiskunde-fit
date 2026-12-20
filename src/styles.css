@@ -2864,6 +2864,10 @@ label.pick {
   margin: 2px 0 0;
   accent-color: var(--blue);
 }
+.topic-boeken ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
 .pick-note {
   display: block;
 }

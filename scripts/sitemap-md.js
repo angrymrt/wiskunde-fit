@@ -14,9 +14,7 @@ const BESTAND = fileURLToPath(new URL('../SITEMAP.md', import.meta.url));
 
 // Wat bekend is maar er nog niet is. Haal een regel weg zodra de pagina bestaat: de test laat dan zien
 // dat het adres in PAGES staat.
-export const GEPLAND = [
-  { pad: '(op elke onderwerppagina)', wat: 'Regel "Dit onderwerp wordt behandeld in"', issue: 142 },
-];
+export const GEPLAND = [];
 
 // Soorten pagina, in de volgorde van de tabel. `welke` kiest de pagina's, `patroon` is het adres.
 const SOORTEN = [
@@ -95,6 +93,8 @@ export const DOORKLIKKEN = [
   ['home', 'topic', 'lijst met onderwerpen'],
   ['topic', 'topic', 'voorkennis en vervolg'],
   ['topic', 'topicoefen', 'knop Oefenen'],
+  ['topic', 'hoofdstuk', 'Dit onderwerp wordt behandeld in'],
+  ['topic', 'mapping', 'Dit onderwerp wordt behandeld in'],
   ['kies', 'mapping', 'lijst met boeken'],
   ['home', 'boek', 'knop Oefen voor je toets: kies uit je boek', 'zonder'],
   ['home', 'stof', 'Verder met mijn stof', 'met', 'vervalt'],
@@ -283,9 +283,7 @@ ${klikDiagram('kruimelpad')}
 
 ## Gepland
 
-| Adres | Wat | Issue |
-| --- | --- | --- |
-${GEPLAND.map((g) => `| \`${kolom(g.pad)}\` | ${g.wat} | #${g.issue} |`).join('\n')}
+${GEPLAND.length ? `| Adres | Wat | Issue |\n| --- | --- | --- |\n${GEPLAND.map((g) => `| \`${kolom(g.pad)}\` | ${g.wat} | #${g.issue} |`).join('\n')}` : 'Er staat nu niets gepland.'}
 
 ## Domeinen en onderwerpen
 

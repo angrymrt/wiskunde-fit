@@ -2,6 +2,12 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.41.0
+
+### Nieuw
+
+- **Zie in welk hoofdstuk een onderwerp staat.** Op de pagina van een onderwerp staat nu onder de intro in welke boeken en hoofdstukken je het onderwerp tegenkomt, met een link naar het hoofdstuk. Is een hoofdstuk maar deels te oefenen, dan staat dat erbij.
+
 ## 1.40.0
 
 ### Nieuw
