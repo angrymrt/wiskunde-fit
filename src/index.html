@@ -47,12 +47,15 @@
         [data-widget],
         .practice-bar,
         .stof-bar,
-        .pick-all,
         .needs-js {
           display: none !important;
         }
-        .steps li[hidden] {
+        .steps li[hidden],
+        .picks[hidden] {
           display: block !important;
+        }
+        h2 .ch-toggle {
+          display: inline !important;
         }
         .pick {
           grid-template-columns: minmax(0, 1fr);
