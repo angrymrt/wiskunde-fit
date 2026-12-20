@@ -192,8 +192,8 @@ function detailHTML(p) {
     ? `<span class="small pick-topics">Oefen met: ${groups.map((g) => topicLink(g.topic)).join(', ')}</span>`
     : '';
   const missing =
-    p.coverage === 'deels' && p.note
-      ? `<span class="small muted pick-note">Wat ontbreekt: ${T(p.note)}</span>`
+    p.coverage === 'deels'
+      ? `<span class="small muted pick-note">Wat ontbreekt: ${p.note ? T(p.note) : 'dat is nog niet uitgezocht.'}</span>`
       : '';
   const uitdaging = p.uitdaging
     .map((id) => {
@@ -229,6 +229,7 @@ function vHoofdstuk(m, c) {
     : '';
   return `${crumbs()}<div class="sheet">${pageHead(heading, `<p class="lead">${intro}</p>`)}
   <p class="small muted">${mappingName(m)} · ${esc(c.part)}</p>
+  ${m.note ? `<p class="small muted">${T(m.note)}</p>` : ''}
   ${action}
   <h2 class="h3">Wat je kunt oefenen</h2>
   <p class="small">Van de ${plural(c.paragraphs.length, 'paragraaf', 'paragrafen')} kun je er ${practicable} hier oefenen (${parts.join(', ')}). Wat niet kan, staat erbij.</p>
