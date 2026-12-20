@@ -6,7 +6,7 @@ De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een gesl
 
 ### Nieuw
 
-- **Zie in welk hoofdstuk een onderwerp staat.** Op de pagina van een onderwerp staat nu onder de intro in welke boeken en hoofdstukken je het onderwerp tegenkomt, met een link naar het hoofdstuk. Is een hoofdstuk maar deels te oefenen, dan staat dat erbij.
+- **Zie in welk hoofdstuk een onderwerp staat.** Op de pagina van een onderwerp staat nu onder de intro in welke boeken en hoofdstukken je het onderwerp tegenkomt, met een link naar het hoofdstuk. Kun je een onderwerp in een hoofdstuk maar deels oefenen, dan staat dat erbij.
 
 ## 1.40.0
 

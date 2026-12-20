@@ -76,7 +76,7 @@ function vVideos(s) {
     }
   }
   return groups.size
-    ? `<div class="block"><h2 class="h3" id="videos">Video's</h2><p class="muted small">Kies de uitleg die jou het best helpt. De video's openen op YouTube.</p><ul class="vids">${[...groups].map(([title, links]) => `<li>${esc(title)}<span class="vid-links">${links.map(([k, id]) => `<a href="https://youtu.be/${id}" target="_blank" rel="noopener" aria-label="${esc(title)}, ${CHANNELS[k]}">${CHANNELS[k]}</a>`).join('')}</span></li>`).join('')}</ul></div>`
+    ? `<div class="block"><h2 class="h3" id="videos">Video's</h2><p class="muted small">Kies de uitleg die jou het best helpt. De video's openen op YouTube.</p><ul class="vids">${[...groups].map(([title, links]) => `<li>${esc(title)}<span class="vid-links">${links.map(([k, id]) => `<a href="https://youtu.be/${id}" target="_blank" rel="noopener" aria-label="${esc(title)}, ${CHANNELS[k]}">${CHANNELS[k]}</a>`).join('')}</span></li>`).join('')}</ul></section>`
     : '';
 }
 // Zonder seed krijgt de vraag een nieuwe. Met ?soort=...&seed=... uit het adres komt precies die
@@ -233,12 +233,12 @@ function boekenHTML(s) {
   const rows = behandeldIn(ids).map(({ m, chapters }) => {
     const links = chapters.map(
       ({ c, deels }) =>
-        `<a href="${pathFor({ name: 'hoofdstuk', id: m.id, number: c.number })}">hoofdstuk ${esc(c.number)}</a>${deels ? ' (deels)' : ''}`,
+        `<a href="${pathFor({ name: 'hoofdstuk', id: m.id, number: c.number })}">hoofdstuk ${esc(c.number)}</a>${deels ? ' (deels te oefenen)' : ''}`,
     );
     return `<li><a href="${pathFor({ name: 'mapping', id: m.id })}">${mappingName(m)}</a>: ${list(links)}${m.note ? `<span class="muted pick-note">${esc(m.note)}</span>` : ''}</li>`;
   });
   return rows.length
-    ? `<div class="small topic-boeken"><b>Dit onderwerp wordt behandeld in</b><ul>${rows.join('')}</ul></div>`
+    ? `<section class="small topic-boeken" aria-labelledby="boeken"><h2 id="boeken">Dit onderwerp wordt behandeld in</h2><ul>${rows.join('')}</ul></div>`
     : '';
 }
 // De uitleg staat in één vel. De knop om te oefenen staat op een breed scherm rechts en blijft
@@ -264,9 +264,10 @@ function vTopic(s) {
   ${pagerHTML(s)}</article></div>`;
 }
 
-// De uitleg van een onderwerp wacht op de indelingen, voor de regel over de boeken.
+// De uitleg van een onderwerp wacht op de indelingen, voor de regel over de boeken. Lukt het laden
+// niet, dan blijft die regel weg en is de uitleg er gewoon.
 const nodig = () => state.view.name === 'topic' && !state.view.oefen;
 const klaar = () => !nodig() || MAPPINGS.every(indelingGeladen);
-const laad = () => (nodig() ? laadIndelingen(MAPPINGS) : Promise.resolve());
+const laad = () => (nodig() ? laadIndelingen(MAPPINGS).catch(() => {}) : Promise.resolve());
 
 export { klaar, laad, vTopic, vPractice, newQuestion, applySoort, readVals, unreadable, empty };
