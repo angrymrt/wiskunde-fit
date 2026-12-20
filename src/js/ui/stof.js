@@ -225,7 +225,7 @@ function vHoofdstuk(m, c) {
   const practicable = c.paragraphs.length - count('niet');
   const heading = `Hoofdstuk ${esc(c.number)}: ${T(c.description)} oefenen`;
   const action = ids.length
-    ? `<div class="row hf-actions needs-js"><button class="btn main" type="button" data-act="chapteroefen" data-id="${esc(c.number)}">Oefen dit hoofdstuk</button><label class="pick hf-stof">${checkbox('chapter', esc(c.number), ids)}<span>In Mijn stof</span></label></div>`
+    ? `<div class="row hf-actions needs-js"><button class="btn main" type="button" data-act="chapteroefen" data-id="${esc(c.number)}">Zet in Mijn stof en oefen</button><label class="pick hf-stof">${checkbox('chapter', esc(c.number), ids)}<span>In Mijn stof</span></label></div>`
     : '';
   return `${crumbs()}<div class="sheet">${pageHead(heading, `<p class="lead">${intro}</p>`)}
   <p class="small muted">${mappingName(m)} · ${esc(c.part)}</p>

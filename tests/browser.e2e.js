@@ -4421,7 +4421,7 @@ test('de pagina van een hoofdstuk: lezen, kiezen en oefenen (#25)', async () => 
     assert.ok(await p.isChecked('[data-act="chapter"][data-id="4"]'));
     await p.click('[data-act="chapter"][data-id="4"]');
     await p.waitForFunction(() => !wiskundefit.prog.stof?.length);
-    // Oefen dit hoofdstuk: het komt in Mijn stof en je gaat daar naartoe.
+    // Zet in Mijn stof en oefen: het komt in Mijn stof en je gaat daar naartoe.
     await p.click('[data-act="chapteroefen"]');
     await p.waitForFunction(() => location.pathname === '/mijn-stof');
     assert.ok((await stof()).length > 0, 'het hoofdstuk staat in Mijn stof');
@@ -4972,7 +4972,7 @@ const LIMITS = {
   // Hoofdstuk 7 van havo 3 (#103) voegt vier woorden toe (discriminant, parameter, interval en kwadratische ongelijkheid): 82,2 kB, dus de grens ging van 82 naar 83 kB.
   // Hoofdstuk 5 van havo/vwo 1 (#400): met Hoeken berekenen bij snijdende lijnen en het woord deelhoek is het 83,1 kB, dus de grens ging van 83 naar 84 kB.
   // Havo 3 hoofdstuk 7 (#391): met de nummers van nieuwe vraagsoorten in de catalogus was het 34,01 kB verstuurd, dus de grens ging van 34 naar 35.
-  // De pagina van een hoofdstuk (#25) hoort bij de schermen van het boek, maar het adres, de titel en de knop Oefen dit hoofdstuk zitten in de code bij het eerste bezoek: 85,1 kB. De grens ging van 84 naar 86.
+  // De pagina van een hoofdstuk (#25) hoort bij de schermen van het boek, maar het adres, de titel en de knop Zet in Mijn stof en oefen zitten in de code bij het eerste bezoek: 85,1 kB. De grens ging van 84 naar 86.
   start: { sent: 35, own: 86, why: 'de code bij het eerste bezoek' },
   // De tellen voor de pagina Cijfers (src/js/cijfers-data.js). Dit bestand groeit met elke week aan
   // tellen en valt niet onder de code bij het eerste bezoek. Wordt het te groot, dan moet de build de
@@ -5003,8 +5003,8 @@ const LIMITS = {
   // Het scherm direct na inleveren (#341) voegde 0,4 kB toe aan de CSS (10,9 kB). De grens ging van 10,5 naar 11.
   // De tabel met pijlen van Evenredig en omgekeerd evenredig en de kleur van het domein Verhoudingen en procenten (#269) brachten de CSS boven 11 kB. De grens ging van 11 naar 11,5.
   // De ingeklapte hoofdstukken op de pagina van een methode-indeling (#141) brachten de CSS op 11,52 kB. De grens ging van 11,5 naar 11,6.
-  // De pagina van een hoofdstuk (#25) voegt 0,5 kB toe aan de CSS (12,1 kB). De grens ging van 11,6 naar 12,2.
-  css: { sent: 12.2, why: 'de CSS' },
+  // De pagina van een hoofdstuk (#25) bracht de CSS op 11,61 kB. De grens ging van 11,6 naar 11,7.
+  css: { sent: 11.7, why: 'de CSS' },
   font: { sent: 25, why: 'een lettertype' },
 };
 const kB = (n) => `${n.toFixed(1).replace('.', ',')} kB`;

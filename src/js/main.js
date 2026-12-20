@@ -686,7 +686,7 @@ app.addEventListener('click', async (e) => {
     render();
     return;
   }
-  // Oefen dit hoofdstuk (#25): het hoofdstuk komt in Mijn stof, als het er nog niet helemaal in staat, en
+  // Zet in Mijn stof en oefen (#25): het hoofdstuk komt in Mijn stof, als het er nog niet helemaal in staat, en
   // je gaat naar Mijn stof om te oefenen.
   if (a === 'chapteroefen') {
     update((p) => (p.mapping = state.view.id));

@@ -6,7 +6,7 @@ De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een gesl
 
 ### Nieuw
 
-- **Een pagina per hoofdstuk.** Elk hoofdstuk waar je iets uit kunt oefenen heeft nu een eigen pagina, bijvoorbeeld voor hoofdstuk 4 van Getal & Ruimte havo 3. Je ziet per paragraaf wat je kunt oefenen, wat je nog niet kunt oefenen, en met welke onderwerpen je oefent. Met de knop Oefen dit hoofdstuk zet je het hoofdstuk in Mijn stof en ga je meteen door.
+- **Een pagina per hoofdstuk.** Elk hoofdstuk waar je iets uit kunt oefenen heeft nu een eigen pagina, bijvoorbeeld voor hoofdstuk 4 van Getal & Ruimte havo 3. Je ziet per paragraaf wat je kunt oefenen, wat je nog niet kunt oefenen, en met welke onderwerpen je oefent. Met de knop Zet in Mijn stof en oefen kies je het hoofdstuk en ga je meteen door naar Mijn stof.
 
 ### Verbeterd
 

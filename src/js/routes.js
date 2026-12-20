@@ -105,6 +105,10 @@ function viewFor(pathname, search = '') {
 function titleFor(v) {
   if (v.name === 'hoofdstuk') {
     const m = MAPPING[v.id];
+    // Een hoofdstuk zonder pagina toont de 404, en de titel zegt dat ook.
+    const c = indelingGeladen(m) && hoofdstukVan(m, v.number);
+    if (indelingGeladen(m) && !(c && hoofdstukPagina(c)))
+      return titleFor({ name: 'missing', path: pathFor(v) });
     return `${nameOf(v)} oefenen | ${m.method} ${m.level} ${m.year} | Wiskundefit`;
   }
   const title = `${SCREENS[v.name]?.title ?? nameOf(v)}${suffixFor(v)}`;

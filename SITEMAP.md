@@ -86,7 +86,7 @@ flowchart LR
   stof -->|knop Kies uit je boek| boek
   mapping -->|Hoofdstuk details| hoofdstuk
   hoofdstuk -->|onderwerp per paragraaf| topic
-  hoofdstuk -->|knop Oefen dit hoofdstuk| stof
+  hoofdstuk -->|knop Zet in Mijn stof en oefen| stof
   hoofdstuk -->|vorig en volgend hoofdstuk| hoofdstuk
   stof -->|gekozen stof| topic
   stof -->|knop Oefenen| stofoefen

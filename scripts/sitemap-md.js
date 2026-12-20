@@ -107,7 +107,7 @@ export const DOORKLIKKEN = [
   ['boek', 'mapping', 'ja', 'boek'],
   ['mapping', 'hoofdstuk', 'Hoofdstuk details'],
   ['hoofdstuk', 'topic', 'onderwerp per paragraaf'],
-  ['hoofdstuk', 'stof', 'knop Oefen dit hoofdstuk'],
+  ['hoofdstuk', 'stof', 'knop Zet in Mijn stof en oefen'],
   ['hoofdstuk', 'hoofdstuk', 'vorig en volgend hoofdstuk'],
   ['stof', 'topic', 'gekozen stof', 'met'],
   ['stof', 'stofoefen', 'knop Oefenen', 'met'],
