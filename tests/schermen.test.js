@@ -584,12 +584,14 @@ test('een onderwerp zegt in welke hoofdstukken het staat, met een link naar elk 
           html.includes(`href="/methode-indeling/${m.slug}/hoofdstuk-${c.number}"`),
           `${m.id} hoofdstuk ${c.number}`,
         );
-    // Een indeling die niet met het boek is vergeleken, zegt dat erbij.
+    // De regel noemt alleen de hoofdstukken: geen opmerking van de indeling en geen 'deels'.
     const hv2 = TOPICS.find((t) =>
       behandeldIn(t.skills.map((k) => k.id)).some((x) => x.m.id === 'gr13-hv2'),
     );
     state.view = { name: 'topic', slug: hv2.slug };
-    assert.ok(screenHTML().includes('nog niet met dit boek vergeleken'));
+    const hv2html = screenHTML();
+    assert.ok(hv2html.includes('getal-en-ruimte-13-havo-vwo-2/hoofdstuk-'));
+    assert.ok(!hv2html.includes('vergeleken') && !hv2html.includes('deels te oefenen'));
     // Een onderwerp dat in geen enkel hoofdstuk staat, krijgt de regel niet.
     const los = TOPICS.find((t) => !behandeldIn(t.skills.map((k) => k.id)).length);
     if (los) {

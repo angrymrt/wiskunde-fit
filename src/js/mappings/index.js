@@ -43,8 +43,7 @@ for (const mapping of MAPPINGS) if (indelingGeladen(mapping)) paragrafen(mapping
 const hoofdstukPagina = (c) => c.paragraphs.some((p) => p.skills.length || p.uitdaging.length);
 const hoofdstukVan = (m, number) => m.chapters.find((c) => c.number === number);
 // In welke hoofdstukken van welke indeling een onderwerp aan bod komt (#142). Een hoofdstuk telt
-// mee als een paragraaf er een vraagsoort van het onderwerp in heeft. Het is deels als alle
-// paragrafen met die vraagsoorten deels te oefenen zijn. Een indeling die nog niet geladen is,
+// mee als een paragraaf er een vraagsoort van het onderwerp in heeft. Een indeling die nog niet geladen is,
 // geeft niets.
 function behandeldIn(skillIds) {
   return MAPPINGS.filter(indelingGeladen)
@@ -53,7 +52,7 @@ function behandeldIn(skillIds) {
       chapters: m.chapters
         .map((c) => {
           const ps = c.paragraphs.filter((p) => p.skills.some((id) => skillIds.includes(id)));
-          return ps.length && { c, deels: ps.every((p) => p.coverage === 'deels') };
+          return ps.length && { c };
         })
         .filter(Boolean),
     }))

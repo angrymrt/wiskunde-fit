@@ -2864,6 +2864,9 @@ label.pick {
   margin: 2px 0 0;
   accent-color: var(--blue);
 }
+.topic-boeken {
+  margin-top: 16px;
+}
 .topic-boeken h2 {
   margin: 0;
   font-size: inherit;

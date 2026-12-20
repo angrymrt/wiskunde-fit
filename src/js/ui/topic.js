@@ -227,15 +227,15 @@ function backToRound(s) {
     : '';
 }
 // Waar het onderwerp in de boeken staat (#142): per indeling de hoofdstukken, met een link naar de
-// pagina van het hoofdstuk. Bij een indeling die niet met het boek is vergeleken staat dat erbij.
+// pagina van het hoofdstuk. Ze staan onder de knop om te oefenen.
 function boekenHTML(s) {
   const ids = s.skills.map((k) => k.id);
   const rows = behandeldIn(ids).map(({ m, chapters }) => {
     const links = chapters.map(
-      ({ c, deels }) =>
-        `<a href="${pathFor({ name: 'hoofdstuk', id: m.id, number: c.number })}">hoofdstuk ${esc(c.number)}</a>${deels ? ' (deels te oefenen)' : ''}`,
+      ({ c }) =>
+        `<a href="${pathFor({ name: 'hoofdstuk', id: m.id, number: c.number })}">hoofdstuk ${esc(c.number)}</a>`,
     );
-    return `<li><a href="${pathFor({ name: 'mapping', id: m.id })}">${mappingName(m)}</a>: ${list(links)}${m.note ? `<span class="muted pick-note">${esc(m.note)}</span>` : ''}</li>`;
+    return `<li><a href="${pathFor({ name: 'mapping', id: m.id })}">${mappingName(m)}</a>: ${list(links)}</li>`;
   });
   return rows.length
     ? `<section class="small topic-boeken" aria-labelledby="boeken"><h2 id="boeken">Dit onderwerp wordt behandeld in</h2><ul>${rows.join('')}</ul></section>`
@@ -257,8 +257,8 @@ function vTopic(s) {
     ? `<div class="topic-pct small"><span class="muted">${p}% geoefend</span><span class="bar ${p >= 80 ? 'done' : ''}"><i style="width:${p}%"></i></span></div>`
     : '';
   return `<div class="screen-grid color-${s.domain.color}">${crumbs()}<article class="sheet topic">
-  <div class="head topic-head"><h1>${T(s.title)}</h1><p class="lead">${T(s.intro)}</p>${prerequisites}${boekenHTML(s)}</div>
-  <div class="topic-side"><div class="topic-actions">${practiceButton(s)}${backToRound(s)}${done}${videos ? `<a class="small" href="#videos">Naar de video's</a>` : ''}</div></div>
+  <div class="head topic-head"><h1>${T(s.title)}</h1><p class="lead">${T(s.intro)}</p>${prerequisites}</div>
+  <div class="topic-side"><div class="topic-actions">${practiceButton(s)}${backToRound(s)}${done}${videos ? `<a class="small" href="#videos">Naar de video's</a>` : ''}</div>${boekenHTML(s)}</div>
   <div class="topic-body">${vLearn(s)}${videos}<!--termen--></div>
   <div class="practice-bar away">${practiceButton(s)}</div>
   ${pagerHTML(s)}</article></div>`;
