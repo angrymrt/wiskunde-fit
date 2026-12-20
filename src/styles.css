@@ -2784,24 +2784,35 @@ html.melden-open body {
     display: none;
   }
 }
-.chapter {
-  padding-top: 8px;
+/* Alle hoofdstukken staan in één blok, onder het kopje van hun deel. Een lijn staat alleen tussen
+   twee hoofdstukken, zodat er onder de kop geen dubbele lijn komt. */
+.deel {
+  margin: 20px 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.chapter + .chapter {
   border-top: 1px solid var(--rule);
 }
-.chapter h2 {
+.chapter h2,
+.chapter h3 {
   margin: 0;
 }
-/* Een hoofdstuk is een regel: titel en wat je kunt oefenen, en de knop ernaast of eronder. De titel
-   is een knop die het hoofdstuk openklapt, met een pijltje dat we zelf tekenen. */
+/* Een hoofdstuk is een regel: het vinkje, de titel (een knop die het hoofdstuk openklapt, met een
+   pijltje dat we zelf tekenen) en wat je kunt oefenen. */
 .ch-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 16px;
-  padding: 8px 0;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 0 8px;
+  padding: 12px 0;
+}
+.ch-pick input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--blue);
 }
 .ch-head {
-  flex: 1 1 16rem;
   display: grid;
   gap: 2px;
   padding-left: 22px;
@@ -2827,9 +2838,8 @@ html.melden-open body {
   content: '▾';
   content: '▾' / '';
 }
-
 .chapter .picks {
-  padding-left: 22px;
+  padding: 0 0 12px 54px;
 }
 .picks {
   list-style: none;

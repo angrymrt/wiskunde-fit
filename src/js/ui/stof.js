@@ -134,47 +134,54 @@ const uitdagingHTML = (p) =>
         })
         .join('')}</div>`
     : '';
-function chapterHTML(c) {
+function chapterHTML(c, level) {
   const ids = c.paragraphs.flatMap((p) => p.skills);
   const uitdaging = c.paragraphs.some((p) => p.uitdaging.length);
   const paragraphs = c.paragraphs.map(paragraphHTML).join('');
   const toBePracticed = c.paragraphs.filter((p) => p.coverage !== 'niet').length;
   const chosen = c.paragraphs.filter((p) => p.skills.length && allChosen(p.skills)).length;
-  // Een hoofdstuk zonder iets om te oefenen heeft geen knop, maar je ziet wel wat ontbreekt.
+  // Een hoofdstuk zonder iets om te oefenen heeft geen vinkje, maar je ziet wel wat ontbreekt.
   const nothing = !ids.length && !uitdaging;
   const meta = [
-    c.part,
     nothing
       ? `Dit kun je hier nog niet oefenen (${plural(c.paragraphs.length, 'paragraaf', 'paragrafen')})`
       : `${toBePracticed} van ${c.paragraphs.length} paragrafen te oefenen`,
     chosen ? `${chosen} gekozen` : '',
   ].filter(Boolean);
-  // De knop kiest of wist alles wat je in dit hoofdstuk kunt oefenen. De tekst zegt wat een klik doet.
-  const on = ids.length && allChosen(ids);
-  const mixed = !on && ids.some(isChosen);
-  const label = on
-    ? 'Haal hoofdstuk uit Mijn stof'
-    : mixed
-      ? 'Voeg de rest van het hoofdstuk toe aan Mijn stof'
-      : 'Voeg hoofdstuk toe aan Mijn stof';
-  const button = ids.length
-    ? `<button class="btn ch-add${on ? '' : ' main'}" type="button" data-act="chapter" data-id="${esc(c.number)}">${label}<span class="sr"> (hoofdstuk ${esc(c.number)})</span></button>`
-    : '';
-  // Het hoofdstuk klapt open met een knop in de kop. Een knop mag niet in een summary staan, en de
-  // knop om het hoofdstuk toe te voegen staat ernaast. Of het openstaat, onthoudt main.js, zodat het
-  // open blijft als het scherm opnieuw wordt getekend (#141).
+  // Het vinkje kiest of wist alles wat je in dit hoofdstuk kunt oefenen, en staat half aan als je
+  // maar een deel koos. Het staat naast de titel, die het hoofdstuk openklapt: een vinkje mag niet in
+  // een knop staan. Of het openstaat, onthoudt main.js, zodat het open blijft als het scherm
+  // opnieuw wordt getekend (#141).
+  const pick = ids.length
+    ? `<span class="ch-pick">${checkbox('chapter', esc(c.number), ids).replace('>', ` aria-label="Kies alles wat je kunt oefenen uit hoofdstuk ${esc(c.number)}">`)}</span>`
+    : '<span class="ch-pick"></span>';
   const key = `${state.view.id}:${c.number}`;
   const open = !!state.openChapters[key];
   const list = `ch-${state.view.id}-${c.number}`;
   return `<section class="chapter">
-  <div class="ch-row"><div class="ch-head"><h2 class="h3"><button class="ch-toggle" type="button" data-act="chaptoggle" data-id="${esc(c.number)}" data-key="${esc(key)}" aria-expanded="${open}" aria-controls="${esc(list)}">Hoofdstuk ${esc(c.number)}: ${T(c.description)}</button></h2><span class="small muted ch-meta">${esc(meta.join(' · '))}</span></div>${button}</div>
+  <div class="ch-row">${pick}<div class="ch-head"><h${level} class="h3"><button class="ch-toggle" type="button" data-act="chaptoggle" data-id="${esc(c.number)}" data-key="${esc(key)}" aria-expanded="${open}" aria-controls="${esc(list)}">Hoofdstuk ${esc(c.number)}: ${T(c.description)}</button></h${level}><span class="small muted">${esc(meta.join(' · '))}</span></div></div>
   <ul class="picks" id="${esc(list)}"${open ? '' : ' hidden'}>${paragraphs}</ul></section>`;
 }
+// De hoofdstukken staan onder Deel 1 en Deel 2, in één blok. Heeft een boek maar één deel, dan staat er geen kopje.
+const chaptersHTML = (m) => {
+  const parts = new Set(m.chapters.map((c) => c.part));
+  let last;
+  return m.chapters
+    .map((c) => {
+      const head =
+        parts.size > 1 && c.part !== last
+          ? `<h2 class="deel">${esc(c.part.charAt(0).toUpperCase() + c.part.slice(1))}</h2>`
+          : '';
+      last = c.part;
+      return head + chapterHTML(c, parts.size > 1 ? 3 : 2);
+    })
+    .join('');
+};
 function vMapping(m) {
   const count = (prog.stof || []).length;
   return `${crumbs()}<div class="sheet">${pageHead(mappingName(m), '<p class="lead needs-js">Vink aan wat je wilt oefenen. Wat je kiest, komt in Mijn stof.</p>')}
   ${m.note ? `<p class="watch"><b>Let op:</b> ${esc(m.note)}</p>` : ''}
-  ${m.chapters.map(chapterHTML).join('')}
+  ${chaptersHTML(m)}
   <details class="small"><summary>Bij welke boeken hoort dit?</summary><ul>${m.books.map((b) => `<li>${esc(b.name)}, ISBN ${esc(b.isbn)}</li>`).join('')}</ul><p>Dit is een eigen project zonder band met de uitgever of ${esc(m.method)}. We verwijzen alleen naar de paragrafen en schrijven zelf de uitleg en de vragen.</p></details>
   <div class="stof-bar"><span class="small">${count === 1 ? '1 soort vraag' : `${count} soorten vragen`} gekozen</span><a class="btn main" href="${to('stof')}">Naar mijn stof</a></div></div>`;
 }

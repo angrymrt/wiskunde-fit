@@ -1618,9 +1618,10 @@ test('een leerling kiest stof uit het boek en oefent die', { timeout: 120_000 },
     assert.ok(await p.isChecked('[data-act="para"][data-id="2.3"]'));
     await p.click('[data-act="para"][data-id="2.3"]');
     assert.equal((await stof()).length, 20);
-    assert.match(
-      await p.textContent('[data-act="chapter"][data-id="2"]'),
-      /Voeg de rest van het hoofdstuk toe/,
+    // Een deel van het hoofdstuk gekozen: het vinkje staat half aan.
+    assert.equal(
+      await p.$eval('[data-act="chapter"][data-id="2"]', (el) => el.indeterminate),
+      true,
     );
     await p.click('[data-act="para"][data-id="2.3"]');
     // Hoofdstuk 3 is deels gedekt: bij de paragraaf staat wat nog ontbreekt.
@@ -5181,9 +5182,8 @@ test('een boek laadt apart met zijn hoofdstukken, en blijft staan terwijl dat du
       assert.equal(await p.evaluate(() => wiskundefit.prog.stof), null, 'nog niets gekozen');
       release();
       await p.waitForFunction(() => wiskundefit.prog.stof?.length > 0);
-      assert.match(
-        await p.textContent('[data-act="chapter"][data-id="1"]'),
-        /Haal hoofdstuk uit Mijn stof/,
+      assert.ok(
+        await p.isChecked('[data-act="chapter"][data-id="1"]'),
         'het hoofdstuk staat in Mijn stof',
       );
       await p.evaluate(() => localStorage.clear());
