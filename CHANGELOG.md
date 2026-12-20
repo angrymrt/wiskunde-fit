@@ -6,7 +6,7 @@ De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een gesl
 
 ### Nieuw
 
-- **Hoofdstukken ingeklapt bij Kies uit je boek.** Op de pagina van je boek staat elk hoofdstuk nu als één regel, met de titel en hoeveel paragrafen je kunt oefenen. Met de knop Voeg hoofdstuk toe aan Mijn stof kies je in één keer alles wat je in dat hoofdstuk kunt oefenen. Klap een hoofdstuk open als je per paragraaf wilt kiezen. Zo is de pagina korter en vind je sneller je hoofdstuk.
+- **Hoofdstukken ingeklapt bij Kies uit je boek.** Op de pagina van je boek staat elk hoofdstuk nu als één regel, met de titel en hoeveel paragrafen je kunt oefenen. Met het vinkje voor het hoofdstuk kies je in één keer alles wat je in dat hoofdstuk kunt oefenen. Het vinkje staat half aan als je maar een deel koos. De hoofdstukken staan onder Deel 1 en Deel 2. Klap een hoofdstuk open als je per paragraaf wilt kiezen. Zo is de pagina korter en vind je sneller je hoofdstuk.
 
 ## 1.38.2
 
