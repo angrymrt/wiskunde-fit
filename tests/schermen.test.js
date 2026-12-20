@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdir } from 'node:fs/promises';
-import { MAPPINGS } from '../src/js/mappings/index.js';
+import { MAPPINGS, hoofdstukPagina } from '../src/js/mappings/index.js';
 import { cleanProgress, prog } from '../src/js/progress.js';
 import { ALL_IDS } from '../src/js/stof.js';
 import { DOMAINS, TOPICS } from '../src/js/topics/index.js';
@@ -28,6 +28,11 @@ const PAGES = [
   ...DOMAINS.map((d) => ({ name: 'domain', slug: d.slug })),
   ...TOPICS.map((t) => ({ name: 'topic', slug: t.slug })),
   ...MAPPINGS.map((m) => ({ name: 'mapping', id: m.id })),
+  ...MAPPINGS.flatMap((m) =>
+    m.chapters
+      .filter(hoofdstukPagina)
+      .map((c) => ({ name: 'hoofdstuk', id: m.id, number: c.number })),
+  ),
 ];
 
 test('elk scherm heeft precies één kop, en een vooraf gebouwde pagina is steeds gelijk', async () => {
@@ -354,7 +359,7 @@ test('een vraag met een uitdrukking toont het veld, hoe het eruitziet en het goe
 
 test('een uitdaging heeft een label en komt alleen als je hem zelf kiest', async () => {
   const { vPractice, vTopic, applySoort } = await import(new URL('topic.js', ui));
-  const { vMapping, vStof, vStofPractice } = await import(new URL('stof.js', ui));
+  const { vHoofdstuk, vStof, vStofPractice } = await import(new URL('stof.js', ui));
   const { buildTest } = await import(new URL('exam.js', ui));
   const { state } = await import(new URL('state.js', ui));
   const topic = TOPICS.find((t) => t.slug === 'lineaire-vergelijkingen');
@@ -415,9 +420,13 @@ test('een uitdaging heeft een label en komt alleen als je hem zelf kiest', async
     prog.stof = [17, 18, 19, 20, 21];
     state.view = { name: 'stof' };
     assert.match(vStof(), /data-act="topicpick" data-id="lineaire-vergelijkingen" checked>/);
-    // In je boek staat hij apart bij de paragraaf, met het label en een link om hem te oefenen.
-    state.view = { name: 'mapping', id: 'gr13-havo3' };
-    const boek = vMapping(MAPPINGS.find((m) => m.id === 'gr13-havo3'));
+    // Op de pagina van het hoofdstuk staat hij apart bij de paragraaf, met het label en een link om hem te oefenen.
+    state.view = { name: 'hoofdstuk', id: 'gr13-havo3', number: '1' };
+    const havo3Boek = MAPPINGS.find((m) => m.id === 'gr13-havo3');
+    const boek = vHoofdstuk(
+      havo3Boek,
+      havo3Boek.chapters.find((c) => c.number === '1'),
+    );
     assert.match(
       boek,
       /<span class="pill uitdaging">Uitdaging<\/span> <a class="linkbtn" href="\/lineaire-vergelijkingen\/oefenen\?soort=22"><span class="v">p<\/span> berekenen<\/a>/,
@@ -477,7 +486,7 @@ test('met het vinkje bij de paragraaf kies je de uitdaging bewust, en die blijft
 });
 
 test('een paragraaf met alleen een uitdaging toont die, met het vinkje en de link', async () => {
-  const { vMapping } = await import(new URL('stof.js', ui));
+  const { vHoofdstuk, vMapping } = await import(new URL('stof.js', ui));
   const { state } = await import(new URL('state.js', ui));
   const havo3 = MAPPINGS.find((m) => m.id === 'gr13-havo3');
   // Een nep-indeling, want in de echte indelingen heeft elke paragraaf met een uitdaging nu ook
@@ -504,12 +513,49 @@ test('een paragraaf met alleen een uitdaging toont die, met het vinkje en de lin
     assert.doesNotMatch(boek, /<details class="small"><summary>Dit kun je hier nog niet oefenen/);
     assert.doesNotMatch(boek, /data-act="chapter"/);
     assert.doesNotMatch(boek, /data-act="para"/);
-    assert.match(boek, /Hier kun je alleen de uitdaging oefenen\./);
     assert.match(boek, /data-act="uitdaging" data-id="9\.1"[^>]*>[^]*?Kies de uitdaging/);
+    // De link om hem te oefenen staat op de pagina van het hoofdstuk.
+    state.view = { name: 'hoofdstuk', id: havo3.id, number: '9' };
     assert.match(
-      boek,
+      vHoofdstuk({ ...nep, id: havo3.id }, nep.chapters[0]),
       /<span class="pill uitdaging">Uitdaging<\/span> <a class="linkbtn" href="\/lineaire-vergelijkingen\/oefenen\?soort=22">/,
     );
+  } finally {
+    prog.stof = vorig.stof;
+    state.view = vorig.view;
+  }
+});
+
+test('de pagina van een hoofdstuk toont wat er te oefenen is, en Kies uit je boek alleen de keuze (#25)', async () => {
+  const { vHoofdstuk, vMapping } = await import(new URL('stof.js', ui));
+  const { state } = await import(new URL('state.js', ui));
+  const havo3 = MAPPINGS.find((m) => m.id === 'gr13-havo3');
+  const h4 = havo3.chapters.find((c) => c.number === '4');
+  const vorig = { stof: prog.stof, view: state.view };
+  try {
+    prog.stof = null;
+    state.view = { name: 'hoofdstuk', id: havo3.id, number: '4' };
+    const pagina = vHoofdstuk(havo3, h4);
+    // Een paragraaf die deels te oefenen is, zegt wat er ontbreekt, en elke paragraaf noemt zijn onderwerpen.
+    assert.match(pagina, /Deels te oefenen/);
+    assert.match(pagina, /Wat ontbreekt: /);
+    assert.match(pagina, /Oefen met: <a [^>]*href="\/procentuele-verandering"/);
+    // De knoppen: oefenen en een vinkje voor Mijn stof, dat de hele stof van het hoofdstuk kiest.
+    assert.match(pagina, /data-act="chapteroefen" data-id="4"/);
+    assert.match(pagina, /data-act="chapter" data-id="4"/);
+    assert.match(pagina, /Hoofdstuk 4: Procenten en gegevens oefenen/);
+    assert.match(pagina, /href="\/methode-indeling\/getal-en-ruimte-13-havo-3\/hoofdstuk-3"/);
+    assert.match(pagina, /href="\/methode-indeling\/getal-en-ruimte-13-havo-3\/hoofdstuk-5"/);
+    // Kies uit je boek heeft de link, en laat de onderwerpen en de uitleg over wat ontbreekt weg.
+    state.view = { name: 'mapping', id: havo3.id };
+    const kies = vMapping(havo3);
+    assert.match(
+      kies,
+      /href="\/methode-indeling\/getal-en-ruimte-13-havo-3\/hoofdstuk-4">Hoofdstuk details/,
+    );
+    assert.doesNotMatch(kies, /Wat ontbreekt|Oefen met|Onderwerp:|Dit kun je hier al oefenen/);
+    // Een hoofdstuk zonder iets om te oefenen heeft geen link.
+    assert.doesNotMatch(kies, /hoofdstuk-8/);
   } finally {
     prog.stof = vorig.stof;
     state.view = vorig.view;

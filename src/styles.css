@@ -2867,6 +2867,30 @@ label.pick {
 .pick-note {
   display: block;
 }
+/* De pagina van een hoofdstuk (#25): per paragraaf wat je kunt oefenen, met een lijn ertussen. */
+.hf-par {
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+}
+.hf-par:first-child {
+  border-top: 0;
+}
+.hf-par .pill {
+  margin-left: 6px;
+}
+.hf-par .pick-topics,
+.hf-par .pick-note {
+  padding-left: 0;
+  margin-top: 2px;
+}
+.hf-actions {
+  align-items: center;
+  margin: 12px 0;
+}
+.hf-nav {
+  gap: 8px 20px;
+  margin-top: 16px;
+}
 .pick-topics {
   display: block;
   padding-left: 32px;

@@ -5,6 +5,8 @@ import {
   FILTERS,
   MAPPING,
   MAPPINGS,
+  hoofdstukPagina,
+  hoofdstukVan,
   indelingGeladen,
   laadIndelingen,
   matches,
@@ -107,32 +109,21 @@ function vPick() {
   <p class="small books-end">Staat je boek er niet bij? <a class="linkbtn" href="${to('stof')}#onderwerp">Kies op onderwerp</a></p></div></div></div>`;
 }
 
+// Kies uit je boek is er om te kiezen: de paragraaf met een vinkje, en een vinkje voor de uitdaging.
+// Wat er te oefenen is, welke onderwerpen en wat ontbreekt, staat op de pagina van het hoofdstuk (#25).
 function paragraphHTML(p) {
   const label = `<b>${esc(p.number)}</b> ${T(p.description)}`;
-  // Een paragraaf met alleen een uitdaging telt niet als gedekt, maar de uitdaging staat er wel.
+  // Een paragraaf met alleen een uitdaging telt niet als gedekt, maar de uitdaging kun je wel kiezen.
   if (p.coverage === 'niet' && p.uitdaging.length)
-    return `<li><span class="pick off"><span></span><span>${label}<span class="small muted pick-note">Hier kun je alleen de uitdaging oefenen.</span></span></span>${uitdagingHTML(p)}</li>`;
-  if (p.coverage === 'niet')
-    return `<li class="pick off"><span></span><span>${label}<span class="small muted pick-note">Dit kun je hier nog niet oefenen.</span></span></li>`;
-  const topics = chosenTopics(p.skills)
-    .map((g) => topicLink(g.topic))
-    .join(', ');
-  const part =
-    p.coverage === 'deels'
-      ? `<span class="small muted pick-note">Dit kun je hier al oefenen: ${skillNames(chosenTopics(p.skills).flatMap((g) => g.skills))}.${p.note ? ` ${T(p.note)}` : ''}</span>`
-      : '';
-  return `<li><label class="pick">${checkbox('para', esc(p.number), p.skills)}<span>${label}${part}</span></label><span class="small pick-topics">Onderwerp: ${topics}</span>${uitdagingHTML(p)}</li>`;
+    return `<li><span class="pick off"><span></span><span>${label}</span></span>${uitdagingHTML(p)}</li>`;
+  if (p.coverage === 'niet') return `<li class="pick off"><span></span><span>${label}</span></li>`;
+  return `<li><label class="pick">${checkbox('para', esc(p.number), p.skills)}<span>${label}</span></label>${uitdagingHTML(p)}</li>`;
 }
-// Een uitdaging bij de paragraaf staat apart, met een link om hem te oefenen. Hij komt niet mee als
-// je de paragraaf aanvinkt, maar met een eigen vinkje wel (#309).
+// Een uitdaging bij de paragraaf kies je apart. Hij komt niet mee als je de paragraaf aanvinkt, maar
+// met een eigen vinkje wel (#309).
 const uitdagingHTML = (p) =>
   p.uitdaging.length
-    ? `<div class="pick-uitdaging"><label class="pick">${checkbox('uitdaging', esc(p.number), p.uitdaging)}<span>${p.skills.length ? 'Ook' : 'Kies'} de uitdaging${p.uitdaging.length > 1 ? 'en' : ''}<span class="sr"> van paragraaf ${esc(p.number)}</span></span></label>${p.uitdaging
-        .map((id) => {
-          const t = topicOf(id);
-          return `<span class="small pick-topics">${UITDAGING} <a class="linkbtn" href="${pathFor({ name: 'topic', slug: t.slug, oefen: true, soort: id })}">${T(t.skills.find((k) => k.id === id).name)}</a></span>`;
-        })
-        .join('')}</div>`
+    ? `<div class="pick-uitdaging"><label class="pick">${checkbox('uitdaging', esc(p.number), p.uitdaging)}<span>${p.skills.length ? 'Ook' : 'Kies'} de uitdaging${p.uitdaging.length > 1 ? 'en' : ''}<span class="sr"> van paragraaf ${esc(p.number)}</span></span></label></div>`
     : '';
 function chapterHTML(c, level) {
   const ids = c.paragraphs.flatMap((p) => p.skills);
@@ -155,11 +146,15 @@ function chapterHTML(c, level) {
   const pick = ids.length
     ? `<span class="ch-pick">${checkbox('chapter', esc(c.number), ids).replace('>', ` aria-label="Kies alles wat je kunt oefenen uit hoofdstuk ${esc(c.number)}">`)}</span>`
     : '<span class="ch-pick"></span>';
+  // De link naar de pagina van het hoofdstuk, met alles wat er te oefenen is (#25).
+  const details = hoofdstukPagina(c)
+    ? ` · <a href="${pathFor({ name: 'hoofdstuk', id: state.view.id, number: c.number })}">Hoofdstuk details<span class="sr"> (hoofdstuk ${esc(c.number)})</span></a>`
+    : '';
   const key = `${state.view.id}:${c.number}`;
   const open = !!state.openChapters[key];
   const list = `ch-${state.view.id}-${c.number}`;
   return `<section class="chapter">
-  <div class="ch-row">${pick}<div class="ch-head"><h${level} class="h3"><button class="ch-toggle" type="button" data-act="chaptoggle" data-id="${esc(c.number)}" data-key="${esc(key)}" aria-expanded="${open}" aria-controls="${esc(list)}">Hoofdstuk ${esc(c.number)}: ${T(c.description)}</button></h${level}><span class="small muted">${esc(meta.join(' · '))}</span></div></div>
+  <div class="ch-row">${pick}<div class="ch-head"><h${level} class="h3"><button class="ch-toggle" type="button" data-act="chaptoggle" data-id="${esc(c.number)}" data-key="${esc(key)}" aria-expanded="${open}" aria-controls="${esc(list)}">Hoofdstuk ${esc(c.number)}: ${T(c.description)}</button></h${level}><span class="small muted">${esc(meta.join(' · '))}${details}</span></div></div>
   <ul class="picks" id="${esc(list)}"${open ? '' : ' hidden'}>${paragraphs}</ul></section>`;
 }
 // De hoofdstukken staan onder Deel 1 en Deel 2, in één blok. Heeft een boek maar één deel, dan staat er geen kopje.
@@ -184,6 +179,63 @@ function vMapping(m) {
   ${chaptersHTML(m)}
   <details class="small"><summary>Bij welke boeken hoort dit?</summary><ul>${m.books.map((b) => `<li>${esc(b.name)}, ISBN ${esc(b.isbn)}</li>`).join('')}</ul><p>Dit is een eigen project zonder band met de uitgever of ${esc(m.method)}. We verwijzen alleen naar de paragrafen en schrijven zelf de uitleg en de vragen.</p></details>
   <div class="stof-bar"><span class="small">${count === 1 ? '1 soort vraag' : `${count} soorten vragen`} gekozen</span><a class="btn main" href="${to('stof')}">Naar mijn stof</a></div></div>`;
+}
+
+// De pagina van een hoofdstuk (#25): wat je er kunt oefenen, ook wat deels of nog niet kan, met de
+// onderwerpen per paragraaf. Kies uit je boek is om te kiezen, deze pagina om te lezen. Alles komt uit
+// de gegevens van de methode-indeling: een eigen intro (intro) als die er is, anders een zin uit de
+// onderwerpen. Nooit titels of tekst uit het boek (#10), en niets wat de pagina niet kan (#40).
+const STATUS = { gedekt: 'Te oefenen', deels: 'Deels te oefenen', niet: 'Nog niet te oefenen' };
+function detailHTML(p) {
+  const groups = chosenTopics(p.skills);
+  const topics = groups.length
+    ? `<span class="small pick-topics">Oefen met: ${groups.map((g) => topicLink(g.topic)).join(', ')}</span>`
+    : '';
+  const missing =
+    p.coverage === 'deels' && p.note
+      ? `<span class="small muted pick-note">Wat ontbreekt: ${T(p.note)}</span>`
+      : '';
+  const uitdaging = p.uitdaging
+    .map((id) => {
+      const t = topicOf(id);
+      return `<span class="small pick-topics">${UITDAGING} <a class="linkbtn" href="${pathFor({ name: 'topic', slug: t.slug, oefen: true, soort: id })}">${T(t.skills.find((k) => k.id === id).name)}</a></span>`;
+    })
+    .join('');
+  return `<li class="hf-par"><b>${esc(p.number)}</b> ${T(p.description)} <span class="pill${p.coverage === 'gedekt' ? ' good' : ''}">${STATUS[p.coverage]}</span>${missing}${topics}${uitdaging}</li>`;
+}
+function vHoofdstuk(m, c) {
+  const link = (n) => pathFor({ name: 'hoofdstuk', id: m.id, number: n });
+  const all = m.chapters.filter(hoofdstukPagina);
+  const at = all.indexOf(c);
+  const ids = c.paragraphs.flatMap((p) => p.skills);
+  const topics = [
+    ...new Set(c.paragraphs.flatMap((p) => chosenTopics(p.skills).map((g) => g.topic))),
+  ];
+  const intro = c.intro
+    ? T(c.intro)
+    : topics.length
+      ? `Hier oefen je met ${plural(topics.length, 'onderwerp', 'onderwerpen')}, zoals ${list(topics.slice(0, 3).map((t) => T(t.title)))}. Je rekent stap voor stap en ziet meteen of je antwoord klopt.`
+      : 'Hier kun je de uitdaging van dit hoofdstuk oefenen.';
+  const count = (cov) => c.paragraphs.filter((p) => p.coverage === cov).length;
+  const parts = [
+    `${count('gedekt')} helemaal`,
+    count('deels') && `${count('deels')} deels`,
+    count('niet') && `${count('niet')} nog niet`,
+  ].filter(Boolean);
+  const practicable = c.paragraphs.length - count('niet');
+  const heading = `Hoofdstuk ${esc(c.number)}: ${T(c.description)} oefenen`;
+  const action = ids.length
+    ? `<div class="row hf-actions needs-js"><button class="btn main" type="button" data-act="chapteroefen" data-id="${esc(c.number)}">Oefen dit hoofdstuk</button><label class="pick hf-stof">${checkbox('chapter', esc(c.number), ids)}<span>In Mijn stof</span></label></div>`
+    : '';
+  return `${crumbs()}<div class="sheet">${pageHead(heading, `<p class="lead">${intro}</p>`)}
+  <p class="small muted">${mappingName(m)} · ${esc(c.part)}</p>
+  ${action}
+  <h2 class="h3">Wat je kunt oefenen</h2>
+  <p class="small">Van de ${plural(c.paragraphs.length, 'paragraaf', 'paragrafen')} kun je er ${practicable} hier oefenen (${parts.join(', ')}). Wat niet kan, staat erbij.</p>
+  <ul class="picks hf-list">${c.paragraphs.map(detailHTML).join('')}</ul>
+  <h2 class="h3">Over deze indeling</h2>
+  <p class="small muted">Dit is onze eigen indeling van de stof. We hebben geen band met de uitgever of ${esc(m.method)}, schrijven zelf de uitleg en de vragen en nemen niets uit het boek over. Staat er iets niet goed? Meld het via <a href="${to('contact')}">Contact</a>.</p>
+  <nav class="row hf-nav" aria-label="Andere hoofdstukken">${at > 0 ? `<a href="${link(all[at - 1].number)}">← Hoofdstuk ${esc(all[at - 1].number)}</a>` : ''}<a href="${pathFor({ name: 'mapping', id: m.id })}">Alle hoofdstukken</a>${at < all.length - 1 ? `<a href="${link(all[at + 1].number)}">Hoofdstuk ${esc(all[at + 1].number)} →</a>` : ''}</nav></div>`;
 }
 
 function chosenHTML({ topic, skills }) {
@@ -257,11 +309,11 @@ function vStofPractice() {
 // gekozen boek nodig.
 function nodigeIndelingen(v = state.view) {
   if (v.name === 'kies' || v.name === 'domain') return MAPPINGS;
-  if (v.name === 'mapping') return [MAPPING[v.id]];
+  if (v.name === 'mapping' || v.name === 'hoofdstuk') return [MAPPING[v.id]];
   if (v.name === 'stof' && MAPPING[prog.mapping]) return [MAPPING[prog.mapping]];
   return [];
 }
 const klaar = () => nodigeIndelingen().every(indelingGeladen);
 const laad = () => laadIndelingen(nodigeIndelingen());
 
-export { klaar, laad, vPick, vMapping, vStof, vStofPractice };
+export { klaar, laad, vPick, vMapping, vHoofdstuk, vStof, vStofPractice };

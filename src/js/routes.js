@@ -1,5 +1,12 @@
 // De adressen van de site: bij elk scherm hoort één adres en andersom. Bevat geen DOM-code.
-import { FILTERS, MAPPING, MAPPINGS } from './mappings/index.js';
+import {
+  FILTERS,
+  MAPPING,
+  MAPPINGS,
+  hoofdstukPagina,
+  hoofdstukVan,
+  indelingGeladen,
+} from './mappings/index.js';
 import { parseSeed, seedText } from './math.js';
 import { DOMAIN, TOPIC } from './topics/index.js';
 
@@ -24,6 +31,8 @@ const SCREENS = {
 function pathFor(v) {
   if (v.name === 'missing') return v.path;
   if (v.name === 'mapping') return `/methode-indeling/${MAPPING[v.id].slug}`;
+  if (v.name === 'hoofdstuk')
+    return `/methode-indeling/${MAPPING[v.id].slug}/hoofdstuk-${v.number}`;
   if (v.name === 'domain') return `/${v.slug}`;
   if (v.name === 'kies' && v.filters) {
     const query = Object.entries(v.filters).map(([key, values]) => `${key}=${values.join(',')}`);
@@ -69,6 +78,15 @@ function viewFor(pathname, search = '') {
     if (path === screen) return slug ? { name, slug } : { name };
   }
   const [, first, second, ...rest] = path.split('/');
+  // De pagina van een hoofdstuk (#25). In de browser zijn de hoofdstukken bij het eerste bezoek nog
+  // niet geladen: dan geldt het adres, en toont het scherm zelf of het hoofdstuk bestaat.
+  const hoofdstuk = rest.length === 1 && /^hoofdstuk-([1-9]\d*)$/.exec(rest[0]);
+  if (hoofdstuk && first === 'methode-indeling') {
+    const mapping = MAPPINGS.find((m) => m.slug === second);
+    const c = mapping && indelingGeladen(mapping) && hoofdstukVan(mapping, hoofdstuk[1]);
+    if (mapping && (!indelingGeladen(mapping) || (c && hoofdstukPagina(c))))
+      return { name: 'hoofdstuk', id: mapping.id, number: hoofdstuk[1] };
+  }
   if (!rest.length) {
     const mapping = first === 'methode-indeling' && MAPPINGS.find((m) => m.slug === second);
     if (mapping) return { name: 'mapping', id: mapping.id };
@@ -85,6 +103,10 @@ function viewFor(pathname, search = '') {
 
 // Staat Wiskundefit al in de titel, zoals bij Home en Over, dan niet nog een keer erachter.
 function titleFor(v) {
+  if (v.name === 'hoofdstuk') {
+    const m = MAPPING[v.id];
+    return `${nameOf(v)} oefenen | ${m.method} ${m.level} ${m.year} | Wiskundefit`;
+  }
   const title = `${SCREENS[v.name]?.title ?? nameOf(v)}${suffixFor(v)}`;
   return title.includes('Wiskundefit') ? title : `${title} | Wiskundefit`;
 }
@@ -101,6 +123,11 @@ function nameOf(v) {
   if (v.name === 'mapping') {
     const m = MAPPING[v.id];
     return `${m.method}, ${m.edition}e editie, ${m.level} ${m.year}`;
+  }
+  if (v.name === 'hoofdstuk') {
+    const m = MAPPING[v.id];
+    const c = indelingGeladen(m) && hoofdstukVan(m, v.number);
+    return c ? `Hoofdstuk ${c.number}: ${c.description}` : `Hoofdstuk ${v.number}`;
   }
   if (v.name === 'domain') return DOMAIN[v.slug].name;
   if (v.name === 'topic') return TOPIC[v.slug].title;
@@ -119,6 +146,7 @@ const SECTIONS = {
   stofoefen: 'stof',
   kies: 'stof',
   mapping: 'stof',
+  hoofdstuk: 'stof',
   toets: 'toets',
   toetsres: 'toets',
   toetsklaar: 'toets',
@@ -138,6 +166,8 @@ function crumbsFor(v) {
   }
   if (v.name === 'kies' || v.name === 'stofoefen') up.push(link({ name: 'stof' }));
   if (v.name === 'mapping') up.push(link({ name: 'stof' }), link({ name: 'kies' }));
+  if (v.name === 'hoofdstuk')
+    up.push(link({ name: 'stof' }), link({ name: 'kies' }), link({ name: 'mapping', id: v.id }));
   if (v.name === 'toetsres' || v.name === 'toetsklaar') up.push(link({ name: 'toets' }));
   return [...up, { text: nameOf(v) }];
 }

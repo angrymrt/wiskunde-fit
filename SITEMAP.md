@@ -2,7 +2,7 @@
 
 Dit bestand wordt gemaakt door `scripts/sitemap-md.js` uit `src/js/routes.js` en `src/js/pages.js`. Wijzig het niet met de hand: draai `node scripts/sitemap-md.js`. `npm test` faalt als het niet meer klopt.
 
-163 adressen in totaal, waarvan 88 vooraf gebouwd en in `sitemap.xml`. De rest is een schil met `noindex`.
+183 adressen in totaal, waarvan 108 vooraf gebouwd en in `sitemap.xml`. De rest is een schil met `noindex`.
 
 ## De adresboom
 
@@ -11,6 +11,7 @@ flowchart LR
   home["<b>Home</b><br/>/"]
   kies["<b>Kies uit je boek</b><br/>/methode-indeling"]
   mapping["<b>Methode-indeling</b><br/>/methode-indeling/‹methode-indeling›"]
+  hoofdstuk["<b>Hoofdstuk</b><br/>/methode-indeling/‹methode-indeling›/hoofdstuk-‹n›"]
   domain["<b>Domein (7)</b><br/>/‹domein›"]
   topic["<b>Onderwerp, uitleg (70)</b><br/>/‹onderwerp›"]
   topicoefen["<b>Onderwerp, oefenen</b><br/>/‹onderwerp›/oefenen"]
@@ -21,7 +22,7 @@ flowchart LR
   toetsklaar["<b>Ingeleverd</b><br/>/proeftoets/klaar"]
   info["<b>Informatie</b><br/>/over<br/>/privacy<br/>/contact<br/>/cijfers<br/>/zo-maken-we-vragen"]
   home --> domain --> topic --> topicoefen
-  stof --> kies --> mapping
+  stof --> kies --> mapping --> hoofdstuk
   home --> stof --> stofoefen
   home --> toets --> toetsres --> toetsklaar
   home --> info
@@ -39,6 +40,7 @@ In elk blokje staat de soort pagina dik en daaronder het adres. De pijlen volgen
 | Onderwerp, oefenen | `/<onderwerp>/oefenen` | 70 | nee, noindex | ui/topic.js, ui/question-form.js |
 | Kies uit je boek | `/methode-indeling` | 1 | ja | ui/stof.js |
 | Methode-indeling | `/methode-indeling/<methode-indeling>` | 4 | ja | ui/stof.js |
+| Hoofdstuk | `/methode-indeling/<methode-indeling>/hoofdstuk-<n>` | 20 | ja | ui/stof.js |
 | Mijn stof | `/mijn-stof, /mijn-stof/oefenen` | 2 | nee, noindex | ui/stof.js |
 | Proeftoets | `/proeftoets, /proeftoets/uitslag, /proeftoets/klaar` | 3 | nee, noindex | ui/exam.js |
 | Informatie | `/over, /privacy, /contact, /cijfers, /zo-maken-we-vragen` | 5 | ja | ui/layout.js, ui/cijfers.js, ui/vragen.js |
@@ -47,7 +49,7 @@ In elk blokje staat de soort pagina dik en daaronder het adres. De pijlen volgen
 Hoofdmenu: Home (/), Mijn stof (/mijn-stof), Proeftoets (/proeftoets). Per menupunt:
 
 - Menu home: 148 pagina’s
-- Menu stof: 7 pagina’s
+- Menu stof: 27 pagina’s
 - Zonder menupunt: 5 pagina’s
 - Menu toets: 3 pagina’s
 
@@ -67,6 +69,7 @@ flowchart LR
   topicoefen["<b>Onderwerp, oefenen</b><br/>/‹onderwerp›/oefenen"]
   kies["<b>Kies uit je boek</b><br/>/methode-indeling"]
   mapping["<b>Methode-indeling</b><br/>/methode-indeling/‹methode-indeling›"]
+  hoofdstuk["<b>Hoofdstuk</b><br/>/methode-indeling/‹methode-indeling›/hoofdstuk-‹n›"]
   stof["<b>Mijn stof</b><br/>/mijn-stof"]
   stofoefen["<b>Mijn stof, oefenen</b><br/>/mijn-stof/oefenen"]
   toets["<b>Proeftoets</b><br/>/proeftoets"]
@@ -81,7 +84,10 @@ flowchart LR
   home -->|Verder met mijn stof| stof
   toets -->|Wijzig mijn stof| stof
   stof -->|knop Kies uit je boek| boek
-  mapping -->|onderwerp per paragraaf| topic
+  mapping -->|Hoofdstuk details| hoofdstuk
+  hoofdstuk -->|onderwerp per paragraaf| topic
+  hoofdstuk -->|knop Oefen dit hoofdstuk| stof
+  hoofdstuk -->|vorig en volgend hoofdstuk| hoofdstuk
   stof -->|gekozen stof| topic
   stof -->|knop Oefenen| stofoefen
   toets -->|inleveren| toetsres
@@ -123,6 +129,7 @@ flowchart LR
   topicoefen["<b>Onderwerp, oefenen</b><br/>/‹onderwerp›/oefenen"]
   kies["<b>Kies uit je boek</b><br/>/methode-indeling"]
   mapping["<b>Methode-indeling</b><br/>/methode-indeling/‹methode-indeling›"]
+  hoofdstuk["<b>Hoofdstuk</b><br/>/methode-indeling/‹methode-indeling›/hoofdstuk-‹n›"]
   stof["<b>Mijn stof</b><br/>/mijn-stof"]
   stofoefen["<b>Mijn stof, oefenen</b><br/>/mijn-stof/oefenen"]
   toets["<b>Proeftoets</b><br/>/proeftoets"]
@@ -133,6 +140,7 @@ flowchart LR
   topicoefen --> topic
   kies --> stof
   mapping --> kies
+  hoofdstuk --> mapping
   stof --> home
   stofoefen --> stof
   toets --> home
@@ -144,9 +152,7 @@ flowchart LR
 
 | Adres | Wat | Issue |
 | --- | --- | --- |
-| `/methode-indeling/<methode-indeling>/hoofdstuk-<n>` | Landingspagina per hoofdstuk | #25 |
 | `(op elke onderwerppagina)` | Regel "Dit onderwerp wordt behandeld in" | #142 |
-| `/methode-indeling/<methode-indeling>` | Hoofdstukken standaard ingeklapt (bestaand adres) | #141 |
 
 ## Domeinen en onderwerpen
 

@@ -1,7 +1,7 @@
 // Controleert dat bij elk scherm één adres hoort en dat adressen die niet bestaan ook niets tonen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MAPPINGS } from '../src/js/mappings/index.js';
+import { MAPPINGS, hoofdstukPagina } from '../src/js/mappings/index.js';
 import { crumbsFor, pathFor, sectionFor, titleFor, viewFor } from '../src/js/routes.js';
 import { DOMAINS, TOPICS } from '../src/js/topics/index.js';
 
@@ -25,6 +25,10 @@ test('elk scherm heeft het adres uit de navigatie in README.md', () => {
     ['/privacy', { name: 'privacy' }],
     ['/contact', { name: 'contact' }],
     ['/methode-indeling/getal-en-ruimte-13-havo-3', { name: 'mapping', id: 'gr13-havo3' }],
+    [
+      '/methode-indeling/getal-en-ruimte-13-havo-3/hoofdstuk-4',
+      { name: 'hoofdstuk', id: 'gr13-havo3', number: '4' },
+    ],
     ['/snijpunten-van-lijnen', { name: 'topic', slug: 'snijpunten-van-lijnen' }],
     [
       '/snijpunten-van-lijnen/oefenen',
@@ -139,6 +143,13 @@ test('elk scherm hoort bij een deel van het menu en het kruimelpad eindigt bij h
     'Kies uit je boek /methode-indeling',
     'Getal & Ruimte, 13e editie, havo 3',
   ]);
+  assert.deepEqual(crumbs('/methode-indeling/getal-en-ruimte-13-havo-3/hoofdstuk-4'), [
+    'Home /',
+    'Mijn stof /mijn-stof',
+    'Kies uit je boek /methode-indeling',
+    'Getal & Ruimte, 13e editie, havo 3 /methode-indeling/getal-en-ruimte-13-havo-3',
+    'Hoofdstuk 4: Procenten en gegevens',
+  ]);
   assert.deepEqual(crumbs('/mijn-stof/oefenen'), ['Home /', 'Mijn stof /mijn-stof', 'Oefenen']);
   assert.deepEqual(crumbs('/proeftoets/uitslag'), [
     'Home /',
@@ -151,6 +162,11 @@ test('elk scherm hoort bij een deel van het menu en het kruimelpad eindigt bij h
   const views = [
     ...TOPICS.map((x) => ({ name: 'topic', slug: x.slug, oefen: true })),
     ...MAPPINGS.map((m) => ({ name: 'mapping', id: m.id })),
+    ...MAPPINGS.flatMap((m) =>
+      m.chapters
+        .filter(hoofdstukPagina)
+        .map((c) => ({ name: 'hoofdstuk', id: m.id, number: c.number })),
+    ),
     { name: 'toetsres' },
     { name: 'toetsklaar' },
     { name: 'stofoefen', slug: 'mijn-stof' },
@@ -166,6 +182,7 @@ test('elk scherm hoort bij een deel van het menu en het kruimelpad eindigt bij h
     [`/${t.slug}/oefenen`]: 'home',
     '/methode-indeling': 'stof',
     '/mijn-stof/oefenen': 'stof',
+    '/methode-indeling/getal-en-ruimte-13-havo-3/hoofdstuk-4': 'stof',
     '/proeftoets/uitslag': 'toets',
     '/over': null,
     '/onzin': null,
@@ -183,4 +200,26 @@ test('elk domein heeft een eigen adres', () => {
     assert.equal(titleFor(view), `${d.name} oefenen | Wiskundefit`);
     assert.equal(open(`/${d.slug}/oefenen`).name, 'missing');
   }
+});
+
+test('een hoofdstuk heeft een pagina als je er iets uit kunt oefenen (#25)', () => {
+  const havo3 = '/methode-indeling/getal-en-ruimte-13-havo-3';
+  // Hoofdstuk 8 en 9 van havo 3 zijn nog niet te oefenen: geen pagina, en dus een 404.
+  for (const n of [8, 9, 10, 0])
+    assert.equal(viewFor(`${havo3}/hoofdstuk-${n}`).name, 'missing', `hoofdstuk-${n}`);
+  // Een adres dat er bijna op lijkt, geldt niet.
+  for (const p of ['hoofdstuk-04', 'hoofdstuk-4a', 'hoofdstuk', 'hoofdstuk-4/x', 'Hoofdstuk-4'])
+    assert.equal(viewFor(`${havo3}/${p}`).name, 'missing', p);
+  assert.equal(viewFor('/methode-indeling/bestaat-niet/hoofdstuk-4').name, 'missing');
+  assert.equal(viewFor('/mijn-stof/hoofdstuk-4').name, 'missing');
+  // Elke pagina heeft een eigen titel met het hoofdstuk en het boek, en het adres geeft hetzelfde scherm terug.
+  const titels = new Set();
+  for (const m of MAPPINGS)
+    for (const c of m.chapters.filter(hoofdstukPagina)) {
+      const view = { name: 'hoofdstuk', id: m.id, number: c.number };
+      assert.deepEqual(viewFor(pathFor(view)), view);
+      assert.ok(titleFor(view).startsWith(`Hoofdstuk ${c.number}: ${c.description} oefenen`));
+      titels.add(titleFor(view));
+    }
+  assert.equal(titels.size, 20, 'elke titel is anders');
 });

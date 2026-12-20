@@ -16,7 +16,7 @@ import {
   update,
 } from './progress.js';
 import { pathFor, titleFor, viewFor } from './routes.js';
-import { ALL_IDS, setStof, stofTopic, toggleStof, topicOf } from './stof.js';
+import { ALL_IDS, allChosen, setStof, stofTopic, toggleStof, topicOf } from './stof.js';
 import { buildTest, finishTest, toQuestion } from './ui/exam.js';
 import {
   TEST_KEY,
@@ -510,6 +510,7 @@ function closeMelden() {
 const STOF_ACTS = new Set([
   'para',
   'chapter',
+  'chapteroefen',
   'uitdaging',
   'boekfilter',
   'boekfilterclear',
@@ -683,6 +684,17 @@ app.addEventListener('click', async (e) => {
         : chapters.flatMap((c) => c.paragraphs).filter((p) => p.number === id);
     toggleStof(paragraphs.flatMap((p) => (a === 'uitdaging' ? p.uitdaging : p.skills)));
     render();
+    return;
+  }
+  // Oefen dit hoofdstuk (#25): het hoofdstuk komt in Mijn stof, als het er nog niet helemaal in staat, en
+  // je gaat naar Mijn stof om te oefenen.
+  if (a === 'chapteroefen') {
+    update((p) => (p.mapping = state.view.id));
+    const ids = MAPPING[state.view.id].chapters
+      .find((c) => c.number === id)
+      .paragraphs.flatMap((p) => p.skills);
+    if (!allChosen(ids)) toggleStof(ids);
+    go({ name: 'stof' });
     return;
   }
   if (a === 'topicpick') {

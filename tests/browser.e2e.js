@@ -171,6 +171,19 @@ test('axe vindt geen toegankelijkheidsfouten', { timeout: 300_000 }, async () =>
         await p.evaluate((i) => wiskundefit.go({ name: 'mapping', id: i }), id);
         await check(`methode-indeling ${id}`);
       }
+      // Een hoofdstuk per methode-indeling (#25).
+      for (const view of await p.evaluate(() =>
+        wiskundefit.MAPPINGS.map((m) => ({
+          name: 'hoofdstuk',
+          id: m.id,
+          number: m.chapters.find((c) =>
+            c.paragraphs.some((q) => q.skills.length || q.uitdaging.length),
+          ).number,
+        })),
+      )) {
+        await p.evaluate((v) => wiskundefit.go(v), view);
+        await check(`hoofdstuk ${view.id} ${view.number}`);
+      }
       await p.evaluate(() => wiskundefit.go({ name: 'stof' }));
       await check('mijn stof zonder keuze');
       await p.evaluate(() => wiskundefit.go({ name: 'toets' }));
@@ -1624,10 +1637,11 @@ test('een leerling kiest stof uit het boek en oefent die', { timeout: 120_000 },
       true,
     );
     await p.click('[data-act="para"][data-id="2.3"]');
-    // Hoofdstuk 3 is deels gedekt: bij de paragraaf staat wat nog ontbreekt.
-    assert.match(
+    // Hoofdstuk 3 is deels gedekt, maar Kies uit je boek is om te kiezen: wat ontbreekt staat op de
+    // pagina van het hoofdstuk (#25).
+    assert.doesNotMatch(
       await p.textContent('label:has([data-act="para"][data-id="3.3"])'),
-      /Pythagoras .* nog niet oefenen/,
+      /nog niet oefenen/,
     );
     assert.equal(await p.locator('[data-act="chapter"][data-id="6"]').count(), 1);
     assert.equal(await p.locator('[data-act="chapter"][data-id="7"]').count(), 1);
@@ -2547,6 +2561,8 @@ test('een uitdaging heeft een label en komt alleen als je hem zelf kiest (#309)'
     await openHoofdstukken(p, 1);
     await p.check('[data-act="para"][data-id="1.3"]');
     assert.deepEqual(await p.evaluate(() => wiskundefit.prog.stof), [17, 18, 19, 20, 21]);
+    // De link om hem te oefenen staat op de pagina van het hoofdstuk (#25).
+    await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-3/hoofdstuk-1'));
     const uitdaging = p.locator('.pick-topics', {
       has: p.locator('.pill.uitdaging'),
       hasText: 'berekenen',
@@ -2554,6 +2570,8 @@ test('een uitdaging heeft een label en komt alleen als je hem zelf kiest (#309)'
     await uitdaging.scrollIntoViewIfNeeded();
     await p.screenshot({ path: `${shotDir}uitdaging-boek.png` });
     assert.equal(await uitdaging.locator('a').getAttribute('href'), `/${slug}/oefenen?soort=22`);
+    await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-3'));
+    await openHoofdstukken(p, 1);
     // Met het eigen vinkje kies je hem wel. Dat blijft na herladen staan (versie 6 in de opslag).
     const vinkje = p.getByLabel('Ook de uitdaging van paragraaf 1.3');
     assert.equal(await vinkje.isChecked(), false);
@@ -2563,7 +2581,7 @@ test('een uitdaging heeft een label en komt alleen als je hem zelf kiest (#309)'
     await openHoofdstukken(p, 1);
     assert.equal(await vinkje.isChecked(), true);
     assert.equal(await p.isChecked('[data-act="para"][data-id="1.3"]'), true);
-    await uitdaging.scrollIntoViewIfNeeded();
+    await vinkje.scrollIntoViewIfNeeded();
     await p.screenshot({ path: `${shotDir}uitdaging-vinkje.png` });
     assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('lijn-driehoek-v1')).v), 6);
     // De paragraaf uitvinken laat de uitdaging staan, en Mijn stof oefenen geeft hem dan.
@@ -4375,6 +4393,54 @@ test('een methode-indeling openen maakt die nog niet tot je boek', async () => {
   }
 });
 
+test('de pagina van een hoofdstuk: lezen, kiezen en oefenen (#25)', async () => {
+  const browser = await launch();
+  try {
+    const p = await browser.newPage({ viewport: { width: 390, height: 800 } });
+    const errors = [];
+    p.on('pageerror', (e) => errors.push(e.message));
+    const stof = () => p.evaluate(() => wiskundefit.prog.stof);
+    const hoofdstuk = '/methode-indeling/getal-en-ruimte-13-havo-3/hoofdstuk-4';
+    // Vanaf Kies uit je boek: de link Hoofdstuk details, naast het aantal paragrafen.
+    await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-3'));
+    await p.click(`a[href="${hoofdstuk}"]`);
+    await p.waitForSelector('[data-act="chapteroefen"]');
+    assert.match(await p.textContent('h1'), /Hoofdstuk 4: Procenten en gegevens oefenen/);
+    assert.equal(new URL(p.url()).pathname, hoofdstuk);
+    assert.match(await p.textContent('main'), /Wat ontbreekt: /, 'wat deels kan, staat erbij');
+    assert.equal(await stof(), null, 'alleen kijken kiest niets');
+    // De pagina zegt ook wat nog niet kan, bij een hoofdstuk dat deels gedekt is.
+    await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-3/hoofdstuk-3'));
+    assert.match(await p.textContent('main'), /Pythagoras .* nog niet oefenen/);
+    await p.goto(at(hoofdstuk));
+    await p.waitForSelector('[data-act="chapteroefen"]');
+    // Het vinkje kiest het hele hoofdstuk en maakt het je boek, en klik je weer, dan gaat het eruit.
+    await p.click('[data-act="chapter"][data-id="4"]');
+    await p.waitForFunction(() => wiskundefit.prog.stof?.length > 0);
+    assert.equal(await p.evaluate(() => wiskundefit.prog.mapping), 'gr13-havo3');
+    assert.ok(await p.isChecked('[data-act="chapter"][data-id="4"]'));
+    await p.click('[data-act="chapter"][data-id="4"]');
+    await p.waitForFunction(() => !wiskundefit.prog.stof?.length);
+    // Oefen dit hoofdstuk: het komt in Mijn stof en je gaat daar naartoe.
+    await p.click('[data-act="chapteroefen"]');
+    await p.waitForFunction(() => location.pathname === '/mijn-stof');
+    assert.ok((await stof()).length > 0, 'het hoofdstuk staat in Mijn stof');
+    // Het adres opent direct, ook na herladen, en de pijlen gaan naar het vorige en volgende hoofdstuk.
+    await p.goto(at(hoofdstuk));
+    await p.click('a[href$="/hoofdstuk-5"]');
+    await p.waitForFunction(() => location.pathname.endsWith('/hoofdstuk-5'));
+    assert.match(await p.textContent('h1'), /Hoofdstuk 5: Rekenen met letters/);
+    // Een hoofdstuk zonder iets om te oefenen heeft geen pagina en geen link.
+    await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-3'));
+    assert.equal(await p.locator('a[href$="/hoofdstuk-8"]').count(), 0);
+    await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-3/hoofdstuk-8'));
+    assert.match(await p.textContent('h1'), /Deze pagina bestaat niet/);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
 test('de knop wisselt tussen licht en donker en volgt anders het apparaat', async () => {
   const browser = await launch();
   try {
@@ -4906,7 +4972,8 @@ const LIMITS = {
   // Hoofdstuk 7 van havo 3 (#103) voegt vier woorden toe (discriminant, parameter, interval en kwadratische ongelijkheid): 82,2 kB, dus de grens ging van 82 naar 83 kB.
   // Hoofdstuk 5 van havo/vwo 1 (#400): met Hoeken berekenen bij snijdende lijnen en het woord deelhoek is het 83,1 kB, dus de grens ging van 83 naar 84 kB.
   // Havo 3 hoofdstuk 7 (#391): met de nummers van nieuwe vraagsoorten in de catalogus was het 34,01 kB verstuurd, dus de grens ging van 34 naar 35.
-  start: { sent: 35, own: 84, why: 'de code bij het eerste bezoek' },
+  // De pagina van een hoofdstuk (#25) hoort bij de schermen van het boek, maar het adres, de titel en de knop Oefen dit hoofdstuk zitten in de code bij het eerste bezoek: 85,1 kB. De grens ging van 84 naar 86.
+  start: { sent: 35, own: 86, why: 'de code bij het eerste bezoek' },
   // De tellen voor de pagina Cijfers (src/js/cijfers-data.js). Dit bestand groeit met elke week aan
   // tellen en valt niet onder de code bij het eerste bezoek. Wordt het te groot, dan moet de build de
   // cijfers beperken of in delen splitsen. Nu is het 5,4 kB zelf en 1,0 kB verstuurd (vier dagen
@@ -4936,7 +5003,8 @@ const LIMITS = {
   // Het scherm direct na inleveren (#341) voegde 0,4 kB toe aan de CSS (10,9 kB). De grens ging van 10,5 naar 11.
   // De tabel met pijlen van Evenredig en omgekeerd evenredig en de kleur van het domein Verhoudingen en procenten (#269) brachten de CSS boven 11 kB. De grens ging van 11 naar 11,5.
   // De ingeklapte hoofdstukken op de pagina van een methode-indeling (#141) brachten de CSS op 11,52 kB. De grens ging van 11,5 naar 11,6.
-  css: { sent: 11.6, why: 'de CSS' },
+  // De pagina van een hoofdstuk (#25) voegt 0,5 kB toe aan de CSS (12,1 kB). De grens ging van 11,6 naar 12,2.
+  css: { sent: 12.2, why: 'de CSS' },
   font: { sent: 25, why: 'een lettertype' },
 };
 const kB = (n) => `${n.toFixed(1).replace('.', ',')} kB`;

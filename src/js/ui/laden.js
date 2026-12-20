@@ -52,6 +52,7 @@ const LATER = {
   toetsklaar: examen,
   kies: stofScherm,
   mapping: stofScherm,
+  hoofdstuk: stofScherm,
   domain: stofScherm,
   stof: stofSchil,
   stofoefen: stofSchil,
