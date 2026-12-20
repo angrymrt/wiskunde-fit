@@ -233,8 +233,6 @@ function vHoofdstuk(m, c) {
   <h2 class="h3">Wat je kunt oefenen</h2>
   <p class="small">Van de ${plural(c.paragraphs.length, 'paragraaf', 'paragrafen')} kun je er ${practicable} hier oefenen (${parts.join(', ')}). Wat niet kan, staat erbij.</p>
   <ul class="picks hf-list">${c.paragraphs.map(detailHTML).join('')}</ul>
-  <h2 class="h3">Over deze indeling</h2>
-  <p class="small muted">Dit is onze eigen indeling van de stof. We hebben geen band met de uitgever of ${esc(m.method)}, schrijven zelf de uitleg en de vragen en nemen niets uit het boek over. Staat er iets niet goed? Meld het via <a href="${to('contact')}">Contact</a>.</p>
   <nav class="row hf-nav" aria-label="Andere hoofdstukken">${at > 0 ? `<a href="${link(all[at - 1].number)}">← Hoofdstuk ${esc(all[at - 1].number)}</a>` : ''}<a href="${pathFor({ name: 'mapping', id: m.id })}">Alle hoofdstukken</a>${at < all.length - 1 ? `<a href="${link(all[at + 1].number)}">Hoofdstuk ${esc(all[at + 1].number)} →</a>` : ''}</nav></div>`;
 }
 
