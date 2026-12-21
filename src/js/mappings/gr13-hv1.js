@@ -1,5 +1,5 @@
 // Getal & Ruimte, 13e editie, havo/vwo 1. De koppelingen komen uit de titels en de generatoren.
-// Hoofdstuk 1 en 2 zijn gemaakt met de foto's van het boek erbij, hoofdstuk 3 tot en met 5 met een samenvatting van de werkwijze (#283, #269, #270).
+// Hoofdstuk 1 en 2 zijn gemaakt met de foto's van het boek erbij, hoofdstuk 3 tot en met 6 met een samenvatting van de werkwijze (#283, #269, #270, #271).
 // Een paragraaf die niet helemaal is gedekt of nog niet met het boek is vergeleken, staat op deels.
 export default {
   id: 'gr13-hv1',
@@ -8,7 +8,7 @@ export default {
   edition: 13,
   level: 'havo/vwo',
   year: 1,
-  note: 'Hoofdstuk 1 tot en met 5 zijn gemaakt met dit boek erbij. De andere vragen zijn gemaakt voor havo 3 en nog niet (helemaal) met dit boek vergeleken.',
+  note: 'Hoofdstuk 1 tot en met 6 zijn gemaakt met dit boek erbij. De andere vragen zijn gemaakt voor havo 3 en nog niet (helemaal) met dit boek vergeleken.',
   // De leerboeken komen uit de webshop van Noordhoff, de FLEX-boeken uit de bestandsnamen bij Noordhoff.
   books: [
     {
@@ -224,11 +224,29 @@ export default {
       part: 'deel 2',
       description: 'Kwadraten, formules en letters',
       paragraphs: [
-        ['6.1', 'Getallen in het kwadraat'],
-        ['6.2', 'Formules met een kwadraat'],
-        ['6.3', 'Grafieken bij formules'],
-        ['6.4', 'Rekenregels voor letters'],
-        ['6.5', 'Uitdrukkingen met letters korter schrijven'],
+        [
+          '6.1',
+          'Getallen in het kwadraat',
+          [391, 392, 393, 394, 395],
+          'deels',
+          'Handig kwadrateren met een opgedeeld vierkant en open vragen waarin je iets uitlegt kun je hier niet oefenen.',
+        ],
+        ['6.2', 'Formules met een kwadraat', [405, 406, 407, 408, 409]],
+        [
+          '6.3',
+          'Grafieken bij formules',
+          [410, 411, 412, 413, 414],
+          'deels',
+          'De kromme zelf op papier tekenen kun je hier niet oefenen. Je zet drie punten van de grafiek in een rooster.',
+        ],
+        [
+          '6.4',
+          'Rekenregels voor letters',
+          [396, 397, 398, 399],
+          'deels',
+          'Uitdrukkingen waarin optellen en vermenigvuldigen door elkaar staan, zoals 2a · 3b + 4ab, kun je hier nog niet oefenen.',
+        ],
+        ['6.5', 'Uitdrukkingen met letters korter schrijven', [400, 401, 402, 403, 404]],
       ],
     },
     {
