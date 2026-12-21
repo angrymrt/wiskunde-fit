@@ -5586,3 +5586,55 @@ test('een woordformule: twee getallen met + of − bij 135, de hele formule bij 
     await browser.close();
   }
 });
+
+test('een onderwerp zegt in welke hoofdstukken het staat, ook na doorklikken (#142)', async () => {
+  const browser = await launch();
+  try {
+    const p = await browser.newPage({ viewport: { width: 390, height: 800 } });
+    const errors = [];
+    p.on('pageerror', (e) => errors.push(e.message));
+    const parabool = '/top-en-snijpunten-van-een-parabool';
+    const hoofdstuk = '/methode-indeling/getal-en-ruimte-13-havo-3/hoofdstuk-3';
+    // Direct naar het onderwerp: de regel staat in de vooraf gebouwde pagina.
+    await p.goto(at(parabool));
+    assert.match(await p.textContent('main'), /Dit onderwerp wordt behandeld in/);
+    // Vanaf de pagina van een hoofdstuk naar het onderwerp en terug: nu laden de indelingen in de browser.
+    await p.goto(at(hoofdstuk));
+    await p.click(`.hf-list a[href="${parabool}"]`);
+    await p.waitForSelector('.topic-boeken');
+    assert.equal(new URL(p.url()).pathname, parabool);
+    await p.click(`.topic-boeken a[href="${hoofdstuk}"]`);
+    await p.waitForSelector('[data-act="chapteroefen"]');
+    assert.equal(new URL(p.url()).pathname, hoofdstuk);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('lukt het laden van de indelingen niet, dan is de uitleg er zonder de regel en blijft het laden niet doorgaan (#142)', async () => {
+  const browser = await launch();
+  try {
+    const p = await browser.newPage({ viewport: { width: 390, height: 800 } });
+    let pogingen = 0;
+    await p.route(/gr13-[a-z0-9]+-[A-Z0-9]+\.js/, (route) => {
+      pogingen++;
+      route.abort();
+    });
+    await p.goto(at('/formules-en-grafieken'));
+    await p.click('a[href="/top-en-snijpunten-van-een-parabool"]');
+    await p.waitForSelector('h1');
+    await p.waitForFunction(() =>
+      /Top en snijpunten/.test(document.querySelector('h1')?.textContent),
+    );
+    await p.waitForSelector('.topic-body');
+    assert.equal(await p.locator('.topic-boeken').count(), 0, 'zonder indelingen geen regel');
+    // Even wachten: een lus zou nu telkens opnieuw proberen.
+    await p.waitForTimeout(1500);
+    const eerst = pogingen;
+    await p.waitForTimeout(2500);
+    assert.equal(pogingen, eerst, `het laden gaat door: ${eerst} en daarna ${pogingen} pogingen`);
+  } finally {
+    await browser.close();
+  }
+});

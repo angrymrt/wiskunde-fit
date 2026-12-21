@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdir } from 'node:fs/promises';
-import { MAPPINGS, hoofdstukPagina } from '../src/js/mappings/index.js';
+import { MAPPINGS, behandeldIn, hoofdstukPagina } from '../src/js/mappings/index.js';
 import { cleanProgress, prog } from '../src/js/progress.js';
 import { ALL_IDS } from '../src/js/stof.js';
 import { DOMAINS, TOPICS } from '../src/js/topics/index.js';
@@ -559,5 +559,49 @@ test('de pagina van een hoofdstuk toont wat er te oefenen is, en Kies uit je boe
   } finally {
     prog.stof = vorig.stof;
     state.view = vorig.view;
+  }
+});
+
+test('een onderwerp zegt in welke hoofdstukken het staat, met een link naar elk hoofdstuk (#142)', async () => {
+  const { screenHTML } = await import(new URL('screens.js', ui));
+  const { state } = await import(new URL('state.js', ui));
+  const vorig = state.view;
+  try {
+    const parabool = TOPICS.find((t) => t.slug === 'top-en-snijpunten-van-een-parabool');
+    state.view = { name: 'topic', slug: parabool.slug };
+    const html = screenHTML();
+    assert.match(html, /Dit onderwerp wordt behandeld in/);
+    // De tags zijn in balans, ook die van de regel en van de video's.
+    for (const tag of ['div', 'section', 'ul', 'article'])
+      assert.equal(
+        (html.match(new RegExp(`<${tag}[ >]`, 'g')) || []).length,
+        (html.match(new RegExp(`</${tag}>`, 'g')) || []).length,
+        tag,
+      );
+    for (const { m, chapters } of behandeldIn(parabool.skills.map((k) => k.id)))
+      for (const { c } of chapters)
+        assert.ok(
+          html.includes(`href="/methode-indeling/${m.slug}/hoofdstuk-${c.number}"`),
+          `${m.id} hoofdstuk ${c.number}`,
+        );
+    // De regel noemt alleen de hoofdstukken: geen opmerking van de indeling en geen 'deels'.
+    const hv2 = TOPICS.find((t) =>
+      behandeldIn(t.skills.map((k) => k.id)).some((x) => x.m.id === 'gr13-hv2'),
+    );
+    state.view = { name: 'topic', slug: hv2.slug };
+    const hv2html = screenHTML();
+    assert.ok(hv2html.includes('getal-en-ruimte-13-havo-vwo-2/hoofdstuk-'));
+    assert.ok(!hv2html.includes('vergeleken') && !hv2html.includes('deels te oefenen'));
+    // Een onderwerp dat in geen enkel hoofdstuk staat, krijgt de regel niet.
+    const los = TOPICS.find((t) => !behandeldIn(t.skills.map((k) => k.id)).length);
+    if (los) {
+      state.view = { name: 'topic', slug: los.slug };
+      assert.ok(!screenHTML().includes('wordt behandeld in'));
+    }
+    // Het oefenen zelf krijgt de regel niet.
+    state.view = { name: 'topic', slug: parabool.slug, oefen: true };
+    assert.ok(!screenHTML().includes('wordt behandeld in'));
+  } finally {
+    state.view = vorig;
   }
 });

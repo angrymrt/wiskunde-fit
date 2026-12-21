@@ -210,7 +210,8 @@ for (const [path, { entryPoint }] of Object.entries(metafile.outputs)) {
   );
 }
 const indelingenVan = (view) => {
-  if (view.name === 'kies' || view.name === 'domain') return [...indelingCode.values()].flat();
+  if (view.name === 'kies' || view.name === 'domain' || (view.name === 'topic' && !view.oefen))
+    return [...indelingCode.values()].flat();
   if (view.name === 'mapping' || view.name === 'hoofdstuk') return indelingCode.get(view.id);
   return [];
 };
