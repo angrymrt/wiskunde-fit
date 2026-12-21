@@ -346,7 +346,7 @@ const VERHALEN = [
     yn: 's',
     wat: 's de afstand in cm die de knikker heeft afgelegd, en t de tijd in seconden',
     ye: 'cm',
-    a: [5, 8, 12, 15, 20],
+    a: [8, 12, 15, 20],
     c: [0],
     xs: [2, 3, 4, 5, 6, 7, 8],
     zin: (x, y) => `Na ${x} seconden heeft de knikker ${y} cm afgelegd.`,
@@ -358,7 +358,7 @@ const VERHALEN = [
     yn: 'd',
     wat: 'd de afstand in meter vanaf het begin van de helling, en t de tijd in seconden',
     ye: 'meter',
-    a: [0.5, 1.5, 2, 2.5],
+    a: [1.5, 2, 2.5],
     c: [0],
     xs: [2, 4, 6, 8, 10],
     zin: (x, y) => `Na ${x} seconden is Esra ${y} meter van het begin van de helling.`,
@@ -518,7 +518,7 @@ export default {
     {
       t: 'Invullen in een formule met een kwadraat',
       p: [
-        'In een kwadratische formule staat de letter in het kwadraat, zoals y = 2x^2 + 1, y = -x^2 + 5 of y = (x - 3)^2.',
+        'In een kwadratische formule staat de letter in het kwadraat, zoals y = 2x^2 + 1, y = -x^2 + 9 of y = (x - 6)^2.',
         'Je vult een getal in zoals bij elke formule. Gebruik de rekenvolgorde: eerst binnen de haakjes, dan het kwadraat, dan keer en delen, en dan plus en min. Een negatief getal zet je tussen haakjes.',
       ],
       ex: {
@@ -538,13 +538,13 @@ export default {
         'Bij een tabel vul je elke x uit de bovenste rij in. Een getal en het negatieve getal ervan hebben hetzelfde kwadraat. Bij y = x^2 + 2 hoort bij x = 3 en x = -3 dus dezelfde y.',
       ],
       ex: {
-        q: T('Vul de tabel in bij y = -x^2 + 4.'),
+        q: T('Vul de tabel in bij y = -x^2 + 7.'),
         steps: [
           H(
             dt(
               [
                 ['x', '-3', '-2', '-1', '0', '1', '2', '3'],
-                ['y', '-5', '0', '3', '4', '3', '0', '-5'],
+                ['y', '-2', '3', '6', '7', '6', '3', '-2'],
               ],
               'Voorbeeld van een tabel',
             ),
@@ -558,11 +558,11 @@ export default {
         'Reken terug tot je weet wat het kwadraat is. Daarna zoek je de getallen met dat kwadraat. Dat zijn er twee: 6^2 = 36 en (-6)^2 = 36.',
       ],
       ex: {
-        q: T('Bij welke waarden van x is y = 29 bij y = x^2 - 7?'),
+        q: T('Bij welke waarden van x is y = 38 bij y = x^2 - 11?'),
         steps: [
-          'x^2 - 7 = 29',
-          'x^2 = 29 + 7 = 36',
-          'x = 6 of x = -6, want 6^2 = 36 en (-6)^2 = 36',
+          'x^2 - 11 = 38',
+          'x^2 = 38 + 11 = 49',
+          'x = 7 of x = -7, want 7^2 = 49 en (-7)^2 = 49',
         ],
       },
       ex2: {

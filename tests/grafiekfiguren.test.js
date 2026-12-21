@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bezier, contextGraph, grafiekDelen, tijd } from '../src/js/grafiekfiguren.js';
+import { graph } from '../src/js/figures.js';
 
 const label = (svg) => svg.match(/aria-label="([^"]*)"/)[1];
 const texts = (svg) => [...svg.matchAll(/<text[^>]*>([^<]+)<\/text>/g)].map((m) => m[1]);
@@ -264,4 +265,37 @@ test('tijd schrijft een tijdstip zoals op een klok', () => {
   assert.equal(tijd(14.25), '14.15 uur');
   assert.equal(tijd(7 + 5 / 60), '7.05 uur');
   assert.equal(tijd(23.999), '0 uur');
+});
+
+test('de naam van een lijn staat nooit op de naam van een parabool (#438)', () => {
+  // De parabolen en lijnen van vraagsoort 413, in het beeld van die vraag.
+  const krommen = [];
+  for (let c = -5; c <= 2; c++) krommen.push([1, 0, c]);
+  for (let c = 0; c <= 8; c++) krommen.push([-1, 0, c]);
+  for (let p = -3; p <= 3; p++) if (p) krommen.push([1, -2 * p, p * p]);
+  for (let c = -4; c <= 2; c++) krommen.push([0.5, 0, c]);
+  const plek = (svg, naam) => {
+    const [, anker, x, y] = svg.match(
+      new RegExp(`text-anchor="(\\w+)" x="([\\d.-]+)" y="([\\d.-]+)">${naam}</text>`),
+    );
+    return [+x + (anker === 'end' ? -4 : 4), +y];
+  };
+  for (const abc of krommen)
+    for (let a = -3; a <= 3; a++)
+      for (let b = -12; b <= 12; b++) {
+        const svg = graph({
+            xr: [-5, 5],
+            yr: [-5, 9],
+            u: 22,
+            lines: [{ a, b, name: 'l' }],
+            curves: [{ abc, name: 'k' }],
+          }),
+          [l, k] = [plek(svg, 'l'), plek(svg, 'k')];
+        // Alleen lijnen die de parabool twee keer snijden komen in de vraag.
+        if ((abc[1] - a) ** 2 - 4 * abc[0] * (abc[2] - b) <= 0) continue;
+        assert.ok(
+          Math.abs(l[0] - k[0]) >= 10 || Math.abs(l[1] - k[1]) >= 13,
+          `y = ${a}x + ${b} en ${abc}: ${l} en ${k}`,
+        );
+      }
 });

@@ -303,21 +303,9 @@ function graph({
     o += `<path class="l${color(k, i)}" d="${curvePath(k.abc, { xr, yr, xs, ys, X, Y })}"/>`;
   });
   o += '</svg>';
-  lines.forEach((l, i) => {
-    if (!l.name) return;
-    const f = (x) => (l.a * x * xs + l.b) / ys;
-    let tx = l.at ?? xr[1] - 0.1;
-    for (let k = 0; k < 400 && l.at === undefined; k++) {
-      if (f(tx) >= yr[0] + 0.3 && f(tx) <= yr[1] - 0.3) break;
-      tx -= (xr[1] - xr[0]) / 400;
-    }
-    const up = -8,
-      // Met een eigen plek (at) komt de naam aan de kant waar de lijn niet naartoe loopt.
-      after = l.at !== undefined && l.a < 0;
-    o += `<text class="t${l.c || i + 1} ti" text-anchor="${after ? 'start' : 'end'}" x="${X(tx) + (after ? 6 : -6)}" y="${Y(f(tx)) + up}">${l.name}</text>`;
-  });
-  curves.forEach((k, i) => {
-    if (!k.name) return;
+  // De namen van de parabolen krijgen eerst hun plek, zodat de naam van een lijn daar niet op komt.
+  const curveNames = curves.map((k, i) => {
+    if (!k.name) return null;
     const f = (x) => val(k.abc, x * xs) / ys,
       slope = (x) => ((2 * k.abc[0] * x * xs + k.abc[1]) * xs) / ys;
     let tx = k.at ?? xr[1] - 0.1;
@@ -327,8 +315,32 @@ function graph({
     }
     // De naam staat boven de grafiek: links van een stijgend stuk, rechts van een dalend stuk.
     const after = slope(tx) < 0;
-    o += `<text class="t${color(k, i)} ti" text-anchor="${after ? 'start' : 'end'}" x="${(X(tx) + (after ? 6 : -6)).toFixed(1)}" y="${(Y(f(tx)) - 8).toFixed(1)}">${k.name}</text>`;
+    return { x: X(tx) + (after ? 6 : -6), y: Y(f(tx)) - 8, after, c: color(k, i), name: k.name };
   });
+  lines.forEach((l, i) => {
+    if (!l.name) return;
+    const f = (x) => (l.a * x * xs + l.b) / ys;
+    const up = -8,
+      // Met een eigen plek (at) komt de naam aan de kant waar de lijn niet naartoe loopt.
+      after = l.at !== undefined && l.a < 0,
+      // Het midden van de naam, om te zien of die op de naam van een parabool valt.
+      opParabool = (t) =>
+        curveNames.some(
+          (k) =>
+            k &&
+            Math.abs(X(t) + (after ? 10 : -10) - (k.x + (k.after ? 4 : -4))) < 16 &&
+            Math.abs(Y(f(t)) + up - k.y) < 16,
+        );
+    let tx = l.at ?? xr[1] - 0.1;
+    for (let k = 0; k < 400 && l.at === undefined; k++) {
+      if (f(tx) >= yr[0] + 0.3 && f(tx) <= yr[1] - 0.3 && !opParabool(tx)) break;
+      tx -= (xr[1] - xr[0]) / 400;
+    }
+    o += `<text class="t${l.c || i + 1} ti" text-anchor="${after ? 'start' : 'end'}" x="${X(tx) + (after ? 6 : -6)}" y="${Y(f(tx)) + up}">${l.name}</text>`;
+  });
+  for (const k of curveNames)
+    if (k)
+      o += `<text class="t${k.c} ti" text-anchor="${k.after ? 'start' : 'end'}" x="${k.x.toFixed(1)}" y="${k.y.toFixed(1)}">${k.name}</text>`;
   pts.forEach((p) => {
     o += `<circle class="dot" cx="${X(p.x / xs)}" cy="${Y(p.y / ys)}" r="3.6"/>`;
     if (p.label)

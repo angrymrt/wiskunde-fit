@@ -125,7 +125,7 @@ function s410tekenen() {
           'Tabel bij de formule',
         ),
       ),
-      `Het ${laag} punt is (${p}, ${d(c)}). Zet het in het rooster, met bijvoorbeeld (${P[0]}, ${d(P[1])}) en (${Q[0]}, ${d(Q[1])}). Teken een vloeiende ${soortP(a)} door de punten, zonder rechte stukken.`,
+      `Het ${laag} punt is (${p}, ${d(c)}). Zet het in het rooster, met bijvoorbeeld (${P[0]}, ${d(P[1])}) en (${Q[0]}, ${d(Q[1])}). Teken een vloeiende {{${soortP(a)}|${soortP(a)}}} door de punten, zonder rechte stukken.`,
       H(
         roosterFig(
           f,
@@ -189,7 +189,7 @@ function formuleKiezen() {
       'In een kwadratische formule staat x in het kwadraat: x^2 of x * x. In een lineaire formule staat x niet in het kwadraat.',
     ),
     steps: [
-      `In ${goed} staat x ${kw ? '' : 'niet '}in het kwadraat. Deze formule is ${kw ? 'kwadratisch: de grafiek is een parabool' : 'lineair: de grafiek is een rechte lijn'}.`,
+      `In ${goed} staat x ${kw ? '' : 'niet '}in het kwadraat. Deze formule is ${kw ? 'kwadratisch: de grafiek is een {{parabool|parabool}}' : 'lineair: de grafiek is een rechte lijn'}.`,
       `In de andere formules staat x ${kw ? 'niet ' : ''}in het kwadraat.`,
     ],
     traps: [
@@ -261,7 +261,7 @@ function tabelKiezen() {
     steps: [
       `Als x steeds 1 groter wordt, verandert y met ${stappen.map((s) => (s > 0 ? `+${s}` : d(s))).join(', ')}.`,
       kw
-        ? 'Die stappen zijn niet gelijk, en dezelfde y-waarden komen twee keer voor. De formule is kwadratisch, en de grafiek is een parabool.'
+        ? 'Die stappen zijn niet gelijk, en dezelfde y-waarden komen twee keer voor. De formule is kwadratisch, en de grafiek is een {{parabool|parabool}}.'
         : 'Die stappen zijn allemaal gelijk. De formule is lineair, en de grafiek is een rechte lijn.',
     ],
     traps: valkuilen(
@@ -317,10 +317,10 @@ function s412kiezen() {
     q: T(`Welke grafiek hoort bij ${formule(f)}?`),
     mc,
     hint: T(
-      'Er staat een kwadraat in de formule, dus de grafiek is een parabool. Kijk of er een min voor het kwadraat staat. Maak daarna een tabel met een paar punten.',
+      'Er staat een kwadraat in de formule, dus de grafiek is een {{parabool|parabool}}. Kijk of er een min voor het kwadraat staat. Maak daarna een tabel met een paar punten.',
     ),
     steps: [
-      `Er staat een kwadraat in de formule, dus de grafiek is een parabool. Er staat ${a > 0 ? 'geen' : 'een'} min voor het kwadraat, dus het is een ${soortP(a)}.`,
+      `Er staat een kwadraat in de formule, dus de grafiek is een {{parabool|parabool}}. Er staat ${a > 0 ? 'geen' : 'een'} min voor het kwadraat, dus het is een {{${soortP(a)}|${soortP(a)}}}.`,
       'Maak een tabel:',
       H(
         dt(
@@ -444,7 +444,7 @@ function s413snijpunten() {
       { ...F('y =', y2), label: 'Rechter snijpunt, y-coördinaat' },
     ],
     hint: T(
-      'Een snijpunt is een punt waar de lijn en de parabool elkaar raken of kruisen. Lees eerst x af op de x-as, en dan y op de y-as. Controleer met de formules.',
+      'Een snijpunt is een punt waar de lijn en de {{parabool|parabool}} elkaar raken of kruisen. Lees eerst x af op de x-as, en dan y op de y-as. Controleer met de formules.',
     ),
     steps: [
       `De snijpunten zijn (${x1}, ${d(y1)}) en (${x2}, ${d(y2)}).`,
@@ -507,9 +507,9 @@ const BOGEN = [
       [0.2, 5],
     ],
     door: [
-      ['een bakfiets met een vlag', 1],
-      ['een wagen met een geluidsinstallatie', 2],
-      ['een kar met de bekers voor de winnaars', 3],
+      ['een praalwagen', 2, 2.8, 5.1],
+      ['een vrachtwagen met spullen', 2, 2.8, 4],
+      ['een versierde feestwagen', 3, 2.5, 4.9],
     ],
   },
   {
@@ -521,9 +521,9 @@ const BOGEN = [
       [0.3, 3],
     ],
     door: [
-      ['een volle kruiwagen', 1],
-      ['een paard met een ruiter', 1],
-      ['een kleine tractor', 2],
+      ['een man op stelten', 1, 2.2, 3],
+      ['een paard met een ruiter', 1, 2.2, 2.9],
+      ['een kleine tractor', 2, 1.4, 2.7],
     ],
   },
   {
@@ -534,9 +534,9 @@ const BOGEN = [
       [1, 1.5],
     ],
     door: [
-      ['een kist met speelgoed', 1],
-      ['een skelter', 1],
-      ['een opblaasbaar zwembadje', 2],
+      ['een vader met een kind op zijn schouders', 1, 1.9, 2.8],
+      ['een aanhanger met zand voor de zandbak', 2, 1, 1.8],
+      ['een opgezette partytent', 2, 2, 2.8],
     ],
   },
 ];
@@ -670,16 +670,18 @@ function s414boog() {
   }
   // Past iets erdoor? Het gaat precies door het midden, dus de zijkant is op de halve breedte. Het is
   // net iets lager of hoger dan de boog daar, zodat je echt moet rekenen.
+  // Elk voorwerp heeft een eigen laagste en hoogste hoogte, zodat het verhaal kan.
   const [wat, w, hoog] = until(
       () => {
-        const [wat, w] = pick(B.door);
-        return [wat, w, rd(waarde(f, w / 2) + pick([-0.3, -0.2, -0.1, 0.1, 0.2, 0.3]), 1)];
+        const [wat, w, min, max] = pick(B.door);
+        return [wat, w, rd(waarde(f, w / 2) + pick([-0.3, -0.2, -0.1, 0.1, 0.2, 0.3]), 1), min, max];
       },
-      ([, w, hoog]) =>
+      ([, w, hoog, min, max]) =>
         w / 2 < r &&
         Number.isInteger(Number((waarde(f, w / 2) * 100).toFixed(6))) &&
         Math.abs(waarde(f, w / 2) - hoog) >= 0.05 &&
-        hoog >= 0.5,
+        hoog >= min &&
+        hoog <= max,
     ),
     x = w / 2,
     h = waarde(f, x),
@@ -742,38 +744,38 @@ export default {
       t: 'Een parabool tekenen',
       p: ['De grafiek bij een kwadratische formule teken je zo:'],
       how: [
-        'Maak een tabel met zeven punten, met x van -3 tot en met 3.',
+        'Maak een tabel met zeven punten, met x van -3 tot en met 3. Bij een formule als y = (x - 1)^2 neem je x rond 1: van -2 tot en met 4.',
         'Zet de punten in een assenstelsel.',
         'Teken een vloeiende kromme door de punten, zonder rechte stukken, en zet de formule erbij.',
       ],
       ex: {
-        q: T('Teken de grafiek van y = x^2 - 3.'),
+        q: T('Teken de grafiek van y = x^2 - 5.'),
         steps: [
           H(
             dt(
               [
                 ['x', '-3', '-2', '-1', '0', '1', '2', '3'],
-                ['y', '6', '1', '-2', '-3', '-2', '1', '6'],
+                ['y', '4', '-1', '-4', '-5', '-4', '-1', '4'],
               ],
-              'Tabel bij y = x² − 3',
+              'Tabel bij y = x² − 5',
             ),
           ),
           H(
             roosterFig(
-              { a: 1, p: 0, c: -3 },
-              [-3, -2, -1, 0, 1, 2, 3].map((x) => [x, x * x - 3]),
+              { a: 1, p: 0, c: -5 },
+              [-3, -2, -1, 0, 1, 2, 3].map((x) => [x, x * x - 5]),
             ),
           ),
         ],
       },
       watch:
-        'De grafiek is een parabool. Zonder min voor het kwadraat is het een dalparabool, met een laagste punt. Met een min ervoor is het een bergparabool, met een hoogste punt.',
+        'De grafiek is een {{parabool|parabool}}. Zonder min voor het kwadraat is het een {{dalparabool|dalparabool}}, met een laagste punt. Met een min ervoor is het een {{bergparabool|bergparabool}}, met een hoogste punt.',
     },
     {
       t: 'Lineair of kwadratisch',
       p: [
         'Bij een lineaire formule, zoals y = 2x + 3, is de grafiek een rechte lijn. Twee punten zijn genoeg om hem te tekenen. In de tabel gaat y steeds met hetzelfde getal omhoog of omlaag.',
-        'Bij een kwadratische formule, zoals y = 2x^2 + 3, is de grafiek een parabool. Daarvoor maak je een tabel met zeven punten. x = 2 en x = -2 geven hetzelfde kwadraat, dus de tabel is symmetrisch.',
+        'Bij een kwadratische formule, zoals y = 2x^2 + 3, is de grafiek een parabool. Daarvoor maak je een tabel met zeven punten. Bij y = 2x^2 + 3 geven x = 2 en x = -2 hetzelfde kwadraat, dus de tabel is symmetrisch rond x = 0. Bij y = (x - 1)^2 maak je de tabel rond x = 1: dan is hij daar symmetrisch.',
       ],
       watch: '2x is 2 * x, en x^2 is x * x. Alleen in x^2 staat een kwadraat.',
     },
