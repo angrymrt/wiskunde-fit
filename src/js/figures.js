@@ -522,7 +522,12 @@ function geo({
       nx = -nx;
       ny = -ny;
     }
-    o += `<text class="tv${/^[a-z]$/.test(String(t)) ? ' ti' : ''}" text-anchor="middle" x="${r2(mx + nx * (14 + Math.abs(nx) * Math.min(String(t).length * 3, 12)))}" y="${r2(my + ny * 14 + 5)}">${esc(String(t).replace('-', '−'))}</text>`;
+    // Een term als 3a of 12xy: het getal recht en de letters cursief, zoals in de tekst (#437).
+    const lt = esc(String(t).replace('-', '−')),
+      term = /^−?\d+(,\d+)?[a-z]+$/.test(lt)
+        ? lt.replace(/[a-z]+$/, (l) => `<tspan class="ti">${l}</tspan>`)
+        : lt;
+    o += `<text class="tv${/^[a-z]$/.test(String(t)) ? ' ti' : ''}" text-anchor="middle" x="${r2(mx + nx * (14 + Math.abs(nx) * Math.min(String(t).length * 3, 12)))}" y="${r2(my + ny * 14 + 5)}">${term}</text>`;
   });
   const label = desc || geoDesc({ pts, segs, sides, arcs, rights, tris, hide, dash, nums, P });
   return `<svg class="fig" role="img" aria-label="${attr(label)}" width="${W.toFixed(0)}" height="${Ht.toFixed(0)}" viewBox="0 0 ${W.toFixed(0)} ${Ht.toFixed(0)}">${o}</svg>`;

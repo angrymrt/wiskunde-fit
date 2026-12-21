@@ -390,4 +390,13 @@ export default {
   393: 's393volgorde',
   394: 's394wortel',
   395: 's395terug',
+  396: 's396gelijk',
+  397: 's397product',
+  398: 's398factor',
+  399: 's399optellen',
+  400: 's400aftrekken',
+  401: 's401doorElkaar',
+  402: 's402plusOfKeer',
+  403: 's403piramide',
+  404: 's404figuur',
 };

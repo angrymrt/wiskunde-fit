@@ -26,6 +26,8 @@ import abcFormule from './de-abc-formule.js';
 import handigsteMethode from './de-handigste-manier.js';
 import ongelijkhedenGrafieken from './ongelijkheden-en-grafieken.js';
 import kwOngelijkheden from './kwadratische-ongelijkheden.js';
+import producten from './producten-en-gelijke-termen.js';
+import optellenLetters from './optellen-en-aftrekken-met-letters.js';
 import ontbinden from './ontbinden-in-factoren.js';
 import haakjes from './haakjes-wegwerken.js';
 import herleiden from './herleiden.js';
@@ -115,11 +117,20 @@ const DOMAINS = [
     slug: 'rekenen-met-letters',
     name: 'Rekenen met letters',
     intro:
-      'Bij rekenen met letters werk je met termen als 3x en x² zonder te weten welk getal x is. Hier leer je een som van termen schrijven als een product. Dat heet ontbinden in factoren, en je hebt het nodig bij kwadratische vergelijkingen. Ook leer je het omgekeerde: haakjes wegwerken. En je leert herleiden: een uitdrukking zo kort mogelijk schrijven, ook met de merkwaardige producten, zoals (a + b)² = a² + 2ab + b², met machten, zoals 2a³ · 4a² = 8a⁵, met breuken met letters, en met wortels, zoals √12 = 2√3.',
+      'Bij rekenen met letters werk je met termen als 3x en x² zonder te weten welk getal x is. Je begint met gelijke termen optellen, producten korter schrijven, zoals 4a · 3b = 12ab, en gelijksoortige termen optellen en aftrekken, zoals 9a − 4a = 5a. Daarna leer je een som van termen schrijven als een product. Dat heet ontbinden in factoren, en je hebt het nodig bij kwadratische vergelijkingen. Ook leer je het omgekeerde: haakjes wegwerken. En je leert herleiden: een uitdrukking zo kort mogelijk schrijven, ook met de merkwaardige producten, zoals (a + b)² = a² + 2ab + b², met machten, zoals 2a³ · 4a² = 8a⁵, met breuken met letters, en met wortels, zoals √12 = 2√3.',
     description:
-      'Rekenen met letters oefenen: ontbinden in factoren, haakjes wegwerken, herleiden, merkwaardige producten, machten, breuken met letters en wortels.',
+      'Rekenen met letters oefenen: gelijksoortige termen, producten, ontbinden in factoren, haakjes wegwerken, herleiden, machten, breuken met letters en wortels.',
     color: 'plum',
-    topics: [ontbinden, haakjes, herleiden, machten, breukenLetters, wortels],
+    topics: [
+      producten,
+      optellenLetters,
+      ontbinden,
+      haakjes,
+      herleiden,
+      machten,
+      breukenLetters,
+      wortels,
+    ],
   },
   {
     slug: 'formules-en-grafieken',
@@ -234,6 +245,8 @@ const PREREQUISITES = new Map([
   [handigsteMethode, [abcFormule, kwVergelijkingen]],
   [ongelijkhedenGrafieken, [ongelijkheden, parabolenEnLijnen]],
   [kwOngelijkheden, [ongelijkhedenGrafieken, handigsteMethode, abcFormule]],
+  [producten, [keerDelen, kwadratenWortels]],
+  [optellenLetters, [producten, negatief]],
   [haakjes, [kwadratisch]],
   [herleiden, [haakjes]],
   [machten, [herleiden]],

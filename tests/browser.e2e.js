@@ -4912,7 +4912,8 @@ const LIMITS = {
   // Met Goniometrie in de ruimte (#365) zijn het 324 vraagsoorten: Cijfers is 10,1 kB, dus de grens ging van 10 naar 10,5.
   // Hoofdstuk 7 van havo 3 (#103) voegt 33 vraagsoorten toe: Cijfers is 10,9 kB, dus de grens ging van 10,5 naar 11.
   // Hoofdstuk 5 van havo/vwo 1 (#398) voegt vraagsoorten toe: Cijfers is 11,1 kB met 365 vraagsoorten, dus de grens ging van 11 naar 11,5.
-  page: { sent: 11.5, why: 'een vooraf gebouwde pagina' },
+  // Hoofdstuk 6 van havo/vwo 1 (#437) bracht het op 397 vraagsoorten: Cijfers is 11,7 kB, dus de grens ging van 11,5 naar 12.
+  page: { sent: 12, why: 'een vooraf gebouwde pagina' },
   // Alleen Zo maken we de vragen: alle 184 vraagsoorten en drie roosters staan erin (10,1 kB, dus de grens ging van 10 naar 10,5).
   // Rekenen met breuken (#244) voegde er zes toe (nu 200 vraagsoorten): 10,6 kB, dus de grens ging van 10,5 naar 11.
   // De puzzels (#262) voegden er vijf toe (nu 220 vraagsoorten): 11,1 kB, dus de grens ging van 11 naar 11,5.
@@ -4984,7 +4985,8 @@ const LIMITS = {
   // Het scherm Zo maken we de vragen groeit met elke vraagsoort. Hoofdstuk 4 van havo/vwo 1 (#269) bracht het op 20,9 kB: de grens ging van 20 naar 22 kB.
   // Met hoofdstuk 6 van havo 3 tot en met Goniometrie in de ruimte (#365) is het 22,2 kB: de grens ging van 22 naar 24 kB.
   // Hoofdstuk 5 van havo/vwo 1 (#400) bracht het met vraagsoort 384 op 24,0 kB: de grens ging van 24 naar 25 kB.
-  scherm: { sent: 7, own: 25, why: 'een scherm in een eigen bestand' },
+  // Hoofdstuk 6 van havo/vwo 1 (#437) bracht het verstuurd net boven 7 kB: die grens ging van 7 naar 7,5 kB.
+  scherm: { sent: 7.5, own: 25, why: 'een scherm in een eigen bestand' },
   // Goniometrie in de ruimte (#374) is met een punt op een ribbe en genummerde hoeken het grootste onderwerp: 14,3 kB verstuurd, dus de grens ging van 14 naar 15 kB.
   topic: { sent: 15, own: 40, why: 'de code van een onderwerp' },
   // De figuren voor ruimtefiguren (src/js/ruimtefiguren.js en ruimte.js, #232) worden door vier onderwerpen gedeeld en

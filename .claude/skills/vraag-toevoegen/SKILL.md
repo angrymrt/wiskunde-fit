@@ -113,6 +113,7 @@ Een veld voor een **uitdrukking** (#304) laat de leerling een herleid antwoord z
 | `wortelUitNoemer` | Met `true` mag er geen wortel in de noemer staan: `5/6√2` en niet `5/(3√2)`. Standaard mag het. |
 | `links`           | De letter links van `=` bij een formule, zoals `y`. Die mag de leerling erbij typen.            |
 | `topvorm`         | De naam van de functie, zoals `'g(x)'`, bij een formule als a(x − p)² + q. Zie hieronder.       |
+| `kort`            | Met `true` mag een term geen maalpunt en geen 1 voor de letter hebben: `3ab`, niet `3a · b`.    |
 
 Zonder `product` of `links` is het veld een vak met meer regels (#319): de leerling mag tussenstappen schrijven, elk op een eigen regel of met `=` ertussen, en de laatste stap is het antwoord. Nakijken en valkuilen kijken alleen naar die laatste stap. Is het antwoord fout, dan zet `metUitdrukking` vóór de melding van de valkuil in welke stap het misging, en valt anders de valkuil `stap-fout`. Daar hoeft een generator niets voor te doen. Een letter met `=` aan het begin van een regel, zoals `y =`, is geen stap, als er nog iets achter komt.
 

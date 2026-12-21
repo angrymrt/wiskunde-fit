@@ -469,6 +469,8 @@ const NIET_HERLEID = {
   'letter-in-breuk': 'Haal de letter uit de breuk, zoals x/8 = ⅛x.',
   'wortel-in-breuk': 'Zet de breuk vóór de wortel, zoals √2/6 = ⅙√2.',
   'wortel-in-noemer': 'Werk de wortel uit de noemer weg.',
+  maalpunt: 'Laat de maalpunten weg, zoals 3 · a = 3a.',
+  'een-voor-letter': 'Een 1 voor een letter schrijf je niet op: 1a = a.',
 };
 
 // De termen van een som, met het teken ervoor (null bij de eerste), en de factoren van een product.
@@ -562,6 +564,17 @@ function termSleutel(n) {
   for (const l in m) if (!m[l]) delete m[l];
   return sleutel(m, wortelKeer(t.r, o.r).r);
 }
+// Met de optie kort (#437) is een term pas herleid zonder maalpunt en zonder 1 voor de letter: 3a en a,
+// en niet 3 · a, a · b of 1a. Zo schrijf je het in havo/vwo 1.
+const maalpunt = (n) =>
+  n.k === 'min' ? maalpunt(n.a) : n.k === '*' && (n.x || maalpunt(n.a) || maalpunt(n.b));
+function kortFout(n) {
+  if (maalpunt(n)) return 'maalpunt';
+  const fs = factoren(n.k === 'min' ? n.a : n);
+  return fs.length > 1 && fs[0].k === 'getal' && fs[0].q.n === 1 && fs[0].q.d === 1
+    ? 'een-voor-letter'
+    : null;
+}
 // Een som van termen, zoals in een teller: elke term goed, geen + − en geen gelijksoortige termen.
 function somFout(lijst, opties, binnen) {
   const gezien = new Set();
@@ -572,7 +585,7 @@ function somFout(lijst, opties, binnen) {
     const f =
       k.k === '/' && !binnen
         ? breukFout(k, lijst.length === 1, opties)
-        : termFout(n, lijst.length === 1);
+        : termFout(n, lijst.length === 1) || (opties.kort ? kortFout(n) : null);
     if (f) return f;
     const s = termSleutel(n);
     if (gezien.has(s)) return 'gelijksoortige-termen';
@@ -947,6 +960,8 @@ function zeg(n) {
 //   zijn (#339), zoals 2(x + 3)^2 - 5. Geef ook links, zoals 'y': de leerling mag y = of g(x) = erbij typen.
 // - zonderRekenen: true bij een formule waar niets uit te rekenen is (#338). Dan zegt het veld niets over
 //   een berekening.
+// - kort: true als een term geen maalpunt en geen 1 voor de letter mag hebben (#437): 3ab en a, en niet
+//   3a · b of 1a. Voor havo/vwo 1, waar het korter schrijven zelf de stof is.
 // toon is het goede antwoord als HTML, voor de uitslag van de proeftoets.
 function UF(pre, a, opties = {}) {
   const r = lees(a);
