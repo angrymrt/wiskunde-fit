@@ -385,4 +385,9 @@ export default {
   388: 's388lijnstuk',
   389: 's389abc',
   390: 's390bereikt',
+  391: 's391kwadraat',
+  392: 's392min',
+  393: 's393volgorde',
+  394: 's394wortel',
+  395: 's395terug',
 };

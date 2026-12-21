@@ -67,6 +67,7 @@ import decimaleGetallen from './decimale-getallen.js';
 import afronden from './afronden.js';
 import rekenhulpEnSchatten from './rekenhulp-en-schatten.js';
 import rekenenInSituaties from './rekenen-in-situaties.js';
+import kwadratenWortels from './kwadraten-en-wortels.js';
 import procenten from './procentuele-verandering.js';
 import terugrekenen from './rekenen-met-procenten.js';
 import percentagesBerekenen from './percentages-berekenen.js';
@@ -82,9 +83,9 @@ const DOMAINS = [
     slug: 'getallen-en-rekenen',
     name: 'Getallen en rekenen',
     intro:
-      'Bij getallen en rekenen reken je met getallen uit het dagelijks leven, zoals prijzen en aantallen. Je begint met de rekenvolgorde: wat reken je eerst uit? En je leert werken met breuken en met negatieve getallen: optellen, aftrekken, vermenigvuldigen en delen, ook met negatieve breuken. Daarna werk je met decimale getallen: de waarde van een cijfer, vergelijken, de komma verschuiven en afronden. Je rekent met de Rekenhulp, schat een uitkomst en rekent met miljoenen en miljarden in situaties uit het dagelijks leven.',
+      'Bij getallen en rekenen reken je met getallen uit het dagelijks leven, zoals prijzen en aantallen. Je begint met de rekenvolgorde: wat reken je eerst uit? En je leert werken met breuken en met negatieve getallen: optellen, aftrekken, vermenigvuldigen en delen, ook met negatieve breuken. Daarna werk je met decimale getallen: de waarde van een cijfer, vergelijken, de komma verschuiven en afronden. Je rekent met de Rekenhulp, schat een uitkomst en rekent met miljoenen en miljarden in situaties uit het dagelijks leven. Ook reken je met kwadraten en wortels.',
     description:
-      'Rekenen oefenen: rekenvolgorde, breuken, negatieve getallen, decimale getallen, afronden en schatten. Gratis met uitleg, hints en uitwerkingen.',
+      'Rekenen oefenen: rekenvolgorde, breuken, negatieve getallen, decimale getallen, afronden, schatten, kwadraten en wortels. Gratis met uitleg en hints.',
     color: 'teal',
     topics: [
       rekenvolgorde,
@@ -97,6 +98,7 @@ const DOMAINS = [
       afronden,
       rekenhulpEnSchatten,
       rekenenInSituaties,
+      kwadratenWortels,
     ],
   },
   {
@@ -266,6 +268,7 @@ const PREREQUISITES = new Map([
   [afronden, [decimaleGetallen]],
   [rekenhulpEnSchatten, [afronden]],
   [rekenenInSituaties, [afronden]],
+  [kwadratenWortels, [keerDelen, rekenenMetBreuken, decimaleGetallen]],
   [terugrekenen, [procenten]],
   [percentagesBerekenen, [procenten, afronden]],
   [evenredig, [rekenenInSituaties]],

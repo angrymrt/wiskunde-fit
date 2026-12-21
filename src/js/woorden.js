@@ -393,7 +393,13 @@ export const WOORDEN = {
   kwadraat: {
     naam: 'kwadraat',
     uitleg: 'Een getal keer zichzelf, zoals 5² = 5 · 5 = 25.',
-    onderwerp: 'stelling-van-pythagoras',
+    onderwerp: 'kwadraten-en-wortels',
+  },
+  wortel: {
+    naam: 'wortel',
+    uitleg:
+      'De wortel van een getal is het getal dat in het kwadraat dat getal geeft, en dat niet negatief is: √25 = 5, want 5² = 25.',
+    onderwerp: 'kwadraten-en-wortels',
   },
   hoogtelijn: {
     naam: 'hoogtelijn',

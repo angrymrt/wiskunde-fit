@@ -2,7 +2,7 @@
 
 Dit bestand wordt gemaakt door `scripts/sitemap-md.js` uit `src/js/routes.js` en `src/js/pages.js`. Wijzig het niet met de hand: draai `node scripts/sitemap-md.js`. `npm test` faalt als het niet meer klopt.
 
-183 adressen in totaal, waarvan 108 vooraf gebouwd en in `sitemap.xml`. De rest is een schil met `noindex`.
+185 adressen in totaal, waarvan 109 vooraf gebouwd en in `sitemap.xml`. De rest is een schil met `noindex`.
 
 ## De adresboom
 
@@ -13,7 +13,7 @@ flowchart LR
   mapping["<b>Methode-indeling</b><br/>/methode-indeling/‹methode-indeling›"]
   hoofdstuk["<b>Hoofdstuk</b><br/>/methode-indeling/‹methode-indeling›/hoofdstuk-‹n›"]
   domain["<b>Domein (7)</b><br/>/‹domein›"]
-  topic["<b>Onderwerp, uitleg (70)</b><br/>/‹onderwerp›"]
+  topic["<b>Onderwerp, uitleg (71)</b><br/>/‹onderwerp›"]
   topicoefen["<b>Onderwerp, oefenen</b><br/>/‹onderwerp›/oefenen"]
   stof["<b>Mijn stof</b><br/>/mijn-stof"]
   stofoefen["<b>Mijn stof, oefenen</b><br/>/mijn-stof/oefenen"]
@@ -36,8 +36,8 @@ In elk blokje staat de soort pagina dik en daaronder het adres. De pijlen volgen
 | --- | --- | --- | --- | --- |
 | Home | `/` | 1 | ja | ui/home.js |
 | Domein | `/<domein>` | 7 | ja | ui/home.js |
-| Onderwerp, met uitleg | `/<onderwerp>` | 70 | ja | ui/topic.js |
-| Onderwerp, oefenen | `/<onderwerp>/oefenen` | 70 | nee, noindex | ui/topic.js, ui/question-form.js |
+| Onderwerp, met uitleg | `/<onderwerp>` | 71 | ja | ui/topic.js |
+| Onderwerp, oefenen | `/<onderwerp>/oefenen` | 71 | nee, noindex | ui/topic.js, ui/question-form.js |
 | Kies uit je boek | `/methode-indeling` | 1 | ja | ui/stof.js |
 | Methode-indeling | `/methode-indeling/<methode-indeling>` | 4 | ja | ui/stof.js |
 | Hoofdstuk | `/methode-indeling/<methode-indeling>/hoofdstuk-<n>` | 20 | ja | ui/stof.js |
@@ -48,7 +48,7 @@ In elk blokje staat de soort pagina dik en daaronder het adres. De pijlen volgen
 
 Hoofdmenu: Home (/), Mijn stof (/mijn-stof), Proeftoets (/proeftoets). Per menupunt:
 
-- Menu home: 148 pagina’s
+- Menu home: 150 pagina’s
 - Menu stof: 27 pagina’s
 - Zonder menupunt: 5 pagina’s
 - Menu toets: 3 pagina’s
@@ -158,7 +158,7 @@ Er staat nu niets gepland.
 
 Per domein de onderwerpen in de volgorde van de site, met het adres van de uitleg. Het oefenscherm is steeds dat adres met `/oefenen` erachter.
 
-### Getallen en rekenen (`/getallen-en-rekenen`, 10 onderwerpen)
+### Getallen en rekenen (`/getallen-en-rekenen`, 11 onderwerpen)
 
 - Rekenvolgorde: `/rekenvolgorde`
 - Breuken: `/breuken`
@@ -170,6 +170,7 @@ Per domein de onderwerpen in de volgorde van de site, met het adres van de uitle
 - Afronden: `/afronden`
 - Rekenhulp en schatten: `/rekenhulp-en-schatten`
 - Rekenen in situaties: `/rekenen-in-situaties`
+- Kwadraten en wortels: `/kwadraten-en-wortels`
 
 ### Verhoudingen en procenten (`/verhoudingen-en-procenten`, 4 onderwerpen)
 

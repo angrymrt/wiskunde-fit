@@ -195,7 +195,7 @@ export default {
       t: 'De stelling van Pythagoras',
       p: [
         T(
-          'In een rechthoekige driehoek geldt de {{=stelling-van-pythagoras|stelling van Pythagoras}}: de {{=kwadraat|kwadraten}} van de twee {{=rechthoekszijde|rechthoekszijden}} samen zijn gelijk aan het kwadraat van de {{=schuine-zijde|schuine zijde}}. De schuine zijde ligt tegenover de rechte hoek.',
+          'In een rechthoekige driehoek geldt de {{=stelling-van-pythagoras|stelling van Pythagoras}}: de {{kwadraat|kwadraten}} van de twee {{=rechthoekszijde|rechthoekszijden}} samen zijn gelijk aan het kwadraat van de {{=schuine-zijde|schuine zijde}}. De schuine zijde ligt tegenover de rechte hoek.',
         ),
       ],
       ex: {
