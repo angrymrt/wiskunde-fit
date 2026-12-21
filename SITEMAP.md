@@ -80,6 +80,8 @@ flowchart LR
   home -->|lijst met onderwerpen| topic
   topic -->|voorkennis en vervolg| topic
   topic -->|knop Oefenen| topicoefen
+  topic -->|Dit onderwerp wordt behandeld in| hoofdstuk
+  topic -->|Dit onderwerp wordt behandeld in| mapping
   kies -->|lijst met boeken| mapping
   home -->|Verder met mijn stof| stof
   toets -->|Wijzig mijn stof| stof
@@ -150,9 +152,7 @@ flowchart LR
 
 ## Gepland
 
-| Adres | Wat | Issue |
-| --- | --- | --- |
-| `(op elke onderwerppagina)` | Regel "Dit onderwerp wordt behandeld in" | #142 |
+Er staat nu niets gepland.
 
 ## Domeinen en onderwerpen
 

@@ -7,11 +7,20 @@ import { isDrawing } from '../answers.js';
 import { prog, skillGoed, skillPct, topicPct } from '../progress.js';
 import { pathFor, to } from '../routes.js';
 import { isChosen, topicOf } from '../stof.js';
+import { MAPPINGS, behandeldIn, indelingGeladen, laadIndelingen } from '../mappings/index.js';
 import { basis, makeQuestion } from '../topics/index.js';
 // De intro's en de namen van de vraagsoorten (#206).
 import '../topics/teksten.js';
 import { esc, T, stepsHTML } from '../typeset.js';
-import { UITDAGING, crumbs, pageHead, topicLink, uitdagingLabel } from './layout.js';
+import {
+  UITDAGING,
+  crumbs,
+  list,
+  mappingName,
+  pageHead,
+  topicLink,
+  uitdagingLabel,
+} from './layout.js';
 import {
   empty,
   fieldsHTML,
@@ -217,6 +226,21 @@ function backToRound(s) {
     ? `<a class="btn" href="${to('stofoefen')}">Verder met mijn stof oefenen</a>`
     : '';
 }
+// Waar het onderwerp in de boeken staat (#142): per indeling de hoofdstukken, met een link naar de
+// pagina van het hoofdstuk. Ze staan onder de knop om te oefenen.
+function boekenHTML(s) {
+  const ids = s.skills.map((k) => k.id);
+  const rows = behandeldIn(ids).map(({ m, chapters }) => {
+    const links = chapters.map(
+      ({ c }) =>
+        `<a href="${pathFor({ name: 'hoofdstuk', id: m.id, number: c.number })}">hoofdstuk ${esc(c.number)}</a>`,
+    );
+    return `<li><a href="${pathFor({ name: 'mapping', id: m.id })}">${mappingName(m)}</a>: ${list(links)}</li>`;
+  });
+  return rows.length
+    ? `<section class="small topic-boeken" aria-labelledby="boeken"><h2 id="boeken">Dit onderwerp wordt behandeld in</h2><ul>${rows.join('')}</ul></section>`
+    : '';
+}
 // De uitleg staat in één vel. De knop om te oefenen staat op een breed scherm rechts en blijft
 // in beeld. Op een telefoon staat hij onder de intro, en een balk onderaan neemt het over zodra
 // die knop uit beeld is (zie main.js).
@@ -234,13 +258,23 @@ function vTopic(s) {
     : '';
   return `<div class="screen-grid color-${s.domain.color}">${crumbs()}<article class="sheet topic">
   <div class="head topic-head"><h1>${T(s.title)}</h1><p class="lead">${T(s.intro)}</p>${prerequisites}</div>
-  <div class="topic-side"><div class="topic-actions">${practiceButton(s)}${backToRound(s)}${done}${videos ? `<a class="small" href="#videos">Naar de video's</a>` : ''}</div></div>
+  <div class="topic-side"><div class="topic-actions">${practiceButton(s)}${backToRound(s)}${done}${videos ? `<a class="small" href="#videos">Naar de video's</a>` : ''}</div>${boekenHTML(s)}</div>
   <div class="topic-body">${vLearn(s)}${videos}<!--termen--></div>
   <div class="practice-bar away">${practiceButton(s)}</div>
   ${pagerHTML(s)}</article></div>`;
 }
 
-const klaar = () => true;
-const laad = () => Promise.resolve();
+// De uitleg van een onderwerp wacht op de indelingen, voor de regel over de boeken. Lukt het laden
+// niet, dan is de uitleg er gewoon zonder die regel. Dat onthoudt `mislukt`: anders is klaar()
+// onwaar en probeert render() het steeds opnieuw.
+let mislukt = false;
+const nodig = () => state.view.name === 'topic' && !state.view.oefen;
+const klaar = () => !nodig() || mislukt || MAPPINGS.every(indelingGeladen);
+const laad = () =>
+  nodig()
+    ? laadIndelingen(MAPPINGS).catch(() => {
+        mislukt = true;
+      })
+    : Promise.resolve();
 
 export { klaar, laad, vTopic, vPractice, newQuestion, applySoort, readVals, unreadable, empty };

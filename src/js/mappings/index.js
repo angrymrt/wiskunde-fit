@@ -42,6 +42,22 @@ for (const mapping of MAPPINGS) if (indelingGeladen(mapping)) paragrafen(mapping
 // uitdaging. Een hoofdstuk zonder dat heeft geen pagina en geen link.
 const hoofdstukPagina = (c) => c.paragraphs.some((p) => p.skills.length || p.uitdaging.length);
 const hoofdstukVan = (m, number) => m.chapters.find((c) => c.number === number);
+// In welke hoofdstukken van welke indeling een onderwerp aan bod komt (#142). Een hoofdstuk telt
+// mee als een paragraaf er een vraagsoort van het onderwerp in heeft. Een indeling die nog niet geladen is,
+// geeft niets.
+function behandeldIn(skillIds) {
+  return MAPPINGS.filter(indelingGeladen)
+    .map((m) => ({
+      m,
+      chapters: m.chapters
+        .map((c) => {
+          const ps = c.paragraphs.filter((p) => p.skills.some((id) => skillIds.includes(id)));
+          return ps.length && { c };
+        })
+        .filter(Boolean),
+    }))
+    .filter((x) => x.chapters.length);
+}
 // Laadt de hoofdstukken van deze indelingen, allemaal tegelijk. Een mislukte download mag je opnieuw
 // proberen.
 const loading = new Map();
@@ -121,6 +137,7 @@ const matches = (m, chosen = {}, skip = null) =>
   );
 
 export {
+  behandeldIn,
   FILTERS,
   MAPPINGS,
   MAPPING,
