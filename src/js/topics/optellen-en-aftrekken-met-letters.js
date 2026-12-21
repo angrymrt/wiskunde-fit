@@ -834,6 +834,7 @@ export default {
           W('8y - (3y - 2y) = 8y - y = 7y'),
           '.',
         ),
+        zin('Een los getal is ook een eigen soort. Zo is ', W('6m + 4 + m = 7m + 4'), '.'),
         'Staan er termen van meer soorten door elkaar, dan werk je zo:',
       ],
       how: [

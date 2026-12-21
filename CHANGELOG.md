@@ -13,7 +13,7 @@ De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een gesl
   - Producten en gelijke termen (paragraaf 6.4).
   - Optellen en aftrekken met letters (paragraaf 6.5).
 
-  Bij paragraaf 6.1, 6.3 en 6.4 kun je nog niet alles oefenen. Wat ontbreekt staat op de pagina van het hoofdstuk.
+  Bij paragraaf 6.1, 6.3, 6.4 en 6.5 kun je nog niet alles oefenen. Wat ontbreekt staat op de pagina van het hoofdstuk.
 
 ### Hersteld
 

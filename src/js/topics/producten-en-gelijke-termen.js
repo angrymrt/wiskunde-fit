@@ -352,31 +352,11 @@ function optellenTypen() {
     cs = Array.from({ length: n }, () =>
       pick(vorm === 'komma' ? [0.5, 1.5, 2.5, 0.2, 1.2, 0.4, 3.5] : [1, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
     ),
-    extra = pick(['geen', 'getal', 'letter']),
-    andere = pick(LETTERS.filter((l) => !m.includes(l))),
-    los = extra === 'getal' ? tm(ri(2, 9)) : extra === 'letter' ? tm(ri(1, 9), andere) : null,
-    gelijk = cs.map((c) => tm(c, m)),
-    lijst = los ? [...gelijk.slice(0, 1), ...shuffle([...gelijk.slice(1), los])] : gelijk,
+    lijst = cs.map((c) => tm(c, m)),
     opgave = tekst(lijst),
     goed = samen(lijst),
-    totaal = cs.reduce((s, c) => s + c, 0),
-    // De gelijksoortige termen bij elkaar, in de volgorde van de opgave, en de andere term erachter.
-    gezet = tekst([...lijst.filter((x) => x.m === m), ...lijst.filter((x) => x.m !== m)]);
-  const steps = [
-    ...(los
-      ? [
-          stap(
-            'Alleen de termen met ',
-            W(termTekst(tm(1, m))),
-            ' zijn {{gelijksoortige-termen|gelijksoortig}}. ',
-            los.m ? 'De term ' : 'Het losse getal ',
-            W(termTekst(los)),
-            ' blijft staan.',
-          ),
-        ]
-      : []),
-    rij([opgave, ...(gezet === opgave ? [] : [gezet]), tekst(goed)].join(' = ')),
-  ];
+    totaal = cs.reduce((s, c) => s + c, 0);
+  const steps = [rij(`${opgave} = ${tekst(goed)}`)];
   return herleidVraag({
     opgave,
     goed,
@@ -385,19 +365,12 @@ function optellenTypen() {
     traps: [
       {
         id: 'plus-als-keer',
-        als: [[tm(totaal, m + m), ...(los ? [los] : [])]],
+        als: [[tm(totaal, m + m)]],
         m: 'Bij optellen blijven de letters hetzelfde: 5p + 3p = 8p. Een kwadraat krijg je alleen bij keer.',
       },
       {
-        id: 'ongelijk-samengenomen',
-        als: los ? [[tm(totaal + los.c, m)], [tm(totaal + los.c, m + los.m)]] : [],
-        m: los?.m
-          ? 'Alleen termen met precies dezelfde letters tel je op. De andere term laat je staan.'
-          : 'Een los getal is niet gelijksoortig met een term met een letter. Dat laat je apart staan.',
-      },
-      {
         id: 'een-vergeten',
-        als: cs.includes(1) ? [samen(lijst.filter((x) => !(x.m === m && x.c === 1)))] : [],
+        als: cs.includes(1) ? [samen(lijst.filter((x) => x.c !== 1))] : [],
         m: `Een term zonder getal ervoor telt als 1: ${termTekst(tm(1, m))} = 1${termTekst(tm(1, m))}.`,
       },
     ],
@@ -646,8 +619,8 @@ export default {
         ),
       ],
       ex: {
-        q: `${T('{{herleiden|Herleid}}')} ${U('6m + 4 + m')}.`,
-        steps: [rij('6m + 4 + m = 6m + m + 4 = 7m + 4')],
+        q: `${T('{{herleiden|Herleid}}')} ${U('4d + d + 2d')}.`,
+        steps: [rij('4d + d + 2d = 7d')],
       },
       watch: zin('Een losse letter telt als 1: ', W('6m + m = 7m'), ', en niet ', W('6m'), '.'),
     },

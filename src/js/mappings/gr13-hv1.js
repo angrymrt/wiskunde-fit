@@ -229,7 +229,7 @@ export default {
           'Getallen in het kwadraat',
           [391, 392, 393, 394, 395],
           'deels',
-          'Handig kwadrateren met een opgedeeld vierkant en open vragen waarin je iets uitlegt kun je hier niet oefenen.',
+          'Handig kwadrateren met een opgedeeld vierkant, haakjes zetten bij een gegeven uitkomst, het kwadraat van een wortel zoals (√7)² en open vragen waarin je iets uitlegt kun je hier niet oefenen.',
         ],
         ['6.2', 'Formules met een kwadraat', [405, 406, 407, 408, 409]],
         [
@@ -237,7 +237,7 @@ export default {
           'Grafieken bij formules',
           [410, 411, 412, 413, 414],
           'deels',
-          'De kromme zelf op papier tekenen kun je hier niet oefenen. Je zet drie punten van de grafiek in een rooster.',
+          'De kromme zelf op papier tekenen kun je hier niet oefenen. Je zet drie punten van de grafiek in een rooster. Bij een boog de lengte van een stang tussen de boog en een lijn uitrekenen kun je hier ook nog niet oefenen.',
         ],
         [
           '6.4',
@@ -246,7 +246,13 @@ export default {
           'deels',
           'Uitdrukkingen waarin optellen en vermenigvuldigen door elkaar staan, zoals 2a · 3b + 4ab, kun je hier nog niet oefenen.',
         ],
-        ['6.5', 'Uitdrukkingen met letters korter schrijven', [400, 401, 402, 403, 404]],
+        [
+          '6.5',
+          'Uitdrukkingen met letters korter schrijven',
+          [400, 401, 402, 403, 404],
+          'deels',
+          'Verhalen waarin je met letters aantallen of prijzen optelt en weghaalt, kun je hier nog niet oefenen. Ook een formule uit twee delen maken, korter schrijven en dan invullen niet.',
+        ],
       ],
     },
     {
