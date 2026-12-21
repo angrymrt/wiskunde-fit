@@ -27,7 +27,7 @@ export const WOORDEN = {
   rekenvolgorde: {
     naam: 'rekenvolgorde',
     uitleg:
-      'De afspraak over wat je eerst uitrekent: eerst wat tussen haakjes staat, dan vermenigvuldigen en delen, en dan optellen en aftrekken. Bewerkingen met dezelfde voorrang doe je van links naar rechts.',
+      'De afspraak over wat je eerst uitrekent: eerst wat tussen haakjes staat, dan kwadraten en wortels, dan vermenigvuldigen en delen, en dan optellen en aftrekken. Bewerkingen met dezelfde voorrang doe je van links naar rechts.',
     onderwerp: 'rekenvolgorde',
   },
   teller: {
@@ -392,13 +392,13 @@ export const WOORDEN = {
   },
   kwadraat: {
     naam: 'kwadraat',
-    uitleg: 'Een getal keer zichzelf, zoals 5² = 5 · 5 = 25.',
+    uitleg: 'Een getal keer zichzelf, zoals 25² = 25 · 25 = 625.',
     onderwerp: 'kwadraten-en-wortels',
   },
   wortel: {
     naam: 'wortel',
     uitleg:
-      'De wortel van een getal is het getal dat in het kwadraat dat getal geeft, en dat niet negatief is: √25 = 5, want 5² = 25.',
+      'De wortel van een getal is het getal dat in het kwadraat dat getal geeft, en dat niet negatief is: √729 = 27, want 27² = 729.',
     onderwerp: 'kwadraten-en-wortels',
   },
   hoogtelijn: {

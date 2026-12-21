@@ -1538,3 +1538,21 @@ test('de uitslag toont het antwoord bij een vorm als breuk, ook bij een grote no
   assert.equal(fmtAns(19 / 24), '0,79');
   assert.equal(fmtAns(3.5), '3,5');
 });
+
+test('Kwadraten en wortels keurt een afgerond kommagetal bij een breuk af (#436)', () => {
+  const skills = TOPICS.find((t) => t.slug === 'kwadraten-en-wortels').skills;
+  const gezien = new Set();
+  for (const skill of skills) {
+    for (let seed = 1; seed <= 500; seed++) {
+      const q = makeQuestion(skill, seed);
+      for (const f of q.fields ?? []) {
+        if (f.sel || Number.isInteger(f.a * 1000)) continue;
+        const komma = f.a.toFixed(3).replace('.', ',');
+        assert.ok(!checkField(f, komma), `${komma} bij ${q.q}`);
+        assert.equal(findTrap({ fields: [f], traps: vormTraps([f]) }, [komma]), null, q.q);
+        gezien.add(skill.id);
+      }
+    }
+  }
+  assert.deepEqual([...gezien].sort(), [391, 394, 395]);
+});

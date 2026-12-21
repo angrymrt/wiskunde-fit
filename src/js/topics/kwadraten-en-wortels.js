@@ -11,11 +11,12 @@ import { T, wortel } from '../typeset.js';
 // Tekst, meldingen en narekenen
 
 // T, maar met √[...] voor een wortel over meer dan één getal, zoals √[16 + 9] of √[{9/16}]: de streep
-// staat dan over alles wat eronder hoort. Een wortel van één getal, zoals √49, kan T zelf.
+// staat dan over alles wat eronder hoort. Een schermlezer hoort dan ook waar de wortel ophoudt. Een
+// wortel van één getal, zoals √49, kan T zelf.
 const TW = (s) =>
   String(s)
     .split(/(√\[[^\]]*\])/)
-    .map((p) => (p.startsWith('√[') ? wortel(T(p.slice(2, -1))) : T(p)))
+    .map((p) => (p.startsWith('√[') ? wortel(`${T(p.slice(2, -1))}<span class="sr"> einde wortel</span>`) : T(p)))
     .join('');
 
 // Een melding na een valkuil is gewone tekst: met ², ·, een echt minteken en een breuk als 3/4. Het
@@ -105,6 +106,11 @@ function valkuilen(goed, lijst) {
   return uit;
 }
 
+// Een veld voor een kwadraat of wortel. Is het antwoord een breuk uit Q, dan moet je die als breuk
+// typen: anders is ook een afgerond kommagetal goed.
+const veld = (label, x) =>
+  typeof x === 'object' ? { ...F(label, x), vorm: 'vereenvoudigd' } : F(label, x);
+
 // Het kwadraat van x als tekst voor T: 5^2 en 1,3^2, of met haakjes (-4)^2 en ({2/3})^2. x mag een
 // breuk uit Q zijn.
 function kwT(x) {
@@ -144,7 +150,7 @@ function s391kwadraat() {
     uitleg = [];
     rijen = [`${a}^2 = ${a} * ${a} = ${ans}`];
     fouten = [{ id: 'kwadraat-keer-twee', w: [[0, 2 * a]], m: M_KEER_TWEE }];
-    hint = 'Een {{kwadraat|kwadraat}} is een getal keer zichzelf: 5^2 = 5 * 5.';
+    hint = 'Een {{kwadraat|kwadraat}} is een getal keer zichzelf: 25^2 = 25 * 25.';
   } else if (soort === 'komma') {
     const n = pick([1, 2]),
       k = pick(n === 1 ? KOMMA1 : KOMMA2),
@@ -220,7 +226,7 @@ function s391kwadraat() {
   }
   return {
     q: T(`Bereken ${expr}.`),
-    fields: [F(`${expr} =`, ans)],
+    fields: [veld(`${expr} =`, ans)],
     hint: T(hint),
     steps: [...uitleg, ...rijen],
     traps: valkuilen([qv(ans)], fouten),
@@ -246,7 +252,7 @@ function minPaar() {
     q: T(`Bereken ${e[0]} en ${t[0]}.`),
     fields: [F(`${e[0]} =`, e[1]), { ...F(`${t[0]} =`, t[1]), br: true }],
     hint: T(
-      'Staan er haakjes om het negatieve getal, dan kwadrateer je het hele getal: (-3)^2 = -3 * -3. Staan er geen haakjes, dan hoort de min niet bij het kwadraat: -3^2 = -(3 * 3).',
+      'Staan er haakjes om het negatieve getal, dan kwadrateer je het hele getal: (-25)^2 = -25 * -25. Staan er geen haakjes, dan hoort de min niet bij het kwadraat: -25^2 = -(25 * 25).',
     ),
     steps: [e[2], t[2]],
     traps: valkuilen(
@@ -351,7 +357,7 @@ function minWoorden() {
       { ...F('Uitkomst:', r), br: true },
     ],
     hint: T(
-      'Het kwadraat van een negatief getal schrijf je met haakjes: het kwadraat van -3 is (-3)^2. Zonder haakjes hoort de min niet bij het kwadraat.',
+      'Het kwadraat van een negatief getal schrijf je met haakjes: het kwadraat van -25 is (-25)^2. Zonder haakjes hoort de min niet bij het kwadraat.',
     ),
     steps: [`De berekening is ${w.goed}.`, ...w.rijen],
     traps: valkuilen(
@@ -485,7 +491,7 @@ function minCombinatie() {
     q: T(`Bereken ${c.s}.`),
     fields: [F('Uitkomst:', c.r)],
     hint: T(
-      'Gebruik de {{rekenvolgorde|rekenvolgorde}}: eerst binnen de haakjes, dan het kwadraat, dan keer en delen, en dan plus en min. Let op de haakjes: (-3)^2 = 9, maar -3^2 = -9.',
+      'Gebruik de {{rekenvolgorde|rekenvolgorde}}: eerst binnen de haakjes, dan het kwadraat, dan keer en delen, en dan plus en min. Let op de haakjes: (-25)^2 = 625, maar -25^2 = -625.',
     ),
     steps: c.rijen,
     traps: valkuilen(
@@ -785,7 +791,7 @@ function s394wortel() {
   const soort = pick(['los', 'som', 'onder', 'keer', 'volgorde', 'breuk']);
   let expr, ans, rijen, want, fouten, hint;
   hint =
-    'De {{wortel|wortel}} van een getal is het getal dat in het kwadraat dat getal geeft, en dat niet negatief is: √49 = 7, want 7^2 = 49.';
+    'De {{wortel|wortel}} van een getal is het getal dat in het kwadraat dat getal geeft, en dat niet negatief is: √729 = 27, want 27^2 = 729.';
   if (soort === 'los') {
     // Bij een kommagetal is kk de wortel zonder komma: √1,69 = 1,3 en kk = 13.
     const komma = coin(),
@@ -981,7 +987,7 @@ function s394wortel() {
   );
   return {
     q: TW(`Bereken ${expr}.`),
-    fields: [F('Uitkomst:', ans)],
+    fields: [veld('Uitkomst:', ans)],
     hint: T(hint),
     steps,
     traps: valkuilen([qv(ans)], fouten),
@@ -999,8 +1005,8 @@ for (let q = 2; q <= 6; q++)
 
 // Twee velden die zonder volgorde worden nagekeken, van klein naar groot.
 const tweeVelden = (lo, hi) => [
-  { ...F('De getallen zijn', lo), grp: 'g', label: 'Het eerste getal' },
-  { ...F('en', hi), grp: 'g', label: 'Het tweede getal' },
+  { ...veld('De getallen zijn', lo), grp: 'g', label: 'Het eerste getal' },
+  { ...veld('en', hi), grp: 'g', label: 'Het tweede getal' },
 ];
 const M_NEGATIEF_VERGETEN =
   'Ook een negatief getal heeft een positief kwadraat: (−5)² = 25. Er is dus nog een tweede getal.';
@@ -1047,7 +1053,7 @@ function kwadraatTerug() {
     q: T(`Welke twee getallen hebben ${cT} als kwadraat?`),
     fields: tweeVelden(min, r),
     hint: T(
-      'Een getal en het negatieve getal ervan hebben hetzelfde kwadraat: 5^2 = 25 en (-5)^2 = 25. Er zijn dus twee getallen.',
+      'Een getal en het negatieve getal ervan hebben hetzelfde kwadraat: 25^2 = 625 en (-25)^2 = 625. Er zijn dus twee getallen.',
     ),
     steps: [
       `${kwT(r)} = ${cT} en ${kwT(min)} = ${cT}`,

@@ -94,7 +94,7 @@ function checkField(f, raw, metVorm = true) {
   // 3,7 fout. Meer decimalen is fout, ook als ze kloppen. Minder mag als het precies hetzelfde
   // getal is: 8 bij 7,96 en 1 decimaal, want dat is 8,0.
   if (f.round != null) return near(v, rd(f.a, f.round), 1e-9);
-  if (/[.,]/.test(raw) && !isNice(f.a, 4)) return Math.abs(v - f.a) < 0.0051;
+  if (/[.,]/.test(raw) && !f.vorm && !isNice(f.a, 4)) return Math.abs(v - f.a) < 0.0051;
   return near(v, f.a);
 }
 // De grenzen van een schatting (#269), voor de uitwerking en de uitslag: de precieze uitkomst a min en
