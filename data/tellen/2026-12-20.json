@@ -1,0 +1,8 @@
+{
+  "poging": [
+    {"soort":168,"uitkomst":"fout","duur":192,"hint":true,"aantal":1}
+  ],
+  "valkuil": [
+    {"soort":168,"valkuil":"zelfde-stap","aantal":1}
+  ]
+}
