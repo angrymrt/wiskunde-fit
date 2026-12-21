@@ -4985,7 +4985,7 @@ const LIMITS = {
   // Het scherm Zo maken we de vragen groeit met elke vraagsoort. Hoofdstuk 4 van havo/vwo 1 (#269) bracht het op 20,9 kB: de grens ging van 20 naar 22 kB.
   // Met hoofdstuk 6 van havo 3 tot en met Goniometrie in de ruimte (#365) is het 22,2 kB: de grens ging van 22 naar 24 kB.
   // Hoofdstuk 5 van havo/vwo 1 (#400) bracht het met vraagsoort 384 op 24,0 kB: de grens ging van 24 naar 25 kB.
-  // Hoofdstuk 6 van havo/vwo 1 (#437) bracht het verstuurd net boven 7 kB: die grens ging van 7 naar 7,5 kB.
+  // Hoofdstuk 6 van havo/vwo 1 (#437) bracht het verstuurd net boven 7 kB (7,01 kB verstuurd, 24,75 kB zelf): die grens ging van 7 naar 7,5 kB.
   scherm: { sent: 7.5, own: 25, why: 'een scherm in een eigen bestand' },
   // Goniometrie in de ruimte (#374) is met een punt op een ribbe en genummerde hoeken het grootste onderwerp: 14,3 kB verstuurd, dus de grens ging van 14 naar 15 kB.
   topic: { sent: 15, own: 40, why: 'de code van een onderwerp' },

@@ -743,7 +743,7 @@ function s404figuur() {
       ];
   return metUitdrukking({
     q: T(
-      `De figuur bestaat uit rechthoeken. De maten staan erbij. Bereken de ${omtrek ? 'omtrek' : 'oppervlakte'}.`,
+      `${f.vorm === 'rechthoek' ? 'Je ziet een rechthoek.' : 'De figuur bestaat uit rechthoeken.'} De maten staan erbij. Bereken de ${omtrek ? 'omtrek' : 'oppervlakte'}.`,
     ),
     fig,
     fields: [
@@ -829,16 +829,12 @@ export default {
     {
       t: 'Termen van meer soorten',
       p: [
-        'Staan er termen van meer soorten door elkaar, dan werk je zo:',
         zin(
-          'Staan er twee tekens na elkaar, dan wordt ',
-          W('+ -'),
-          ' een min en ',
-          W('- -'),
-          ' een plus. Staan er haakjes na een min, reken dan eerst uit wat tussen de haakjes staat: ',
+          'Staan er twee tekens na elkaar, dan wordt + − een min en − − een plus. Staan er haakjes na een min, reken dan eerst uit wat tussen de haakjes staat: ',
           W('8y - (3y - 2y) = 8y - y = 7y'),
           '.',
         ),
+        'Staan er termen van meer soorten door elkaar, dan werk je zo:',
       ],
       how: [
         'Zet de gelijksoortige termen bij elkaar. Het minteken voor een term verhuist mee.',

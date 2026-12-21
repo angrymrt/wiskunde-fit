@@ -284,22 +284,27 @@ function s398factor() {
     voor = coin(),
     // Het gat staat voor of achter de gegeven factor: 4a · … = 12ab of … · 4a = 12ab.
     vergelijking = voor ? `${U(g)} · … = ${U(uit)}` : `… · ${U(g)} = ${U(uit)}`,
-    goed = [M];
+    goed = [M],
+    // In een melding staat de tekst zoals hij is, dus een kwadraat als ².
+    [gm, um] = [g, uit].map((x) => x.replace('^2', '²'));
   const traps = [
     {
       id: 'afgetrokken',
       als: [samen([P, tm(-G.c, G.m)])],
-      m: `Er staat keer. Zoek wat je met ${g} vermenigvuldigt om ${uit} te krijgen.`,
+      m: `Er staat keer. Zoek wat je met ${gm} vermenigvuldigt om ${um} te krijgen.`,
     },
     {
       id: 'letter-vergeten',
       als: M.m ? [[tm(c2)]] : [],
-      m: `Het getal klopt, maar er moet nog een letter bij. Welke letter staat in ${uit} en nog niet in ${g}?`,
+      m:
+        vorm === 'kwadraat'
+          ? `Het getal klopt, maar er moet nog een letter bij. In de uitkomst staat ${p} twee keer en in de gegeven factor maar één keer, dus er moet nog een ${p} bij.`
+          : `Het getal klopt, maar er moet nog een letter bij. Welke letter staat in ${um} en nog niet in ${gm}?`,
     },
     {
       id: 'letter-te-veel',
       als: [[tm(c2, P.m)]],
-      m: `In ${g} staat al een deel van de letters. Op de stippen komt alleen wat er nog bij moet.`,
+      m: `In ${gm} staat al een deel van de letters. Op de stippen komt alleen wat er nog bij moet.`,
     },
     {
       id: 'teken-fout',
@@ -490,13 +495,19 @@ function kanHet() {
       ),
       ...trap(
         'ongelijk-samengenomen',
-        'Alleen termen met precies dezelfde letters kun je optellen. Hier zijn de letters verschillend.',
+        vorm === 'letterGetal'
+          ? 'Een los getal is niet gelijksoortig met een term met een letter. Die kun je niet optellen.'
+          : 'Alleen termen met precies dezelfde letters kun je optellen. Hier zijn de letters verschillend.',
       ),
       ...trap(
         'plus-als-keer',
         kan
           ? 'Er staat plus. Tel de getallen op, en de letters blijven hetzelfde.'
-          : 'Er staat plus, geen keer. En deze termen kun je niet optellen, want de letters zijn verschillend.',
+          : `Er staat plus, geen keer. En deze termen kun je niet optellen, want ${
+              vorm === 'letterGetal'
+                ? 'een los getal is niet gelijksoortig met een term met een letter.'
+                : 'de letters zijn verschillend.'
+            }`,
       ),
     ],
     // Gelijksoortig betekent: de ene term is steeds hetzelfde getal keer de andere. Vul getallen in en
@@ -561,7 +572,6 @@ export default {
     {
       t: 'Een product korter schrijven',
       p: [
-        'Een product van termen met letters schrijf je zo korter:',
         zin(
           'Een letter zonder getal ervoor telt als 1: ',
           W('a = 1a'),
@@ -569,6 +579,7 @@ export default {
           W('-a = -1a'),
           '. Staat er een factor 0, dan is het product 0.',
         ),
+        'Een product van termen met letters schrijf je zo korter:',
       ],
       how: [
         'Vermenigvuldig de getallen en zet de uitkomst vooraan.',
