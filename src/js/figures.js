@@ -30,9 +30,11 @@ function roots([a, b, c]) {
 const about = (n, x) => (isNice(x, 4) ? `${n} = ${num(x)}` : `${n} ≈ ${num(rd(x, 1))}`);
 // Wat je van een parabool ziet: dal- of bergparabool, de top en de snijpunten met de assen, voor
 // zover die in het beeld liggen. Bij een schets alleen waar ze liggen, want getallen staan er niet.
+// Met geenTop heet de top het laagste of hoogste punt, zoals in de klas voordat het woord top komt.
 function curveDesc(k, who, { view, xn, yn, sketch }) {
   const { abc } = k,
     [a, , c] = abc,
+    tw = k.geenTop ? `het ${a > 0 ? 'laagste' : 'hoogste'} punt` : 'de top',
     xt = -abc[1] / (2 * a),
     yt = val(abc, xt),
     seen = (x, y) =>
@@ -51,18 +53,20 @@ function curveDesc(k, who, { view, xn, yn, sketch }) {
     if (top)
       out.push(
         near(xt, 0, 1e-9) && near(yt, 0, 1e-9)
-          ? 'De top ligt in O.'
-          : `De top ligt ${side(xt, yn, 'links van', 'rechts van')} en ${side(yt, xn, 'onder', 'boven')}.`,
+          ? cap(`${tw} ligt in O.`)
+          : cap(
+              `${tw} ligt ${side(xt, yn, 'links van', 'rechts van')} en ${side(yt, xn, 'onder', 'boven')}.`,
+            ),
       );
   } else {
     const where =
       whole(xt) && whole(yt) ? `in ${spot(xt, yt)}` : `bij ${about(xn, xt)} en ${about(yn, yt)}`;
-    out.push(cap(`${who} is een ${kind}${top ? ` met de top ${where}` : ''}.`));
+    out.push(cap(`${who} is een ${kind}${top ? ` met ${tw} ${where}` : ''}.`));
   }
   // Raakt de parabool de x-as of snijdt hij die niet, dan is dat een eigen zin.
   const parts = [];
   if (xAxis) {
-    if (all.length === 1 && cuts.length) out.push(`Hij raakt de ${xn}-as in de top.`);
+    if (all.length === 1 && cuts.length) out.push(`Hij raakt de ${xn}-as in ${tw}.`);
     else if (!all.length) out.push(`Hij snijdt de ${xn}-as niet.`);
     else if (cuts.length)
       parts.push(
@@ -238,7 +242,8 @@ function graph({
   yr = [-5, 6],
   lines = [],
   // Parabolen: { abc: [a, b, c], name: 'f', c: 2, at: 3 } voor y = ax² + bx + c. Net als bij lines
-  // is c de kleur en at de plek van de naam.
+  // is c de kleur en at de plek van de naam. Met geenTop: true noemt de beschrijving de top het
+  // laagste of hoogste punt.
   curves = [],
   pts = [],
   u = 26,

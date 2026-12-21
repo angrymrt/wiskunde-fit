@@ -6,6 +6,7 @@
 import { ri, pick, coin, nz, near, until, gcd, Q, qv, d, fr } from '../math.js';
 import { F, H } from './shared.js';
 import { T, wortel } from '../typeset.js';
+import { reken, regelsKloppen, valkuilen } from '../kwadraatrekenen.js';
 
 // ---------------------------------------------------------------------------------------------------
 // Tekst, meldingen en narekenen
@@ -16,7 +17,11 @@ import { T, wortel } from '../typeset.js';
 const TW = (s) =>
   String(s)
     .split(/(√\[[^\]]*\])/)
-    .map((p) => (p.startsWith('√[') ? wortel(`${T(p.slice(2, -1))}<span class="sr"> einde wortel</span>`) : T(p)))
+    .map((p) =>
+      p.startsWith('√[')
+        ? wortel(`${T(p.slice(2, -1))}<span class="sr"> einde wortel</span>`)
+        : T(p),
+    )
     .join('');
 
 // Een melding na een valkuil is gewone tekst: met ², ·, een echt minteken en een breuk als 3/4. Het
@@ -29,82 +34,9 @@ const gewoon = (s) =>
     .replace(/\*/g, '·')
     .replace(/-/g, '−');
 
-// Rekent een opgave als tekst voor T of TW na, zoals '-(3 - 8)^2', '({1 1/2})^2', '4 + 3√25' of
-// '√[{2 1/4}]'. Een eigen ontleder voor de controle v: die kwadrateert met Math.pow en neemt de wortel
-// met Math.sqrt, en rekent dus anders dan de generatoren, die de getallen kiezen en daar het kwadraat
-// van maken. De min van een negatief getal hoort niet bij het kwadraat: -3^2 is −9. Een getal vlak voor
-// een wortel is keer. Klopt de tekst niet, dan geeft hij NaN.
-function reken(s) {
-  const ts = String(s).match(/\{[^{}]*\}|\d+(?:,\d+)?|\^\d+|√|[-+*:()[\]]/g) || [];
-  let i = 0;
-  const getal = (t) => {
-    if (t[0] === '{') {
-      const m = t.slice(1, -1).match(/^(?:(\d+) )?(\d+)\/(\d+)$/);
-      return m ? (m[1] ? Number(m[1]) : 0) + Number(m[2]) / Number(m[3]) : NaN;
-    }
-    return /^\d/.test(t) ? Number(t.replace(',', '.')) : NaN;
-  };
-  const basis = () => {
-    const t = ts[i++];
-    if (t === '(' || t === '[') {
-      const x = som();
-      return ts[i++] === (t === '(' ? ')' : ']') ? x : NaN;
-    }
-    if (t === '√') {
-      const x = basis();
-      return x >= 0 ? Math.sqrt(x) : NaN;
-    }
-    return t === undefined ? NaN : getal(t);
-  };
-  const macht = (x = basis()) =>
-    /^\^/.test(ts[i] ?? '') ? macht(Math.pow(x, Number(ts[i++].slice(1)))) : x;
-  const naast = (x = macht()) => (ts[i] === '√' ? naast(x * macht()) : x);
-  const unair = () => {
-    if (ts[i] !== '-') return naast();
-    i++;
-    return -unair();
-  };
-  const product = (x = unair()) =>
-    ts[i] === '*' || ts[i] === ':' ? product(ts[i++] === '*' ? x * unair() : x / unair()) : x;
-  const som = (x = product()) =>
-    ts[i] === '+' || ts[i] === '-' ? som(ts[i++] === '+' ? x + product() : x - product()) : x;
-  const x = som();
-  return i === ts.length ? x : NaN;
-}
-// Elke regel van een uitwerking, zoals '7 - 3^2 =' of '7 - 9 = -2', heeft dezelfde uitkomst als de
-// opgave: elk deel tussen twee keer = ook.
-const regelsKloppen = (rijen, r) =>
-  rijen.every((rij) =>
-    rij
-      .replace(/ =$/, '')
-      .split(' = ')
-      .every((deel) => near(reken(deel), r, 1e-9)),
-  );
-
-// De valkuilen bij getallenvelden. Elke fout is { id, w: [[veld, fout getal], ...], m }, en kan ook een
-// foute keuze in een keuzelijst hebben (kies: [veld, keuze]). Een fout getal dat het goede antwoord van
-// dat veld is, of al bij een eerdere fout hoort, valt weg: zo valt het goede antwoord nooit in een
-// valkuil, en heeft elk fout getal één melding.
-function valkuilen(goed, lijst) {
-  const gezien = goed.map((g) => [g]);
-  const uit = [];
-  for (const { id, w = [], kies, m } of lijst) {
-    const fout = w.filter(
-      ([i, x]) =>
-        Number.isFinite(x) && !gezien[i].some((g) => typeof g === 'number' && near(g, x, 1e-9)),
-    );
-    for (const [i, x] of fout) gezien[i].push(x);
-    if (!fout.length && !kies) continue;
-    uit.push({
-      id,
-      f: (v) =>
-        (!!kies && v[kies[0]] === kies[1]) ||
-        fout.some(([i, x]) => Number.isFinite(v[i]) && near(v[i], x, 1e-9)),
-      m,
-    });
-  }
-  return uit;
-}
+// De ontleder reken, die een opgave als tekst narekent, regelsKloppen en de valkuilen bij
+// getallenvelden staan in kwadraatrekenen.js: Kwadratische formules en Parabolen tekenen en aflezen
+// gebruiken ze ook.
 
 // Een veld voor een kwadraat of wortel. Is het antwoord een breuk uit Q, dan moet je die als breuk
 // typen: anders is ook een afgerond kommagetal goed.

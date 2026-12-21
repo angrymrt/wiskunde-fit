@@ -406,7 +406,7 @@ test('bij een lijn tekenen is elk paar punten op de lijn goed', () => {
 
 test('bij een parabool tekenen is de top precies, en elk ander punt op de parabool goed', () => {
   const drawing = TOPICS.flatMap((s) => s.skills).filter((k) => makeQuestion(k, 1).parabola);
-  assert.equal(drawing.length, 2);
+  assert.equal(drawing.length, 3);
   for (const skill of drawing) {
     eachQuestion(
       TOPICS.find((t) => t.skills.includes(skill)),

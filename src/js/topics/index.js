@@ -11,6 +11,8 @@ import woordformules from './woordformules.js';
 import letters from './formules-met-letters.js';
 import grafiekFormule from './grafiek-bij-een-formule.js';
 import rekenen from './rekenen-met-een-formule.js';
+import kwFormules from './kwadratische-formules.js';
+import parabolenTekenen from './parabolen-tekenen-en-aflezen.js';
 import lijnen from './lineaire-grafieken-tekenen.js';
 import opstellen from './lineaire-formule-opstellen.js';
 import snijpunten from './snijpunten-van-lijnen.js';
@@ -136,7 +138,7 @@ const DOMAINS = [
     slug: 'formules-en-grafieken',
     name: 'Formules en grafieken',
     intro:
-      'Een formule zegt hoe twee hoeveelheden samenhangen, en een grafiek laat dat zien. Hier lees je grafieken bij een verhaal af, reken je met formules, teken je rechte lijnen en stel je zelf een formule op. Ook bereken je waar twee lijnen elkaar snijden, en werk je met parabolen: de top, de snijpunten met de assen en met een lijn, en verschuiven.',
+      'Een formule zegt hoe twee hoeveelheden samenhangen, en een grafiek laat dat zien. Hier lees je grafieken bij een verhaal af, reken je met formules, ook met een kwadraat, teken je rechte lijnen en parabolen en stel je zelf een formule op. Ook bereken je waar twee lijnen elkaar snijden, en werk je met parabolen: de top, de snijpunten met de assen en met een lijn, en verschuiven.',
     description:
       'Formules en grafieken oefenen: lineaire formules, snijpunten, de top van een parabool en verschuiven. Gratis met uitleg, hints en uitwerkingen.',
     color: 'blue',
@@ -147,6 +149,8 @@ const DOMAINS = [
       woordformules,
       letters,
       grafiekFormule,
+      kwFormules,
+      parabolenTekenen,
       rekenen,
       lijnen,
       opstellen,
@@ -230,6 +234,8 @@ const PREREQUISITES = new Map([
   [globaleGrafieken, [grafiekenLezen]],
   [letters, [woordformules]],
   [grafiekFormule, [letters, grafiekenLezen]],
+  [kwFormules, [grafiekFormule, kwadratenWortels]],
+  [parabolenTekenen, [kwFormules, grafiekFormule]],
   [rekenen, [vergelijkingen]],
   [lijnen, [rekenen]],
   [opstellen, [lijnen]],
