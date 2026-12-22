@@ -410,4 +410,7 @@ export default {
   413: 's413snijpunten',
   414: 's414boog',
   415: 's415omtrek',
+  416: 's416keerPlus',
+  417: 's417verhaal',
+  418: 's418formule',
 };

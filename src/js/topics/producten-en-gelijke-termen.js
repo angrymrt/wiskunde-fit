@@ -504,6 +504,76 @@ function kanHet() {
 
 const s399optellen = () => (ri(0, 2) ? optellenTypen() : kanHet());
 
+// ---------------------------------------------------------------------------------------------------
+// 416 Keer en plus door elkaar, zoals 2a · 3b + 4ab: eerst keer, dan de gelijksoortige termen.
+
+function s416keerPlus() {
+  const [p, q] = tweeLetters(),
+    vorm = pick(['gelijk', 'gelijk', 'kwadraat', 'anders']),
+    min = coin();
+  const { f1, f2, T3, goed } = until(
+    () => {
+      const f1 = tm(ri(2, 6), p),
+        f2 = tm(ri(2, 6), vorm === 'kwadraat' ? p : q),
+        P = keer(f1, f2),
+        T3 = tm(ri(2, 9), vorm === 'anders' ? pick([p, q]) : P.m);
+      return { f1, f2, T3, goed: samen([P, min ? tm(-T3.c, T3.m) : T3]) };
+    },
+    ({ goed }) => goed.length > 0,
+  );
+  const P = keer(f1, f2),
+    product = productTekst([f1, f2]),
+    op = min ? '-' : '+',
+    opgave = `${product} ${op} ${termTekst(T3)}`,
+    antwoord = tekst(goed),
+    getekend = min ? -T3.c : T3.c;
+  const traps = [
+    {
+      id: 'plus-voor-keer',
+      als: vorm === 'anders' ? [] : [[tm(f1.c * (f2.c + getekend), P.m)]],
+      m: 'Keer gaat voor plus en min. Reken eerst het product uit.',
+    },
+    {
+      id: 'ongelijk-samengenomen',
+      als: vorm === 'anders' ? [[tm(P.c + getekend, P.m)], [tm(P.c + getekend, T3.m)]] : [],
+      m: 'De termen hebben niet precies dezelfde letters. Je kunt ze niet samennemen.',
+    },
+    {
+      id: 'plus-als-keer',
+      als: [[keer(P, T3)]],
+      m: min
+        ? 'Na het product staat min. Trek de laatste term ervan af.'
+        : 'Na het product staat plus. Tel de laatste term erbij op.',
+    },
+    {
+      id: 'teken-fout',
+      als: [samen([P, tm(-getekend, T3.m)])],
+      m: min ? 'Na het product staat min, niet plus.' : 'Na het product staat plus, niet min.',
+    },
+  ];
+  return herleidVraag({
+    opgave,
+    goed,
+    hint: 'Eerst keer: schrijf het product korter. Kijk daarna of de termen gelijksoortig zijn. Alleen dan neem je ze samen.',
+    steps: [
+      stap('Eerst keer: ', W(`${product} = ${termTekst(P)}`), '.'),
+      vorm === 'anders'
+        ? stap(
+            'De termen ',
+            W(termTekst(P)),
+            ' en ',
+            W(termTekst(T3)),
+            ' zijn niet gelijksoortig, dus ze blijven los staan.',
+          )
+        : 'De termen zijn gelijksoortig, dus je neemt ze samen.',
+      rij(
+        `${opgave} = ${termTekst(P)} ${op} ${termTekst(T3)}${vorm === 'anders' ? '' : ` = ${antwoord}`}`,
+      ),
+    ],
+    traps,
+  });
+}
+
 export default {
   slug: 'producten-en-gelijke-termen',
   title: 'Producten en gelijke termen',
@@ -518,6 +588,7 @@ export default {
     [397, 'Een product korter schrijven', s397product],
     [398, 'Een ontbrekende factor', s398factor],
     [399, 'Gelijksoortige termen optellen', s399optellen],
+    [416, 'Keer en plus door elkaar', s416keerPlus],
   ],
   learn: [
     {
@@ -623,6 +694,18 @@ export default {
         steps: [rij('4d + d + 2d = 7d')],
       },
       watch: zin('Een losse letter telt als 1: ', W('6m + m = 7m'), ', en niet ', W('6m'), '.'),
+    },
+    {
+      t: 'Keer en plus door elkaar',
+      p: [
+        zin(
+          'Staan keer en plus in één uitdrukking, dan gaat keer voor. Schrijf eerst het product korter. Neem daarna de {{gelijksoortige-termen|gelijksoortige termen}} samen.',
+        ),
+      ],
+      ex: {
+        q: `${T('{{herleiden|Herleid}}')} ${U('3m · 2n + 5mn')}.`,
+        steps: [rij('3m · 2n + 5mn = 6mn + 5mn = 11mn')],
+      },
     },
   ],
 };

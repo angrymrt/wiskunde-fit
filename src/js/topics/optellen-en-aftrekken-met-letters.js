@@ -5,7 +5,7 @@
 // optellen staan in Producten en gelijke termen. Vraaggeneratoren staan bovenaan, de uitleg en de lijst
 // met vraagsoorten onderaan.
 import { ri, pick, coin, shuffle, until } from '../math.js';
-import { H } from './shared.js';
+import { H, F } from './shared.js';
 import { T } from '../typeset.js';
 import { geo } from '../figures.js';
 import { piramideFig } from '../getalfiguren.js';
@@ -783,6 +783,135 @@ function s404figuur() {
   });
 }
 
+// ---------------------------------------------------------------------------------------------------
+// 417 Een verhaal met aantallen in letters: dingen erbij zetten en weghalen.
+
+// Per verhaal: de plek, de twee soorten (enkelvoud en meervoud) en de letters voor hun gewicht.
+const PLEKKEN = [
+  ['In een schuur staan', ['kist', 'kisten'], ['vat', 'vaten'], 'k', 'v'],
+  ['Op een vrachtwagen staan', ['pallet', 'pallets'], ['container', 'containers'], 'p', 'c'],
+  ['In een winkel liggen', ['zak aarde', 'zakken aarde'], ['zak zand', 'zakken zand'], 'a', 'z'],
+  ['In een boot liggen', ['koffer', 'koffers'], ['rugzak', 'rugzakken'], 'k', 'r'],
+];
+const aantal = (n, [een, meer]) => `${n} ${n === 1 ? een : meer}`;
+
+function s417verhaal() {
+  const [plek, A, B, x, y] = pick(PLEKKEN);
+  // Van de ene soort gaan er dingen weg, van de andere komen er bij. Er blijft van elk iets over.
+  const { a, b, weg, bij, eerstWeg } = until(
+    () => ({ a: ri(5, 12), b: ri(5, 12), weg: ri(2, 4), bij: ri(2, 7), eerstWeg: coin() }),
+    () => true,
+  );
+  const d1 = eerstWeg ? -weg : bij,
+    d2 = eerstWeg ? bij : -weg,
+    zin = eerstWeg
+      ? `Er gaan ${aantal(weg, A)} weg en er komen ${aantal(bij, B)} bij.`
+      : `Er komen ${aantal(bij, A)} bij en er gaan ${aantal(weg, B)} weg.`,
+    start = [tm(a, x), tm(b, y)],
+    delta = [tm(d1, x), tm(d2, y)],
+    goed = [tm(a + d1, x), tm(b + d2, y)],
+    antwoord = tekst(goed),
+    opgave = tekst([...start, ...delta]);
+  return metUitdrukking({
+    q: T(
+      `${plek} ${aantal(a, A)} en ${aantal(b, B)}. Een ${A[0]} weegt ${x} kg en een ${B[0]} weegt ${y} kg. ${zin} Hoeveel kg weegt alles samen nu? Schrijf zo kort mogelijk.`,
+    ),
+    fields: [{ ...veld(antwoord, opgave), pre: 'gewicht =' }],
+    hint: T(
+      'Schrijf het gewicht aan het begin op. Trek eraf wat weggaat en tel op wat erbij komt. Neem daarna de gelijksoortige termen samen.',
+    ),
+    steps: [
+      H(`${T('Aan het begin:')} ${U(tekst(start))}`),
+      ...regels([opgave, tekst(opSoort([...start, ...delta])), antwoord]),
+    ],
+    traps: valkuilen(goed, [
+      {
+        id: 'alles-opgeteld',
+        als: [samen([...start, ...delta.map((t) => tm(Math.abs(t.c), t.m))])],
+        m: 'Wat weggaat tel je niet op, maar trek je eraf.',
+      },
+      {
+        id: 'alleen-begin',
+        als: [start],
+        m: 'Dit was het gewicht aan het begin. Verwerk ook wat weggaat en erbij komt.',
+      },
+      {
+        id: 'alles-bij-elkaar',
+        als: [[tm(goed[0].c + goed[1].c, x + y)], [tm(goed[0].c + goed[1].c, x)]],
+        m: 'De twee soorten wegen niet hetzelfde. Houd ze apart.',
+      },
+    ]),
+    // Vul gewichten in voor de letters en tel de dingen die er nu zijn los op.
+    v: () =>
+      [
+        [3, 7],
+        [11, 5],
+      ].every(
+        ([gx, gy]) => invullen(antwoord, { [x]: gx, [y]: gy }) === (a + d1) * gx + (b + d2) * gy,
+      ),
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------
+// 418 Een formule uit twee delen maken, herleiden en invullen.
+
+function s418formule() {
+  const winst = coin(),
+    n = ri(3, 12) * 5;
+  const { a, b, c, d } = until(
+    () => ({ a: ri(4, 12), b: ri(5, 40), c: ri(2, 9), d: ri(5, 40) }),
+    ({ a, c, d }) => !winst || (a > c && (a - c) * n > d),
+  );
+  const L = winst ? 'W' : 'T',
+    deel1 = winst ? tekst([tm(a, 'n')]) : tekst([tm(a, 'n'), tm(b)]),
+    deel2 = tekst([tm(c, 'n'), tm(d)]),
+    goed = winst ? [tm(a - c, 'n'), tm(-d)] : [tm(a + c, 'n'), tm(b + d)],
+    antwoord = tekst(goed),
+    waardeN = winst ? (a - c) * n - d : (a + c) * n + b + d,
+    opgave = winst ? `${deel1} - (${deel2})` : `${deel1} + ${deel2}`,
+    tussen = winst
+      ? tekst([tm(a, 'n'), tm(-c, 'n'), tm(-d)])
+      : tekst([tm(a, 'n'), tm(c, 'n'), tm(b), tm(d)]);
+  const verhaal = winst
+    ? `Een sportclub verkoopt n bekers soep. De opbrengst in euro is O = ${deel1}. De kosten in euro zijn K = ${deel2}. De winst is W = O - K.`
+    : `Twee klassen verkopen elk n kaarten. Klas 2A heeft dan A = ${deel1} euro en klas 2B heeft B = ${deel2} euro. Samen hebben ze T = A + B euro.`;
+  return metUitdrukking({
+    q: T(
+      `${verhaal} Maak een formule voor ${L}, zo kort mogelijk. Bereken daarna ${L} voor n = ${n}.`,
+    ),
+    fields: [
+      { ...veld(antwoord, deel1, deel2), pre: `${L} =` },
+      { ...F(`Voor n = ${n} is ${L} =`, waardeN), br: true },
+    ],
+    hint: T(
+      winst
+        ? 'Trek de hele kosten van de opbrengst af. Zet de kosten daarom tussen haakjes. Vul daarna n in.'
+        : 'Tel de twee formules op en neem de gelijksoortige termen samen. Vul daarna n in.',
+    ),
+    steps: [
+      ...regels([opgave, tussen, antwoord]),
+      H(U(`${goed[0].c} · ${n} ${winst ? '-' : '+'} ${Math.abs(goed[1].c)} = ${waardeN}`)),
+    ],
+    traps: valkuilen(goed, [
+      {
+        id: 'haakjes-vergeten',
+        als: winst ? [[tm(a - c, 'n'), tm(d)]] : [],
+        m: 'Je trekt alle kosten af. Ook het losse getal krijgt een min.',
+      },
+      {
+        id: 'ongelijk-samengenomen',
+        als: [[tm(goed[0].c + goed[1].c, 'n')]],
+        m: 'Een los getal is niet gelijksoortig met een term met n. Houd ze apart.',
+      },
+    ]),
+    // Reken de twee delen los uit bij deze n en combineer ze.
+    v: () => {
+      const [u, w] = [deel1, deel2].map((t) => invullen(t, { n }));
+      return (winst ? u - w : u + w) === waardeN && invullen(antwoord, { n }) === waardeN;
+    },
+  });
+}
+
 export default {
   slug: 'optellen-en-aftrekken-met-letters',
   title: 'Optellen en aftrekken met letters',
@@ -798,6 +927,8 @@ export default {
     [402, 'Een ontbrekende term of factor', s402plusOfKeer],
     [403, 'Een letterpiramide', s403piramide],
     [404, 'Omtrek en oppervlakte met letters', s404figuur],
+    [417, 'Een verhaal met letters', s417verhaal],
+    [418, 'Een formule uit twee delen', s418formule],
   ],
   learn: [
     {
