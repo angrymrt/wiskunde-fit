@@ -18,6 +18,7 @@ De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een gesl
 ### Hersteld
 
 - **Antwoord als breuk.** Moest je een antwoord als breuk geven, zoals bij rekenen met breuken (paragraaf 2.2 en 2.5 van havo/vwo 1), en typte je een afgerond kommagetal? Dan stond er dat je antwoord klopte. Dat was niet zo: een afgerond getal is niet hetzelfde als de breuk. Die melding krijg je nu niet meer.
+- **Zo lees ik het.** Begon je regels met een eigen letter, zoals `a = 8g + 5` en op de volgende regel `b = 10g`? Dan stond er onder het vak dat die aan elkaar gelijk zijn. Nu blijft je letter staan. Bij een fout antwoord zegt de site ook niet meer dat het misging in een regel met een andere letter.
 
 ## 1.41.0
 

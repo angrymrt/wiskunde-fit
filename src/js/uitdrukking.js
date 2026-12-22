@@ -411,6 +411,15 @@ const stappen = (raw) =>
     .map((s) => s.trim())
     .filter(Boolean);
 const antwoordVan = (raw) => stappen(raw).pop() ?? '';
+// Per stap de letter waarmee zijn regel begint, zoals a bij 'a = 8g + 5', of '' als er geen staat. Zulke
+// regels rekenen elk iets anders uit, zoals de vakken van een letterpiramide, en zijn niet aan elkaar gelijk.
+const stapNamen = (raw) =>
+  String(raw ?? '')
+    .split('\n')
+    .flatMap((regel) => {
+      const naam = regel.match(/^[ \t]*([a-z])[ \t]*=(?=\s*\S)/i)?.[1] ?? '';
+      return stappen(regel).map((_, i) => (i ? '' : naam));
+    });
 // Heeft het veld een letter links van = (de optie links), dan is een andere letter vóór het antwoord
 // fout. Regels erboven, zoals a = 2, tellen niet: alleen de laatste regel, of 'y =' met het antwoord eronder.
 const andereLetter = (f, raw) => {
@@ -430,7 +439,13 @@ function eersteFouteStap(f, raw) {
     v = lees(f.a);
   // Bij een formule (links) zijn eerdere regels geen herleidstappen, zoals a = 1 of y = 3x + b.
   if (f.uitdrukking?.links || f.uitdrukking?.product || lijst.length < 2 || !v) return null;
-  const k = lijst.findIndex((s) => {
+  // Een stap hoort bij de letter van zijn regel, of bij die daarboven. Alleen de stappen bij de laatste
+  // letter tellen: wat onder een andere letter staat, rekent iets anders uit.
+  let naam = '';
+  const bij = stapNamen(raw).map((n) => (naam = n.toLowerCase() || naam));
+  if (bij.filter((n) => n === naam).length < 2) return null;
+  const k = lijst.findIndex((s, i) => {
+    if (bij[i] !== naam) return false;
     const r = lees(s);
     try {
       return !r || !gelijk(r.w, v.w);
@@ -1063,6 +1078,7 @@ UITDRUKKING.klopt = uitdrukkingKlopt;
 // gaan over één stap; zeg leest de laatste stap voor, want daar typt de leerling.
 UITDRUKKING.lees = (raw) => stappen(raw).length > 0 && stappen(raw).every((s) => !!lees(s));
 UITDRUKKING.stappen = stappen;
+UITDRUKKING.stapNamen = stapNamen;
 UITDRUKKING.html = (raw) => (lees(raw) ? html(lees(raw).boom) : '');
 UITDRUKKING.zeg = (raw) => (lees(antwoordVan(raw)) ? zeg(lees(antwoordVan(raw)).boom) : '');
 // De melding als een stap niet te lezen is. Bij meer stappen staat erbij welke.

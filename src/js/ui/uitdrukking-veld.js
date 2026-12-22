@@ -52,8 +52,12 @@ function zienHTML(waarde, links, eenRegel, functie) {
   // Bij een ontbinding telt alleen het laatste stuk: x^2 + 5x = x(x + 5) is x(x + 5).
   if (eenRegel) lijst = lijst.slice(-1);
   if (!lijst.length) return '';
+  // Een regel die met een letter begint, zoals a = 8g + 5, krijgt die letter terug: hij is niet gelijk aan
+  // de regel erboven.
+  const namen = eenRegel ? [] : (UITDRUKKING.stapNamen?.(waarde) ?? []);
+  const voor = (k) => (namen[k] ? `${T(`${namen[k]} =`)} ` : k ? '= ' : '');
   const rij = (s, k) =>
-    `<span class="uitdr-stap">${k ? '= ' : ''}${UITDRUKKING.lees(s) ? UITDRUKKING.html(s) : '<span class="muted">dit kan ik nog niet lezen</span>'}</span>`;
+    `<span class="uitdr-stap">${voor(k)}${UITDRUKKING.lees(s) ? UITDRUKKING.html(s) : '<span class="muted">dit kan ik nog niet lezen</span>'}</span>`;
   if (lijst.length === 1 && !UITDRUKKING.lees(lijst[0]))
     return '<span class="muted">Dit kan ik nog niet lezen.</span>';
   const laatste = lijst[lijst.length - 1],

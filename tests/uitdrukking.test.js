@@ -316,6 +316,19 @@ test('stappen: de laatste stap is het antwoord, en de melding zegt waar het misg
   assert.equal(anders.id, 'stap-fout');
   assert.match(anders.m, /^Het ging mis in stap 2: .*\. Kijk die stap nog eens na\.$/);
   assert.match(anders.id, VALKUIL_ID);
+  // Regels met een eigen letter rekenen elk iets anders uit: alleen de regels bij de laatste letter tellen.
+  assert.deepEqual(UITDRUKKING.stapNamen('a = 8g + 5\nb=10g\nc = 8g + 5 + 10g = 18g + 5\n= 18g'), [
+    'a',
+    'b',
+    'c',
+    '',
+    '',
+  ]);
+  assert.equal(findTrap(q, ['b = 7a\nc = 12a^12', '7a^2']).m, 'Bij keer tel je de exponenten op.');
+  assert.match(
+    findTrap(q, ['b = 7a\nc = 12a^12\n12a^12', '7a^2']).m,
+    /^Het ging mis in stap 2: /,
+  );
   // Met één stap blijft alles zoals het was.
   assert.equal(findTrap(q, ['12a^12', '7a^2']).m, 'Bij keer tel je de exponenten op.');
   assert.equal(findTrap(q, ['12a', '7a^2']), null);
