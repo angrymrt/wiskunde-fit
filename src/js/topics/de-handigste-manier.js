@@ -21,6 +21,9 @@ import {
   formule,
   abcRegels,
   zonderTeken,
+  RF,
+  needRound,
+  vast,
 } from './shared.js';
 import { geo } from '../figures.js';
 import { T } from '../typeset.js';
@@ -898,16 +901,23 @@ function groterFig(p, q, ding) {
     desc: `Het oude ${ding} is een vierkant met zijden van x meter. Rechts is een strook van ${p} meter breed bijgekomen en boven een strook van ${q} meter breed. Stippellijnen laten het oude ${ding} en de nieuwe stukken zien. Langs de onderkant staan x en ${p}, langs de linkerkant x en ${q}.`,
   });
 }
-// Een rechthoek van x + p bij x, met rechtsboven een vierkante uitsparing van c bij c.
-function uitsparingFig(p, c) {
+// Een rechthoek van x + p bij x, met rechtsboven een uitsparing van c breed en e hoog. Zonder e is
+// de uitsparing een vierkant. desc is de beschrijving voor een schermlezer.
+function uitsparingFig(
+  p,
+  c,
+  e = c,
+  desc = `Een rechthoekige plaat van x + ${p} dm lang en x dm breed. Rechtsboven is een vierkant van ${c} bij ${c} dm uitgezaagd. Stippellijnen laten zien waar de rechthoek zonder uitsparing zou lopen.`,
+) {
   const X = 6,
     L = X + 1.5 + 0.5 * p,
     U = Math.min(3, 1.4 + 0.45 * c),
+    V = Math.min(3, 1.4 + 0.45 * e),
     pts = {
       A: [0, 0],
       B: [L, 0],
-      C: [L, X - U],
-      D: [L - U, X - U],
+      C: [L, X - V],
+      D: [L - U, X - V],
       E: [L - U, X],
       F: [0, X],
       G: [L, X],
@@ -920,10 +930,11 @@ function uitsparingFig(p, c) {
       { a: 'A', b: 'B', t: `x + ${p}` },
       { a: 'F', b: 'A', t: 'x' },
       { a: 'C', b: 'D', t: `${c}`, flip: true },
+      ...(e === c ? [] : [{ a: 'D', b: 'E', t: `${e}`, flip: true }]),
     ],
     hide: alleNamen(pts),
     maxH: 220,
-    desc: `Een rechthoekige plaat van x + ${p} dm lang en x dm breed. Rechtsboven is een vierkant van ${c} bij ${c} dm uitgezaagd. Stippellijnen laten zien waar de rechthoek zonder uitsparing zou lopen.`,
+    desc,
   });
 }
 
@@ -1150,6 +1161,96 @@ function s350oplossen() {
   };
 }
 
+// Omtrek van een rechthoek met een uitsparing: eerst x uit de oppervlakte, dan de omtrek.
+function s415omtrek() {
+  const { p, a, b, A, x } = until(
+    () => {
+      const p = ri(2, 7),
+        a = ri(2, 4),
+        b = ri(1, 3),
+        A = ri(20, 90);
+      return { p, a, b, A, x: (-p + Math.sqrt(p * p + 4 * (A + a * b))) / 2 };
+    },
+    ({ p, a, b, A, x }) =>
+      a !== b &&
+      x > b + 1.5 &&
+      x + p > a + 1.5 &&
+      !Number.isInteger(Math.sqrt(p * p + 4 * (A + a * b))),
+  );
+  const LR = [1, p, -(a * b + A)],
+    { steps, sols } = losOp(LR),
+    neg = sols[0],
+    omtrek = 4 * x + 2 * p,
+    // Een leerling die x eerst op twee decimalen afrondt en daarmee verder rekent.
+    vroeg = rd(4 * rd(x, 2) + 2 * p, 2);
+  const bij = (w) => (v) => Math.abs(v[0] - w) <= 0.006;
+  const traps = [
+    {
+      id: 'x-in-plaats-van-gevraagd',
+      f: bij(x),
+      m: 'Dat is x. Reken met x nog de omtrek uit.',
+    },
+    {
+      id: 'inham-vergeten',
+      f: bij(omtrek - a - b),
+      m: 'Je bent de twee kanten van de uitsparing vergeten. Die horen ook bij de rand.',
+    },
+    {
+      id: 'halve-omtrek',
+      f: bij(2 * x + p),
+      m: 'Je hebt maar twee kanten geteld. De omtrek is de hele rand.',
+    },
+  ];
+  if (vroeg !== rd(omtrek, 2))
+    traps.push({
+      id: 'te-vroeg-afgerond',
+      f: (v) => near(v[0], vroeg),
+      m: 'Je hebt x afgerond en daarmee verder gerekend. Rond pas aan het eind af.',
+    });
+  const fields = [{ ...RF('De omtrek is', omtrek, 2, 'meter.'), label: 'De omtrek in meter' }];
+  return {
+    q: T(
+      `Een rechthoekig stuk grond is x meter breed en ${p} meter langer dan breed. In een hoek staat een schuurtje van ${a} bij ${b} meter, en de rest is een moestuin. De oppervlakte van de moestuin is ${A} vierkante meter. Bereken de omtrek van de moestuin.${needRound(fields)}`,
+    ),
+    fig: uitsparingFig(
+      p,
+      a,
+      b,
+      `Een moestuin in de vorm van een rechthoek van x + ${p} meter lang en x meter breed. Rechtsboven is een rechthoek van ${a} meter lang en ${b} meter breed weggelaten. Stippellijnen laten zien waar de hele rechthoek zou lopen.`,
+    ),
+    fields,
+    tussenstappen: TS([LR]),
+    hint: T(
+      `Bereken eerst x: de hele rechthoek min het schuurtje is ${A}. Tel daarna alle kanten van de moestuin op, ook de twee kanten langs het schuurtje.`,
+    ),
+    steps: [
+      `De hele rechthoek: x(x + ${p}) = ${quad([1, p, 0])}`,
+      `Het schuurtje: ${a} * ${b} = ${a * b}`,
+      `${quad([1, p, 0])} - ${a * b} = ${A}`,
+      `${quad(LR)} = 0`,
+      ...steps,
+      `x ≈ ${vast(neg, 2)} valt af, want een lengte is niet negatief.`,
+      `Alle kanten samen: (x + ${p}) + (x - ${b}) + ${a} + ${b} + (x + ${p} - ${a}) + x = 4x + ${2 * p}`,
+      `Reken met x zonder af te ronden: de omtrek is 4x + ${2 * p} ≈ ${vast(omtrek, 2)} meter.`,
+    ],
+    traps,
+    // De zes kanten van de figuur opgeteld, en de oppervlakte bij die x is weer A.
+    v: () => {
+      const r = sols[1],
+        kanten = [r + p, r - b, a, b, r + p - a, r];
+      return (
+        near(r * (r + p) - a * b, A) &&
+        near(
+          kanten.reduce((s, k) => s + k, 0),
+          omtrek,
+        ) &&
+        kanten.every((k) => k > 0) &&
+        neg < 0
+      );
+    },
+  };
+}
+
 export default {
   slug: 'de-handigste-manier',
   title: 'De handigste manier',
@@ -1165,6 +1266,7 @@ export default {
     [348, 'Eerst vereenvoudigen', s348vereenvoudigen],
     [349, 'Oppervlakte in stukken', s349opstellen],
     [350, 'Vergelijking bij een rechthoek', s350oplossen],
+    [415, 'Omtrek bij een rechthoek', s415omtrek],
   ],
   learn: [
     {

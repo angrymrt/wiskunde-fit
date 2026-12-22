@@ -209,7 +209,7 @@ test('onder het vak staat hoe de site elke regel leest', () => {
 // 346 (alleen de manier kiezen), 349 (de oppervlakte als formule) en 353 tot en met 360 (aflezen).
 const MET_VAK = [
   6, 7, 9, 10, 327, 329, 330, 333, 337, 338, 339, 340, 341, 342, 345, 347, 348, 350, 361, 362, 363,
-  364, 365, 366, 389, 390,
+  364, 365, 366, 389, 390, 415,
 ];
 const juisteRegel = (q, x) => {
   const g = q.fields.filter((f) => f.grp != null).map((f) => f.a);
