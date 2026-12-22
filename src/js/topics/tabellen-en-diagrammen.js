@@ -970,18 +970,21 @@ const SAMENGESTELD = [
     titel: 'Leden per sport',
     cats: ['voetbal', 'hockey', 'judo'],
     reeksen: ['jongens', 'meisjes'],
+    groepen: ['de jongens', 'de meisjes'],
     wat: 'leden',
   },
   {
     titel: 'Verkochte broodjes',
     cats: ['ma', 'wo', 'vr'],
     reeksen: ['kaas', 'ei'],
+    groepen: ['de broodjes kaas', 'de broodjes ei'],
     wat: 'broodjes',
   },
   {
     titel: 'Fietsers bij de brug',
     cats: ['7 uur', '12 uur', '17 uur'],
     reeksen: ['heen', 'terug'],
+    groepen: ['de fietsers heen', 'de fietsers terug'],
     wat: 'fietsers',
   },
 ];
@@ -1017,7 +1020,7 @@ function s43naast() {
         fout: [[a + b, 'optellen', 'Je hebt opgeteld. Gevraagd is het verschil: trek af.']],
       },
       totaal: {
-        q: `Hoeveel ${S.wat} zijn er samen bij ${S.reeksen[r]}?`,
+        q: `Tel ${S.groepen[r]} van de hele grafiek. Hoeveel zijn dat er samen?`,
         ans: totaal,
         veld: F('Samen zijn dat', totaal),
         stap: `${S.reeksen[r]}: ${vals[r].join(' + ')} = ${totaal}`,
@@ -1030,7 +1033,7 @@ function s43naast() {
         ],
       },
       procent: {
-        q: `Hoeveel procent van de ${S.wat} van ${S.reeksen[r]} hoort bij ${S.cats[j]}? Rond af op 1 decimaal.`,
+        q: `Hoeveel procent van ${S.groepen[r]} hoort bij ${S.cats[j]}? Rond af op 1 decimaal.`,
         ans: (vals[r][j] / totaal) * 100,
         veld: RF('', (vals[r][j] / totaal) * 100, 1, '%'),
         stap: `${vals[r][j]} : ${totaal} · 100 ≈ ${vast((vals[r][j] / totaal) * 100, 1)}%`,
@@ -1038,7 +1041,7 @@ function s43naast() {
           [
             (vals[r][j] / (a + b)) * 100,
             'verkeerd-geheel',
-            `Het geheel is alles van ${S.reeksen[r]}, niet alleen wat er bij ${S.cats[j]} staat.`,
+            `Het geheel is alles van ${S.groepen[r]}, niet alleen wat er bij ${S.cats[j]} staat.`,
           ],
         ],
       },
@@ -1069,7 +1072,14 @@ function s43naast() {
       const eenheid = 160 / 40,
         lees = (s) =>
           staven.filter(([c]) => c === String(s + 1)).map(([, hoog]) => Math.round(hoog / eenheid));
-      return lees(0).join() === vals[0].join() && lees(1).join() === vals[1].join();
+      const H = [lees(0), lees(1)],
+        som = H[r].reduce((s, x) => s + x, 0),
+        na = {
+          verschil: Math.max(H[0][j], H[1][j]) - Math.min(H[0][j], H[1][j]),
+          totaal: som,
+          procent: (100 / som) * H[r][j],
+        }[soort];
+      return H.join() === vals.join() && near(na, delen.veld.a, 1e-9);
     },
   };
 }

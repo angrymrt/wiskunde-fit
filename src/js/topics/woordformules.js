@@ -885,7 +885,7 @@ function patroonFig({ k, naam }) {
       segs,
       hide: Object.keys(pts),
       maxH: 160,
-      desc: `Drie figuren van lucifers. Figuur 1 is 1 van de ${naam}, figuur 2 zijn 2 ${naam} tegen elkaar en figuur 3 zijn 3 ${naam} tegen elkaar. Twee vormen die tegen elkaar liggen delen een lucifer.`,
+      desc: `Drie figuren van lucifers. De vormen zijn ${naam}. In figuur 1 staat 1 vorm, in figuur 2 staan er 2 tegen elkaar en in figuur 3 staan er 3. Twee vormen die tegen elkaar liggen delen een lucifer.`,
     }),
     // Het aantal lucifers in de figuur met 3 vormen, geteld in de tekening.
     geteld: (() => {

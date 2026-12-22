@@ -798,10 +798,11 @@ const aantal = (n, [een, meer]) => `${n} ${n === 1 ? een : meer}`;
 function s417verhaal() {
   const [plek, A, B, x, y] = pick(PLEKKEN);
   // Van de ene soort gaan er dingen weg, van de andere komen er bij. Er blijft van elk iets over.
-  const { a, b, weg, bij, eerstWeg } = until(
-    () => ({ a: ri(5, 12), b: ri(5, 12), weg: ri(2, 4), bij: ri(2, 7), eerstWeg: coin() }),
-    () => true,
-  );
+  const a = ri(5, 12),
+    b = ri(5, 12),
+    weg = ri(2, 4),
+    bij = ri(2, 7),
+    eerstWeg = coin();
   const d1 = eerstWeg ? -weg : bij,
     d2 = eerstWeg ? bij : -weg,
     zin = eerstWeg
@@ -890,7 +891,11 @@ function s418formule() {
     ),
     steps: [
       ...regels([opgave, tussen, antwoord]),
-      H(U(`${goed[0].c} · ${n} ${winst ? '-' : '+'} ${Math.abs(goed[1].c)} = ${waardeN}`)),
+      H(
+        U(
+          `${goed[0].c === 1 ? '' : `${goed[0].c} · `}${n} ${winst ? '-' : '+'} ${Math.abs(goed[1].c)} = ${waardeN}`,
+        ),
+      ),
     ],
     traps: valkuilen(goed, [
       {

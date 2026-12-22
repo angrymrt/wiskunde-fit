@@ -486,6 +486,12 @@ const VATEN = [
   { naam: 'smal onder en breed boven', breedtes: [1, 3] },
   { naam: 'overal even breed', breedtes: [2, 2] },
 ];
+// Wat een schermlezer bij elke schets hoort: alleen de vorm, niet welke bij het vat past.
+const VORM = {
+  '3,1': 'Schets die eerst minder steil stijgt en daarna steiler',
+  '1,3': 'Schets die eerst steil stijgt en daarna minder steil',
+  '2,2': 'Schets die steeds even steil stijgt',
+};
 const punten = (breedtes) => {
   const totaal = breedtes[0] + breedtes[1],
     t1 = (10 * breedtes[0]) / totaal;
@@ -519,7 +525,7 @@ function vatFig([onder, boven], naam) {
 
 function s428vat() {
   const V = pick(VATEN),
-    schets = (p) =>
+    schets = (p, label) =>
       contextGraph({
         schets: true,
         x: { naam: 'tijd', van: 0, tot: 10, stap: 1 },
@@ -527,7 +533,7 @@ function s428vat() {
         grafieken: [{ punten: p }],
         zeg: 'vorm',
         u: 14,
-        label: 'Schets',
+        label,
       }),
     // De drie vormen en een schets met een vlak stuk: daar staat het water stil, wat bij een open
     // kraan niet kan.
@@ -537,15 +543,20 @@ function s428vat() {
       [6, 3],
       [10, 6],
     ],
-    goed = punten(V.breedtes),
-    anderen = VATEN.filter((x) => x !== V).map((x) => punten(x.breedtes)),
-    opts = [goed, ...anderen, vlak].map(schets),
+    vormen = [V, ...VATEN.filter((x) => x !== V)],
+    opts = [
+      ...vormen.map((x) => schets(punten(x.breedtes), VORM[x.breedtes.join()])),
+      schets(vlak, 'Schets die stijgt, een tijd horizontaal loopt en weer stijgt'),
+    ],
     mc = MC(opts, 0),
     traps = [
       {
         id: 'vorm-omgedraaid',
         f: (v) => v[0] === opts[1] || v[0] === opts[2],
-        m: 'In een smal stuk stijgt het water snel, in een breed stuk langzaam. Let ook op de volgorde: eerst vult het onderste stuk.',
+        m:
+          V.breedtes[0] === V.breedtes[1]
+            ? 'Het vat is overal even breed, dus het water stijgt steeds even snel.'
+            : 'In een smal stuk stijgt het water snel, in een breed stuk langzaam. Let ook op de volgorde: eerst vult het onderste stuk.',
       },
       {
         id: 'water-staat-stil',

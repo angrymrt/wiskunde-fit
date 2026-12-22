@@ -641,7 +641,9 @@ function s35snijden() {
     ({ a, b, c, d: vast, n }) =>
       b % 2 === 0 && (a * n + b) % 2 === 0 && a * 8 + b <= 22 && c * 8 + vast <= 24,
   );
-  const y = a * n + b,
+  // 1 · u schrijf je als u.
+  const keer = (p) => (p === 1 ? `${n}` : `${p} · ${n}`),
+    y = a * n + b,
     fig = graph({
       xr: [0, 8],
       yr: [0, 12],
@@ -678,7 +680,7 @@ function s35snijden() {
     ),
     steps: [
       `De lijnen snijden elkaar bij ${K.x} = ${n} en b = ${y}.`,
-      `Controle: A geeft ${a} · ${n} + ${b} = ${y}, en B geeft ${c} · ${n} + ${vast} = ${y}.`,
+      `Controle: A geeft ${keer(a)} + ${b} = ${y}, en B geeft ${keer(c)} + ${vast} = ${y}.`,
       `Rechts van het snijpunt ligt de lijn van A onder die van B, dus bij meer ${K.een} is A goedkoper.`,
     ],
     traps: [

@@ -658,7 +658,8 @@ function s423drie() {
         { a: 0, b: c, name: 'h', c: 3, at: xr[0] + 0.8 },
       ],
       coords: false,
-      label: 'De grafieken van f, g en h in een rooster',
+      // Ook voor een schermlezer: beide paren snijpunten, zodat je nog moet kiezen.
+      label: `De grafieken van f, g en h in een rooster. f en g snijden elkaar bij x = ${mn(r)} en x = ${mn(s)}. f en h snijden elkaar bij x = ${mn(t)} en x = ${mn(u)}`,
     }),
     andere = welke === 'g' ? 'h' : 'g';
   return {
@@ -711,18 +712,15 @@ function s423drie() {
 const VERLOOP = [
   {
     t: 'De grafiek laat zien hoe warm het in een kas is, t uur na zonsopkomst. h is de temperatuur boven de 10 °C, in graden.',
-    wat: 'temperatuur',
-    eenheid: 'graden boven de 10 °C',
+    wat: 'de temperatuur',
   },
   {
     t: 'De grafiek laat zien hoeveel mensen in een zwembad zijn, t uur na het openen. h is het aantal in tientallen.',
-    wat: 'aantal bezoekers',
-    eenheid: 'tientallen',
+    wat: 'het aantal bezoekers',
   },
   {
     t: 'De grafiek laat zien hoe hoog het water in een geul staat, t uur na middernacht. h is de hoogte in decimeter.',
-    wat: 'waterhoogte',
-    eenheid: 'decimeter',
+    wat: 'de waterhoogte',
   },
 ];
 
@@ -750,7 +748,7 @@ function s424tijd() {
       curves: [{ abc: L, c: 1 }],
       lines: [{ a: 0, b: c, c: 2 }],
       coords: false,
-      label: `De grafiek van de ${verhaal.wat} met de lijn h = ${c}`,
+      label: `De grafiek van ${verhaal.wat} met de lijn h = ${c}`,
     });
   return {
     q: T(

@@ -616,9 +616,9 @@ const VAST = [
   {
     wat: 'Op een rommelmarkt verdient een klas in euro',
     x1: 'p',
-    x2: 'b',
+    x2: 's',
     een: 'puzzels',
-    twee: 'boeken',
+    twee: 'strips',
   },
   {
     wat: 'Een bestelling bij een bakker kost in euro',
@@ -666,7 +666,9 @@ function s427vast() {
       },
     ],
     // Vul beide aantallen in de eerste formule in en vergelijk.
-    v: () => a * n + b * m === uit && invullen(antwoord, { [c.x2]: m }) === uit,
+    v: () =>
+      invullen(`${a}${c.x1} + ${b}${c.x2}`, { [c.x1]: n, [c.x2]: m }) === uit &&
+      invullen(antwoord, { [c.x2]: m }) === uit,
   });
 }
 
