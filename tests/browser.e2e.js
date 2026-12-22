@@ -4410,8 +4410,8 @@ test('de pagina van een hoofdstuk: lezen, kiezen en oefenen (#25)', async () => 
     assert.match(await p.textContent('main'), /Wat ontbreekt: /, 'wat deels kan, staat erbij');
     assert.equal(await stof(), null, 'alleen kijken kiest niets');
     // De pagina zegt ook wat nog niet kan, bij een hoofdstuk dat deels gedekt is.
-    await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-3/hoofdstuk-3'));
-    assert.match(await p.textContent('main'), /Pythagoras .* nog niet oefenen/);
+    await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-3/hoofdstuk-7'));
+    assert.match(await p.textContent('main'), /Toon aan .* nog niet oefenen/);
     await p.goto(at(hoofdstuk));
     await p.waitForSelector('[data-act="chapteroefen"]');
     // Het vinkje kiest het hele hoofdstuk en maakt het je boek, en klik je weer, dan gaat het eruit.
@@ -4913,7 +4913,8 @@ const LIMITS = {
   // Hoofdstuk 7 van havo 3 (#103) voegt 33 vraagsoorten toe: Cijfers is 10,9 kB, dus de grens ging van 10,5 naar 11.
   // Hoofdstuk 5 van havo/vwo 1 (#398) voegt vraagsoorten toe: Cijfers is 11,1 kB met 365 vraagsoorten, dus de grens ging van 11 naar 11,5.
   // Hoofdstuk 6 van havo/vwo 1 (#437) bracht het op 397 vraagsoorten: Cijfers is 11,7 kB, dus de grens ging van 11,5 naar 12.
-  page: { sent: 12, why: 'een vooraf gebouwde pagina' },
+  // De niet-gedekte stof (#446) bracht het op 423 vraagsoorten: Cijfers is 12,1 kB, dus de grens ging van 12 naar 12,5.
+  page: { sent: 12.5, why: 'een vooraf gebouwde pagina' },
   // Alleen Zo maken we de vragen: alle 184 vraagsoorten en drie roosters staan erin (10,1 kB, dus de grens ging van 10 naar 10,5).
   // Rekenen met breuken (#244) voegde er zes toe (nu 200 vraagsoorten): 10,6 kB, dus de grens ging van 10,5 naar 11.
   // De puzzels (#262) voegden er vijf toe (nu 220 vraagsoorten): 11,1 kB, dus de grens ging van 11 naar 11,5.
