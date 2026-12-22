@@ -599,6 +599,191 @@ function s360oplossing() {
   };
 }
 
+// --- 423 Drie grafieken in één figuur ---
+
+function s423drie() {
+  // f is een parabool, g een lijn en h een horizontale lijn. Alle snijpunten met f zijn gehele getallen.
+  const d = until(
+    () => {
+      const { k, r, s, L, R } = kiesSnijpunten(),
+        t = ri(-5, 5),
+        u = Math.round((-2 * L[1]) / (2 * L[0])) - t,
+        c = horner(L, t);
+      return { k, r, s, L, R, t: Math.min(t, u), u: Math.max(t, u), c };
+    },
+    ({ k, r, s, L, t, u, c }) => {
+      const xs = [r, s, t, u];
+      return (
+        t < u &&
+        near(horner(L, u), c) &&
+        near(horner(L, t), c) &&
+        Number.isInteger(c) &&
+        c !== 0 &&
+        Math.abs(c) <= 6 &&
+        !(t === r && u === s) &&
+        Math.max(...xs) - Math.min(...xs) <= 9 &&
+        Math.abs(k) >= 0.5 &&
+        [r, s].every((x) => Math.abs(horner(L, x)) <= 7)
+      );
+    },
+  );
+  const { k, r, s, L, R, t, u, c } = d,
+    welke = pick(['g', 'h']),
+    s0 = pick(SIG),
+    vorm = vormVan(k, s0),
+    kant = s0 === '>' ? 'boven' : 'onder',
+    [a, b] = welke === 'g' ? [r, s] : [t, u],
+    [c1, c2] = welke === 'g' ? [t, u] : [r, s],
+    onder = welke === 'g' ? (x) => horner(R, x) : () => c,
+    wat = `f(x) ${s0} ${welke}(x) betekent: de grafiek van f ligt ${kant} de grafiek van ${welke}`,
+    xs = [r, s, t, u, 0],
+    xr = [Math.min(...xs) - 1, Math.max(...xs) + 1],
+    ys = [horner(L, r), horner(L, s), c, horner(L, -L[1] / (2 * L[0])), 0],
+    yr = [
+      Math.max(-8, Math.floor(Math.min(...ys)) - 1),
+      Math.min(9, Math.ceil(Math.max(...ys)) + 2),
+    ],
+    fig = graph({
+      xr,
+      yr,
+      u: Math.min(24, Math.floor(270 / (xr[1] - xr[0]))),
+      curves: [{ abc: L, name: 'f', c: 1 }],
+      lines: [
+        { a: R[1], b: R[2], name: 'g', c: 2 },
+        { a: 0, b: c, name: 'h', c: 3 },
+      ],
+      coords: false,
+      label: 'De grafieken van f, g en h in een rooster',
+    }),
+    andere = welke === 'g' ? 'h' : 'g';
+  return {
+    q: T(
+      `In de figuur staan de grafieken van f, g en h. Los op: f(x) ${s0} ${welke}(x). Lees eerst af waar f(x) = ${welke}(x) is. Kies daarna de notatie: op de puntjes komen die getallen, van klein naar groot.`,
+    ),
+    fig,
+    fields: [
+      { ...orFields([a, b])[0], pre: `f(x) = ${welke}(x) geeft x =` },
+      orFields([a, b])[1],
+      puntjesVeld(`Dus f(x) ${s0} ${welke}(x) geeft`, vorm),
+    ],
+    compact: true,
+    hint: T(
+      `Er staan drie grafieken. Kijk alleen naar f en ${welke}. Bij f(x) ${s0} ${welke}(x) zoek je waar de grafiek van f ${kant} die van ${welke} ligt.`,
+    ),
+    steps: [
+      `f(x) = ${welke}(x) geeft x = ${a} ∨ x = ${b}`,
+      `De grafiek van f ligt ${kant} de grafiek van ${welke} ${waar(vorm, a, b)}.`,
+      'Uit de figuur volgt:',
+      H(intervalFig(vorm, a, b)),
+      `Dus f(x) ${s0} ${welke}(x) geeft ${notatie(vorm, a, b)}.`,
+    ],
+    traps: [
+      ...(zelfde([c1, c2], [a, b])
+        ? []
+        : [
+            {
+              id: 'verkeerde-grafiek',
+              f: (v) => zelfde([v[0], v[1]], [c1, c2]),
+              m: `Dat zijn de snijpunten van f met ${andere}. Hier vergelijk je f met ${welke}.`,
+            },
+          ]),
+      ...vormTraps(2, vorm, PUNTJES, wat),
+    ],
+    rek: 'simpel',
+    // Vul de formules in, links van a, tussen a en b en rechts van b.
+    v: () =>
+      [a, b].every((x) => near(horner(L, x), onder(x))) &&
+      [a - 0.5, (a + b) / 2, b + 0.5].every(
+        (x) =>
+          (s0 === '>' ? horner(L, x) > onder(x) : horner(L, x) < onder(x)) ===
+          voldoet(vorm, a, b, x),
+      ),
+  };
+}
+
+// --- 424 Een tijd aflezen uit een grafiek ---
+
+const VERLOOP = [
+  {
+    t: 'De grafiek laat zien hoe warm het in een kas is, t uur na zonsopkomst. h is de temperatuur boven de 10 °C, in graden.',
+    wat: 'temperatuur',
+    eenheid: 'graden boven de 10 °C',
+  },
+  {
+    t: 'De grafiek laat zien hoeveel mensen in een zwembad zijn, t uur na het openen. h is het aantal in tientallen.',
+    wat: 'aantal bezoekers',
+    eenheid: 'tientallen',
+  },
+  {
+    t: 'De grafiek laat zien hoe hoog het water in een geul staat, t uur na middernacht. h is de hoogte in decimeter.',
+    wat: 'waterhoogte',
+    eenheid: 'decimeter',
+  },
+];
+
+function s424tijd() {
+  const verhaal = pick(VERLOOP);
+  const { k, r, s, c } = until(
+    () => {
+      const r = ri(1, 4);
+      return { k: pick([-0.25, -0.5, -1]), r, s: r + ri(3, 7), c: ri(3, 6) };
+    },
+    ({ k, r, s, c }) => {
+      const top = c - (k * (s - r) ** 2) / 4;
+      return r + s <= 13 && top >= c + 1.5 && top <= 11 && c + k * r * s >= 0;
+    },
+  );
+  const L = [k, -k * (r + s), k * r * s + c],
+    top = c - (k * (s - r) ** 2) / 4,
+    xr = [0, r + s],
+    fig = graph({
+      xr,
+      yr: [0, Math.ceil(top) + 1],
+      u: Math.min(26, Math.floor(270 / (r + s))),
+      xn: 't',
+      yn: 'h',
+      curves: [{ abc: L, c: 1 }],
+      lines: [{ a: 0, b: c, c: 2 }],
+      coords: false,
+      label: `De grafiek van de ${verhaal.wat} met de lijn h = ${c}`,
+    });
+  return {
+    q: T(
+      `${verhaal.t} Er staat ook een lijn bij h = ${c}. Van welk tot welk moment is h groter dan ${c}? En hoe lang duurt dat?`,
+    ),
+    fig,
+    fields: [F('van t =', r), F('tot t =', s), { ...F('dat duurt', s - r, 'uur.'), br: true }],
+    hint: T(
+      `Zoek waar de grafiek de lijn h = ${c} snijdt. Daartussen ligt de grafiek boven de lijn. De duur is het verschil tussen de twee tijden.`,
+    ),
+    steps: [
+      `De grafiek snijdt de lijn h = ${c} bij t = ${r} en t = ${s}.`,
+      `Daartussen ligt de grafiek boven de lijn, dus h > ${c} geeft ${r} < t < ${s}.`,
+      `De duur is ${s} - ${r} = ${s - r} uur.`,
+    ],
+    traps: [
+      {
+        id: 'eindtijd-als-duur',
+        f: (v) => v[2] === s && s !== s - r,
+        m: 'Dat is het eindtijdstip. De duur is het eindtijdstip min het begintijdstip.',
+      },
+      {
+        id: 'onder-de-lijn',
+        f: (v) => r + s - (s - r) !== s - r && v[2] === r + s - (s - r),
+        m: 'Je hebt de tijd geteld waarin de grafiek onder de lijn ligt. Kijk waar hij erboven ligt.',
+      },
+    ],
+    rek: 'simpel',
+    // Vul de formule in: op r en s is h gelijk aan c, ertussen hoger en erbuiten lager.
+    v: () =>
+      near(horner(L, r), c) &&
+      near(horner(L, s), c) &&
+      horner(L, (r + s) / 2) > c &&
+      horner(L, r - 0.5) < c &&
+      horner(L, s + 0.5) < c,
+  };
+}
+
 export default {
   slug: 'ongelijkheden-en-grafieken',
   title: 'Ongelijkheden en grafieken',
@@ -616,6 +801,8 @@ export default {
     [358, 'f(x) > g(x) bij een schets', s358lijnSchets],
     [359, 'f(x) > c met een hulplijn', s359hulplijn],
     [360, 'Is het een oplossing?', s360oplossing],
+    [423, 'Drie grafieken in één figuur', s423drie],
+    [424, 'Een tijd aflezen uit een grafiek', s424tijd],
   ],
   learn: [
     {

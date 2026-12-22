@@ -417,4 +417,6 @@ export default {
   420: 's420haakjes',
   421: 's421wortelKwadraat',
   422: 's422stang',
+  423: 's423drie',
+  424: 's424tijd',
 };

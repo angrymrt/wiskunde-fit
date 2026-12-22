@@ -200,9 +200,7 @@ export default {
         [
           '7.4',
           'Ongelijkheden oplossen met behulp van grafieken',
-          [353, 354, 355, 356, 357, 358, 359, 360],
-          'deels',
-          'Drie grafieken in één figuur vergelijken en een tijdsinterval aflezen uit een grafiek kun je hier nog niet oefenen.',
+          [353, 354, 355, 356, 357, 358, 359, 360, 423, 424],
         ],
         [
           '7.5',
