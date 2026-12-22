@@ -2,6 +2,15 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.44.0
+
+### Nieuw
+
+- **Meer oefenen bij paragrafen waar nog iets ontbrak.** Voor Getal & Ruimte, 13e editie:
+  - Havo/vwo 1, hoofdstuk 3: een formule bij een patroon van lucifers, twee formules in één figuur, één letter vastzetten en een vat vullen met water.
+  - Havo/vwo 1, hoofdstuk 6: handig kwadrateren, haakjes zetten, het kwadraat van een wortel, stangen onder een boog, keer en plus door elkaar en verhalen en formules met letters.
+  - Havo 3, hoofdstuk 3, 4 en 7: een vergelijking met de stelling van Pythagoras, een samengesteld staafdiagram, drie grafieken in één figuur en een tijd aflezen uit een grafiek.
+
 ## 1.43.0
 
 ### Nieuw
