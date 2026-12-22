@@ -1767,11 +1767,27 @@
       "exact": true
     },
     "423": {
-      "aantal": 19896,
+      "aantal": 6112,
       "exact": true
     },
     "424": {
       "aantal": 117,
+      "exact": true
+    },
+    "425": {
+      "aantal": 20,
+      "exact": true
+    },
+    "426": {
+      "aantal": 54,
+      "exact": true
+    },
+    "427": {
+      "aantal": 13860,
+      "exact": true
+    },
+    "428": {
+      "aantal": 3,
       "exact": true
     }
   }

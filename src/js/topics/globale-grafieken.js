@@ -6,6 +6,7 @@ import { ri, pick, coin, until, near } from '../math.js';
 import { MC, H } from './shared.js';
 import { T } from '../typeset.js';
 import { contextGraph } from '../grafiekfiguren.js';
+import { geo } from '../figures.js';
 
 const figbox = (svg) => `<div class="figbox">${svg}</div>`;
 const NAMEN = ['Noor', 'Daan', 'Sem', 'Lotte', 'Yara', 'Milan', 'Fenna', 'Ilias', 'Saar', 'Jesse'];
@@ -476,6 +477,115 @@ const UITLEG_SCHETS = contextGraph({
   u: 20,
 });
 
+// --- 428 Een vat vullen met water: welke grafiek hoort bij de vorm? ---
+
+// Een vat in stukken van onder naar boven, elk met een breedte. Bij een vaste kraan stijgt het water
+// in een smal stuk snel en in een breed stuk langzaam: de tijd voor een stuk is breedte × hoogte.
+const VATEN = [
+  { naam: 'breed onder en smal boven', breedtes: [3, 1] },
+  { naam: 'smal onder en breed boven', breedtes: [1, 3] },
+  { naam: 'overal even breed', breedtes: [2, 2] },
+];
+const punten = (breedtes) => {
+  const totaal = breedtes[0] + breedtes[1],
+    t1 = (10 * breedtes[0]) / totaal;
+  return [
+    [0, 0],
+    [t1, 3],
+    [10, 6],
+  ];
+};
+function vatFig([onder, boven], naam) {
+  const W = 3,
+    b1 = onder * 0.8,
+    b2 = boven * 0.8;
+  return geo({
+    pts: {
+      A: [(W - b1) / 2, 0],
+      B: [(W + b1) / 2, 0],
+      C: [(W + b1) / 2, 2],
+      D: [(W + b2) / 2, 2],
+      E: [(W + b2) / 2, 4],
+      F: [(W - b2) / 2, 4],
+      G: [(W - b2) / 2, 2],
+      H: [(W - b1) / 2, 2],
+    },
+    segs: ['AB', 'BC', 'CD', 'DE', 'FG', 'GH', 'HA'],
+    hide: 'ABCDEFGH',
+    maxH: 180,
+    desc: `Een vat dat van boven open is, ${naam}. Beide stukken zijn even hoog.`,
+  });
+}
+
+function s428vat() {
+  const V = pick(VATEN),
+    schets = (p) =>
+      contextGraph({
+        schets: true,
+        x: { naam: 'tijd', van: 0, tot: 10, stap: 1 },
+        y: { naam: 'waterhoogte', van: 0, tot: 7, stap: 1 },
+        grafieken: [{ punten: p }],
+        zeg: 'vorm',
+        u: 14,
+        label: 'Schets',
+      }),
+    // De drie vormen en een schets met een vlak stuk: daar staat het water stil, wat bij een open
+    // kraan niet kan.
+    vlak = [
+      [0, 0],
+      [4, 3],
+      [6, 3],
+      [10, 6],
+    ],
+    goed = punten(V.breedtes),
+    anderen = VATEN.filter((x) => x !== V).map((x) => punten(x.breedtes)),
+    opts = [goed, ...anderen, vlak].map(schets),
+    mc = MC(opts, 0),
+    traps = [
+      {
+        id: 'vorm-omgedraaid',
+        f: (v) => v[0] === opts[1] || v[0] === opts[2],
+        m: 'In een smal stuk stijgt het water snel, in een breed stuk langzaam. Let ook op de volgorde: eerst vult het onderste stuk.',
+      },
+      {
+        id: 'water-staat-stil',
+        f: (v) => v[0] === opts[3],
+        m: 'De kraan blijft open, dus het water blijft stijgen. Een horizontaal stuk kan niet.',
+      },
+    ];
+  const [o, b] = V.breedtes,
+    stappen =
+      o === b
+        ? ['Het vat is overal even breed. Dan stijgt het water steeds even snel: een rechte lijn.']
+        : [
+            `Het onderste stuk is ${o > b ? 'breed' : 'smal'}, dus daar stijgt het water ${o > b ? 'langzaam' : 'snel'}.`,
+            `Het bovenste stuk is ${o > b ? 'smal' : 'breed'}, dus daar stijgt het water ${o > b ? 'sneller' : 'langzamer'}.`,
+          ];
+  return {
+    q: T(
+      'Water uit een kraan loopt met een vaste snelheid in dit vat. Welke globale grafiek van de waterhoogte hoort erbij?',
+    ),
+    fig: vatFig(V.breedtes, V.naam),
+    mc,
+    hint: T(
+      'Kijk naar de breedte. Hoe smaller het vat, hoe sneller het water stijgt, en hoe steiler de grafiek. Het water vult het vat van onder naar boven.',
+    ),
+    steps: [...stappen, H(`<div class="figbox">${opts[0]}</div>`)],
+    traps,
+    // Leest de helling van de twee stukken uit de pixels van de goede schets en vergelijkt die met de
+    // breedtes: een smaller stuk hoort steiler te zijn.
+    v: () => {
+      const P = pixels(mc.opts[mc.a]),
+        helling = (i) => (P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0]);
+      return (
+        P.length === 3 &&
+        near(helling(0) * o, helling(1) * b, 0.05) &&
+        new Set(mc.opts).size === opts.length
+      );
+    },
+  };
+}
+
 export default {
   slug: 'globale-grafieken',
   title: 'Globale grafieken',
@@ -487,6 +597,7 @@ export default {
   skills: [
     [228, 'Stijgend, dalend of constant', s32globaal],
     [229, 'Globale grafiek bij een verhaal', s32verhaal],
+    [428, 'Een vat vullen met water', s428vat],
   ],
   learn: [
     {

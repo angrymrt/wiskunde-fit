@@ -8,6 +8,7 @@ import { F, H } from './shared.js';
 import { T } from '../typeset.js';
 import { SOORTEN, tekenAf, tekenFig } from '../tekenvragen.js';
 import { contextGraph, leesGrafiek } from '../grafiekfiguren.js';
+import { graph } from '../figures.js';
 
 const figbox = (svg) => `<div class="figbox">${svg}</div>`;
 const en = (L) => (L.length > 1 ? `${L.slice(0, -1).join(', ')} en ${L[L.length - 1]}` : L[0]);
@@ -611,6 +612,93 @@ const UITLEG_DALEND = contextGraph({
   zeg: 'punten',
 });
 
+// --- 426 Twee formules in één figuur: waar kosten ze evenveel? ---
+
+const KEUZES = [
+  { waar: 'Voor het huren van een kano', x: 'u', xl: 'aantal uren', een: 'uren' },
+  { waar: 'Voor het gebruik van een klimwand', x: 'k', xl: 'aantal keren', een: 'keren' },
+  { waar: 'Voor het huren van een tennisbaan', x: 'u', xl: 'aantal uren', een: 'uren' },
+];
+
+function s35snijden() {
+  const K = pick(KEUZES);
+  // A heeft het hoogste vaste bedrag en het laagste bedrag per keer. Op het snijpunt is n geheel en
+  // het bedrag even, zodat het op een roosterpunt ligt (1 hokje is 2 euro).
+  const {
+    a,
+    b,
+    c,
+    d: vast,
+    n,
+  } = until(
+    () => {
+      const a = ri(1, 2),
+        c = a + ri(1, 2),
+        n = ri(2, 6),
+        vast = 2 * ri(0, 3);
+      return { a, c, n, d: vast, b: vast + (c - a) * n };
+    },
+    ({ a, b, c, d: vast, n }) =>
+      b % 2 === 0 && (a * n + b) % 2 === 0 && a * 8 + b <= 22 && c * 8 + vast <= 24,
+  );
+  const y = a * n + b,
+    fig = graph({
+      xr: [0, 8],
+      yr: [0, 12],
+      u: 26,
+      ys: 2,
+      xn: K.x,
+      yn: 'b',
+      coords: false,
+      lines: [
+        { a, b, name: 'A', c: 1 },
+        { a: c, b: vast, name: 'B', c: 2 },
+      ],
+      label: 'De grafieken van A en B in een rooster. Eén hokje omhoog is 2 euro.',
+    });
+  const term = (p, q) => `${q ? `${q} + ` : ''}${p === 1 ? '' : p}${K.x}`;
+  return {
+    q: T(
+      `${K.waar} zijn er twee tarieven. Het bedrag b in euro is bij tarief A: b = ${term(a, b)}, en bij tarief B: b = ${term(c, vast)}. Hierin is ${K.x} het ${K.xl}. De grafieken staan in de figuur, met 1 hokje omhoog = 2 euro. Bij hoeveel ${K.een} betaal je bij A en B evenveel, en hoeveel dan? Welk tarief is goedkoper bij meer ${K.een}?`,
+    ),
+    fig,
+    fields: [
+      F(`Evenveel bij`, n, `${K.een}.`),
+      { ...F('Je betaalt dan', y, 'euro.'), br: true },
+      {
+        sel: ['A', 'B'],
+        a: 'A',
+        pre: `Bij meer ${K.een} is goedkoper:`,
+        label: 'Welk tarief is goedkoper?',
+        br: true,
+      },
+    ],
+    hint: T(
+      `Zoek het punt waar de lijnen elkaar snijden. Kijk op de horizontale as naar ${K.x}, en op de verticale as naar het bedrag. Rechts van dat punt ligt de goedkoopste lijn onderaan.`,
+    ),
+    steps: [
+      `De lijnen snijden elkaar bij ${K.x} = ${n} en b = ${y}.`,
+      `Controle: A geeft ${a} · ${n} + ${b} = ${y}, en B geeft ${c} · ${n} + ${vast} = ${y}.`,
+      `Rechts van het snijpunt ligt de lijn van A onder die van B, dus bij meer ${K.een} is A goedkoper.`,
+    ],
+    traps: [
+      {
+        id: 'hokjes-als-euro',
+        f: (v) => near(v[1], y / 2) && y !== y / 2,
+        m: 'Eén hokje omhoog is 2 euro. Lees de getallen bij de as.',
+      },
+      {
+        id: 'goedkoop-omgewisseld',
+        f: (v) => v[2] === 'B',
+        m: 'Kijk rechts van het snijpunt: welke lijn ligt daar lager? Die kost minder.',
+      },
+    ],
+    rek: 'simpel',
+    // Vul de formules in: op n is A gelijk aan B, en een keer later is A goedkoper.
+    v: () => a * n + b === y && c * n + vast === y && a * (n + 1) + b < c * (n + 1) + vast,
+  };
+}
+
 export default {
   slug: 'grafiek-bij-een-formule',
   title: 'Grafiek bij een formule',
@@ -623,6 +711,7 @@ export default {
     [233, 'Tabel bij een formule', s35tabel],
     [234, 'Grafiek tekenen bij een formule', s35tekenen],
     [235, 'Formule uit een grafiek', s35formule],
+    [426, 'Twee formules in één figuur', s35snijden],
   ],
   learn: [
     {

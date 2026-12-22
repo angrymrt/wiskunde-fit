@@ -419,4 +419,8 @@ export default {
   422: 's422stang',
   423: 's423drie',
   424: 's424tijd',
+  425: 's425patroon',
+  426: 's35snijden',
+  427: 's427vast',
+  428: 's428vat',
 };

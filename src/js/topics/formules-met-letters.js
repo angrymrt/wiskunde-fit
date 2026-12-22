@@ -603,6 +603,73 @@ function flNegatief() {
   };
 }
 
+// --- 427 Een formule met twee letters waarin je er één vastzet ---
+
+const VAST = [
+  {
+    wat: 'Een dagje uit naar een museum kost in euro',
+    x1: 'v',
+    x2: 'k',
+    een: 'volwassenen',
+    twee: 'kinderen',
+  },
+  {
+    wat: 'Op een rommelmarkt verdient een klas in euro',
+    x1: 'p',
+    x2: 'b',
+    een: 'puzzels',
+    twee: 'boeken',
+  },
+  {
+    wat: 'Een bestelling bij een bakker kost in euro',
+    x1: 't',
+    x2: 'c',
+    een: 'taarten',
+    twee: 'cakes',
+  },
+];
+
+function s427vast() {
+  const c = pick(VAST),
+    a = ri(4, 12),
+    b = pick([2, 3, 4, 5, 6, 7, 8, 9].filter((x) => x !== a)),
+    n = ri(2, 8),
+    m = ri(3, 12),
+    antwoord = `${a * n} + ${b}${c.x2}`,
+    uit = a * n + b * m;
+  return metUitdrukking({
+    q: T(
+      `${c.wat}: B = ${a}${c.x1} + ${b}${c.x2}. Hierin is ${c.x1} het aantal ${c.een} en ${c.x2} het aantal ${c.twee}. Er zijn ${n} ${c.een}. Schrijf de formule voor B met alleen ${c.x2}. Bereken daarna B bij ${m} ${c.twee}.`,
+    ),
+    fields: [
+      UF('B =', antwoord, { letters: c.x2, links: 'B', kort: true, zonderRekenen: false }),
+      { ...F(`Bij ${m} ${c.twee} is B =`, uit), br: true },
+    ],
+    hint: T(
+      `Vul het aantal ${c.een} in voor ${c.x1} en reken dat stuk uit. De letter ${c.x2} blijft staan. Vul daarna ${m} in voor ${c.x2}.`,
+    ),
+    steps: [
+      `${c.x1} = ${n} geeft B = ${a} · ${n} + ${b}${c.x2}`,
+      `B = ${a * n} + ${b}${c.x2}`,
+      `${c.x2} = ${m} geeft B = ${a * n} + ${b} · ${m} = ${uit}`,
+    ],
+    traps: [
+      {
+        id: 'verkeerde-letter-vastgezet',
+        als: `${a}${c.x2} + ${b * n}`,
+        m: `Zet het aantal ${c.een} bij ${c.x1}, niet bij ${c.x2}.`,
+      },
+      {
+        id: 'getallen-opgeteld',
+        als: `${a * n + b}${c.x2}`,
+        m: 'Een los getal en een term met een letter kun je niet samennemen.',
+      },
+    ],
+    // Vul beide aantallen in de eerste formule in en vergelijk.
+    v: () => a * n + b * m === uit && invullen(antwoord, { [c.x2]: m }) === uit,
+  });
+}
+
 export default {
   slug: 'formules-met-letters',
   title: 'Formules met letters',
@@ -618,6 +685,7 @@ export default {
     [141, 'Letter terugrekenen', flBack],
     [142, 'Formule met twee letters', flTwo],
     [236, 'Negatief invullen', flNegatief],
+    [427, 'Eén letter vastzetten', s427vast],
   ],
   learn: [
     {

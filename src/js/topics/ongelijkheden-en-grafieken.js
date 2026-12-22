@@ -611,7 +611,7 @@ function s423drie() {
         c = horner(L, t);
       return { k, r, s, L, R, t: Math.min(t, u), u: Math.max(t, u), c };
     },
-    ({ k, r, s, L, t, u, c }) => {
+    ({ k, r, s, L, R, t, u, c }) => {
       const xs = [r, s, t, u];
       return (
         t < u &&
@@ -623,6 +623,11 @@ function s423drie() {
         !(t === r && u === s) &&
         Math.max(...xs) - Math.min(...xs) <= 9 &&
         Math.abs(k) >= 0.5 &&
+        // De lijn h raakt de top niet bijna, en g staat aan de randen los van h, zodat de namen
+        // niet op elkaar vallen.
+        Math.abs(horner(L, -L[1] / (2 * L[0])) - c) >= 1.5 &&
+        Math.abs(horner(R, Math.max(...xs, 0) + 1) - c) >= 2 &&
+        Math.abs(horner(R, Math.min(...xs, 0)) - c) >= 1.5 &&
         [r, s].every((x) => Math.abs(horner(L, x)) <= 7)
       );
     },
@@ -650,7 +655,7 @@ function s423drie() {
       curves: [{ abc: L, name: 'f', c: 1 }],
       lines: [
         { a: R[1], b: R[2], name: 'g', c: 2 },
-        { a: 0, b: c, name: 'h', c: 3 },
+        { a: 0, b: c, name: 'h', c: 3, at: xr[0] + 0.8 },
       ],
       coords: false,
       label: 'De grafieken van f, g en h in een rooster',
