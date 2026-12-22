@@ -380,13 +380,21 @@ function s412kiezen() {
 // een schermlezer kunt narekenen, en de figuur noemt de punten niet.
 
 const BEELD = { xr: [-5, 5], yr: [-5, 9], u: 22 };
+// Lijn en parabool moeten elkaar duidelijk kruisen, anders lopen ze in de figuur over elkaar heen en
+// kun je het snijpunt niet aflezen. De hoek tussen twee hellingen, in graden (x en y even groot).
+const MIN_HOEK = 20;
+const hoek = (h, k) => (Math.abs(Math.atan(h) - Math.atan(k)) * 180) / Math.PI;
 function s413snijpunten() {
-  const vorm = pick([
-    () => ({ a: 1, p: 0, c: ri(-5, 2) }),
-    () => ({ a: -1, p: 0, c: ri(0, 8) }),
-    () => ({ a: 1, p: nz(-3, 3), c: 0 }),
-    () => ({ a: 0.5, p: 0, c: ri(-4, 2) }),
-  ]);
+  // Kies de parabool in elke ronde opnieuw: bij 0,5x² past er geen schuine lijn.
+  const vorm = () =>
+    pick([
+      () => ({ a: 1, p: 0, c: ri(-5, 2) }),
+      () => ({ a: -1, p: 0, c: ri(0, 8) }),
+      () => ({ a: 1, p: nz(-3, 3), c: 0 }),
+      () => ({ a: 0.5, p: 0, c: ri(-4, 2) }),
+    ])();
+  // Een vlakke lijn kruist altijd duidelijk en zou anders de helft van de vragen zijn: nu 1 op de 5.
+  const vlak = ri(0, 4) === 0;
   const { f, x1, x2, m, b } = until(
     () => {
       const f = vorm(),
@@ -397,13 +405,17 @@ function s413snijpunten() {
     },
     ({ f, x1, x2, m, b }) =>
       x2 <= 4 &&
+      (m === 0) === vlak &&
+      // y = 0 valt precies op de x-as.
+      (m !== 0 || b !== 0) &&
       Number.isInteger(m) &&
       Math.abs(m) <= 3 &&
       Number.isInteger(b) &&
       [x1, x2].every(
         (x) => Number.isInteger(waarde(f, x)) && waarde(f, x) >= -4 && waarde(f, x) <= 8,
       ) &&
-      Math.abs(f.a * f.p * f.p + f.c) <= 8,
+      Math.abs(f.a * f.p * f.p + f.c) <= 8 &&
+      [x1, x2].every((x) => hoek(2 * f.a * (x - f.p), m) >= MIN_HOEK),
   );
   const y1 = waarde(f, x1),
     y2 = waarde(f, x2),
@@ -487,7 +499,13 @@ function s413snijpunten() {
           .filter((x) => near(narekenen(f, x), lijnY(x), 1e-9))
           .join() === `${x1},${x2}` &&
         near(lijnY(x1), y1) &&
-        near(lijnY(x2), y2)
+        near(lijnY(x2), y2) &&
+        // Ook de hoek, met de helling uit de formules zoals ze in de vraag staan.
+        [x1, x2].every(
+          (x) =>
+            hoek((narekenen(f, x + 0.001) - narekenen(f, x - 0.001)) / 0.002, lijnY(1) - lijnY(0)) >
+            MIN_HOEK - 0.1,
+        )
       );
     },
   };
