@@ -316,6 +316,38 @@ test('stappen: de laatste stap is het antwoord, en de melding zegt waar het misg
   assert.equal(anders.id, 'stap-fout');
   assert.match(anders.m, /^Het ging mis in stap 2: .*\. Kijk die stap nog eens na\.$/);
   assert.match(anders.id, VALKUIL_ID);
+  // Regels met een eigen letter rekenen elk iets anders uit: alleen de regels bij de laatste letter tellen.
+  const delen = (raw) => UITDRUKKING.delen(raw).map((d) => [d.s, d.naam, d.groep]);
+  // Ook met de letter op een eigen regel, en met = aan het begin van de volgende regel.
+  assert.deepEqual(delen('a =\n8g+5\nb = 10g\nc = 8g + 5 + 10g\n= 18g + 5'), [
+    ['8g+5', 'a', 0],
+    ['10g', 'b', 1],
+    ['8g + 5 + 10g', 'c', 2],
+    ['18g + 5', '', 2],
+  ]);
+  // Een = aan het eind van de regel koppelt de volgende regel, ook na een lege regel.
+  assert.deepEqual(delen('b = 10g\nc = 8g+5+10g =\n\n18g+6'), [
+    ['10g', 'b', 0],
+    ['8g+5+10g', 'c', 1],
+    ['18g+6', '', 1],
+  ]);
+  // Met twee letters staat een regel zonder letter en zonder = los.
+  assert.deepEqual(delen('a = 8g+5\nb = 10g\n18g+6'), [
+    ['8g+5', 'a', 0],
+    ['10g', 'b', 1],
+    ['18g+6', '', 2],
+  ]);
+  assert.equal(findTrap(q, ['b = 7a\nc = 12a^12', '7a^2']).m, 'Bij keer tel je de exponenten op.');
+  assert.equal(
+    findTrap(q, ['a = 7a\nb = 7a\n12a^12', '7a^2']).m,
+    'Bij keer tel je de exponenten op.',
+  );
+  assert.match(
+    findTrap(q, ['b = 7a\nc = 12a^12\n= 12a^12', '7a^2']).m,
+    /^Het ging mis in stap 2: /,
+  );
+  // Met één letter horen alle regels bij elkaar, ook die erboven.
+  assert.match(findTrap(q, ['12a^12\nc = 12a^12', '7a^2']).m, /^Het ging mis in de eerste stap: /);
   // Met één stap blijft alles zoals het was.
   assert.equal(findTrap(q, ['12a^12', '7a^2']).m, 'Bij keer tel je de exponenten op.');
   assert.equal(findTrap(q, ['12a', '7a^2']), null);

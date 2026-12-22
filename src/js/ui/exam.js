@@ -188,12 +188,12 @@ function answerRows({ q, vals, c }) {
     return [[null, filled(vals[0]) ? q.mc.opts[vals[0]] : typed(''), c.each[0], q.mc.opts[q.mc.a]]];
   // Een tekening (#232): een regel per deel, zoals elk punt van een kubus. Zie tekenvragen.js.
   if (q.teken) return tekenRijen(q.teken, vals[0] ?? '', c.each);
-  // Bij een parabool is het eerste punt de top.
+  // Bij een parabool is het eerste punt de top, of met parabola.eerste een andere naam, zoals Laagste punt.
   if (isDrawing(q))
     return points(q).map((k) => {
       const [x, y] = [vals[2 * k], vals[2 * k + 1]];
       return [
-        q.parabola && !k ? 'Top' : `Punt ${k + 1}`,
+        q.parabola && !k ? q.parabola.eerste || 'Top' : `Punt ${k + 1}`,
         filled(x) && filled(y)
           ? `<span class="nowrap">(${typed(x)}, ${typed(y)})</span>`
           : typed(''),

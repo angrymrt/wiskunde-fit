@@ -391,8 +391,13 @@ function lijnDesc({ lo, hi, step, lx, labeled, ticks, pts, arrows, coords }) {
 // Een getal in een vak van een puzzel, met het midden bij (cx, cy). Een heel getal staat als tekst,
 // een breuk met de teller boven de noemer, en bij een gemengd getal staan de helen ervoor. Een
 // letter (een vak dat je invult) staat cursief. g is een breuk { n, d } of een letter.
+// Een uitdrukking in een vak, zoals { u: '3x + 2y' } in een letterpiramide (#437): de letters cursief en
+// een min als het teken −.
+const uitdrukkingSVG = (s) =>
+  esc(s.replace(/-/g, '−')).replace(/[a-z]+/g, (l) => `<tspan class="ti">${l}</tspan>`);
 const vakBreedte = (g) => {
   if (typeof g === 'string') return 12;
+  if (g.u != null) return 7.5 * g.u.length;
   if (g.d === 1) return 8 * num(g.n).length;
   const a = Math.abs(g.n),
     w = Math.floor(a / g.d),
@@ -402,6 +407,8 @@ const vakBreedte = (g) => {
 function vakGetal(g, cx, cy) {
   if (typeof g === 'string')
     return `<text class="ti" text-anchor="middle" x="${f1(cx)}" y="${f1(cy + 5)}">${esc(g)}</text>`;
+  if (g.u != null)
+    return `<text text-anchor="middle" x="${f1(cx)}" y="${f1(cy + 5)}">${uitdrukkingSVG(g.u)}</text>`;
   if (g.d === 1)
     return `<text text-anchor="middle" x="${f1(cx)}" y="${f1(cy + 5)}">${num(g.n)}</text>`;
   const a = Math.abs(g.n),
@@ -420,6 +427,7 @@ function vakGetal(g, cx, cy) {
 // breuk, net als in de figuur.
 const zeg = (g) => {
   if (typeof g === 'string') return `vak ${g}`;
+  if (g.u != null) return g.u.replace(/-/g, '−');
   if (g.d === 1) return num(g.n);
   const a = Math.abs(g.n),
     w = Math.floor(a / g.d);
@@ -427,11 +435,12 @@ const zeg = (g) => {
 };
 
 // Een getallenpiramide: rijen[0] is de onderste laag, en elke laag heeft een vak minder dan de laag
-// eronder, tot het ene vak bovenaan. Een vak is een breuk { n, d } uit Q, of een letter als de
-// leerling het vak invult. De vakken zijn allemaal even breed: zo breed als het breedste getal, met
+// eronder, tot het ene vak bovenaan. Een vak is een breuk { n, d } uit Q, een letter als de
+// leerling het vak invult, of een uitdrukking { u: '3x + 2y' } in een letterpiramide; naam is dan
+// 'letterpiramide'. De vakken zijn allemaal even breed: zo breed als het breedste getal, met
 // ruimte aan beide kanten. Een piramide van vier lagen met getallen van drie cijfers is zo ongeveer
 // 230 pixels breed, en past op een telefoon van 320 pixels breed.
-function piramideFig(rijen, { desc } = {}) {
+function piramideFig(rijen, { desc, naam = 'getallenpiramide' } = {}) {
   const n = rijen[0].length,
     bw = Math.max(44, ...rijen.flat().map((g) => vakBreedte(g) + 22)),
     bh = 40,
@@ -446,12 +455,12 @@ function piramideFig(rijen, { desc } = {}) {
       o += vakGetal(g, x + bw / 2, y + bh / 2);
     }),
   );
-  return svg(W, H, desc || piramideDesc(rijen), o);
+  return svg(W, H, desc || piramideDesc(rijen, naam), o);
 }
-function piramideDesc(rijen) {
+function piramideDesc(rijen, naam) {
   const n = rijen.length,
     laag = (r) => (r === 0 ? 'In de onderste laag staan' : `In laag ${r + 1} van onder staan`),
-    out = [`Een getallenpiramide met ${n} lagen.`];
+    out = [`Een ${naam} met ${n} lagen.`];
   rijen
     .slice(0, -1)
     .forEach((rij, r) => out.push(`${laag(r)} van links naar rechts ${and(rij.map(zeg))}.`));

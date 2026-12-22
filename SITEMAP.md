@@ -2,7 +2,7 @@
 
 Dit bestand wordt gemaakt door `scripts/sitemap-md.js` uit `src/js/routes.js` en `src/js/pages.js`. Wijzig het niet met de hand: draai `node scripts/sitemap-md.js`. `npm test` faalt als het niet meer klopt.
 
-183 adressen in totaal, waarvan 108 vooraf gebouwd en in `sitemap.xml`. De rest is een schil met `noindex`.
+194 adressen in totaal, waarvan 114 vooraf gebouwd en in `sitemap.xml`. De rest is een schil met `noindex`.
 
 ## De adresboom
 
@@ -13,7 +13,7 @@ flowchart LR
   mapping["<b>Methode-indeling</b><br/>/methode-indeling/‹methode-indeling›"]
   hoofdstuk["<b>Hoofdstuk</b><br/>/methode-indeling/‹methode-indeling›/hoofdstuk-‹n›"]
   domain["<b>Domein (7)</b><br/>/‹domein›"]
-  topic["<b>Onderwerp, uitleg (70)</b><br/>/‹onderwerp›"]
+  topic["<b>Onderwerp, uitleg (75)</b><br/>/‹onderwerp›"]
   topicoefen["<b>Onderwerp, oefenen</b><br/>/‹onderwerp›/oefenen"]
   stof["<b>Mijn stof</b><br/>/mijn-stof"]
   stofoefen["<b>Mijn stof, oefenen</b><br/>/mijn-stof/oefenen"]
@@ -36,11 +36,11 @@ In elk blokje staat de soort pagina dik en daaronder het adres. De pijlen volgen
 | --- | --- | --- | --- | --- |
 | Home | `/` | 1 | ja | ui/home.js |
 | Domein | `/<domein>` | 7 | ja | ui/home.js |
-| Onderwerp, met uitleg | `/<onderwerp>` | 70 | ja | ui/topic.js |
-| Onderwerp, oefenen | `/<onderwerp>/oefenen` | 70 | nee, noindex | ui/topic.js, ui/question-form.js |
+| Onderwerp, met uitleg | `/<onderwerp>` | 75 | ja | ui/topic.js |
+| Onderwerp, oefenen | `/<onderwerp>/oefenen` | 75 | nee, noindex | ui/topic.js, ui/question-form.js |
 | Kies uit je boek | `/methode-indeling` | 1 | ja | ui/stof.js |
 | Methode-indeling | `/methode-indeling/<methode-indeling>` | 4 | ja | ui/stof.js |
-| Hoofdstuk | `/methode-indeling/<methode-indeling>/hoofdstuk-<n>` | 20 | ja | ui/stof.js |
+| Hoofdstuk | `/methode-indeling/<methode-indeling>/hoofdstuk-<n>` | 21 | ja | ui/stof.js |
 | Mijn stof | `/mijn-stof, /mijn-stof/oefenen` | 2 | nee, noindex | ui/stof.js |
 | Proeftoets | `/proeftoets, /proeftoets/uitslag, /proeftoets/klaar` | 3 | nee, noindex | ui/exam.js |
 | Informatie | `/over, /privacy, /contact, /cijfers, /zo-maken-we-vragen` | 5 | ja | ui/layout.js, ui/cijfers.js, ui/vragen.js |
@@ -48,8 +48,8 @@ In elk blokje staat de soort pagina dik en daaronder het adres. De pijlen volgen
 
 Hoofdmenu: Home (/), Mijn stof (/mijn-stof), Proeftoets (/proeftoets). Per menupunt:
 
-- Menu home: 148 pagina’s
-- Menu stof: 27 pagina’s
+- Menu home: 158 pagina’s
+- Menu stof: 28 pagina’s
 - Zonder menupunt: 5 pagina’s
 - Menu toets: 3 pagina’s
 
@@ -158,7 +158,7 @@ Er staat nu niets gepland.
 
 Per domein de onderwerpen in de volgorde van de site, met het adres van de uitleg. Het oefenscherm is steeds dat adres met `/oefenen` erachter.
 
-### Getallen en rekenen (`/getallen-en-rekenen`, 10 onderwerpen)
+### Getallen en rekenen (`/getallen-en-rekenen`, 11 onderwerpen)
 
 - Rekenvolgorde: `/rekenvolgorde`
 - Breuken: `/breuken`
@@ -170,6 +170,7 @@ Per domein de onderwerpen in de volgorde van de site, met het adres van de uitle
 - Afronden: `/afronden`
 - Rekenhulp en schatten: `/rekenhulp-en-schatten`
 - Rekenen in situaties: `/rekenen-in-situaties`
+- Kwadraten en wortels: `/kwadraten-en-wortels`
 
 ### Verhoudingen en procenten (`/verhoudingen-en-procenten`, 4 onderwerpen)
 
@@ -178,8 +179,10 @@ Per domein de onderwerpen in de volgorde van de site, met het adres van de uitle
 - Percentages berekenen: `/percentages-berekenen`
 - Evenredig en omgekeerd evenredig: `/evenredig-en-omgekeerd-evenredig`
 
-### Rekenen met letters (`/rekenen-met-letters`, 6 onderwerpen)
+### Rekenen met letters (`/rekenen-met-letters`, 8 onderwerpen)
 
+- Producten en gelijke termen: `/producten-en-gelijke-termen`
+- Optellen en aftrekken met letters: `/optellen-en-aftrekken-met-letters`
 - Ontbinden in factoren: `/ontbinden-in-factoren`
 - Haakjes wegwerken: `/haakjes-wegwerken`
 - Herleiden: `/herleiden`
@@ -187,7 +190,7 @@ Per domein de onderwerpen in de volgorde van de site, met het adres van de uitle
 - Breuken met letters: `/breuken-met-letters`
 - Wortels herleiden: `/wortels-herleiden`
 
-### Formules en grafieken (`/formules-en-grafieken`, 14 onderwerpen)
+### Formules en grafieken (`/formules-en-grafieken`, 16 onderwerpen)
 
 - Coördinaten en assenstelsels: `/coordinaten-en-assenstelsels`
 - Grafieken lezen en tekenen: `/grafieken-lezen-en-tekenen`
@@ -195,6 +198,8 @@ Per domein de onderwerpen in de volgorde van de site, met het adres van de uitle
 - Woordformules: `/woordformules`
 - Formules met letters: `/formules-met-letters`
 - Grafiek bij een formule: `/grafiek-bij-een-formule`
+- Kwadratische formules: `/kwadratische-formules`
+- Parabolen tekenen en aflezen: `/parabolen-tekenen-en-aflezen`
 - Rekenen met een formule: `/rekenen-met-een-formule`
 - Lineaire grafieken tekenen: `/lineaire-grafieken-tekenen`
 - Lineaire formule opstellen: `/lineaire-formule-opstellen`

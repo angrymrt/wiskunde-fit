@@ -2,6 +2,24 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.42.0
+
+### Nieuw
+
+- **Hoofdstuk 6 van havo/vwo 1: kwadraten, formules en letters.** Voor Getal & Ruimte, 13e editie, kun je nu bij alle paragrafen van hoofdstuk 6 oefenen, met hints en uitwerkingen. Er zijn vijf nieuwe onderwerpen:
+  - Kwadraten en wortels (paragraaf 6.1).
+  - Kwadratische formules (paragraaf 6.2).
+  - Parabolen tekenen en aflezen (paragraaf 6.3).
+  - Producten en gelijke termen (paragraaf 6.4).
+  - Optellen en aftrekken met letters (paragraaf 6.5).
+
+  Bij paragraaf 6.1, 6.3, 6.4 en 6.5 kun je nog niet alles oefenen. Wat ontbreekt staat op de pagina van het hoofdstuk.
+
+### Hersteld
+
+- **Antwoord als breuk.** Moest je een antwoord als breuk geven, zoals bij rekenen met breuken (paragraaf 2.2 en 2.5 van havo/vwo 1), en typte je een afgerond kommagetal? Dan stond er dat je antwoord klopte. Dat was niet zo: een afgerond getal is niet hetzelfde als de breuk. Die melding krijg je nu niet meer.
+- **Zo lees ik het.** Begon je regels met een eigen letter, zoals `a = 8g + 5` en op de volgende regel `b = 10g`? Dan stond er onder het vak dat die aan elkaar gelijk zijn. Nu blijft je letter staan. Bij een fout antwoord zegt de site ook niet meer dat het misging in een regel met een andere letter.
+
 ## 1.41.0
 
 ### Nieuw

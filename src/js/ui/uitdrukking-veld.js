@@ -52,13 +52,19 @@ function zienHTML(waarde, links, eenRegel, functie) {
   // Bij een ontbinding telt alleen het laatste stuk: x^2 + 5x = x(x + 5) is x(x + 5).
   if (eenRegel) lijst = lijst.slice(-1);
   if (!lijst.length) return '';
+  // Een regel die met een letter begint, zoals a = 8g + 5, krijgt die letter terug, en een losse regel krijgt
+  // geen =: ze zijn niet gelijk aan de regel erboven.
+  const d = eenRegel ? [] : (UITDRUKKING.delen?.(waarde) ?? []);
+  const voor = (k) => (d[k]?.naam ? `${T(`${d[k].naam} =`)} ` : k && !d[k]?.los ? '= ' : '');
+  // De letter van de laatste stap, voor de zin voor een schermlezer.
+  const van = d[d.length - 1]?.van;
   const rij = (s, k) =>
-    `<span class="uitdr-stap">${k ? '= ' : ''}${UITDRUKKING.lees(s) ? UITDRUKKING.html(s) : '<span class="muted">dit kan ik nog niet lezen</span>'}</span>`;
+    `<span class="uitdr-stap">${voor(k)}${UITDRUKKING.lees(s) ? UITDRUKKING.html(s) : '<span class="muted">dit kan ik nog niet lezen</span>'}</span>`;
   if (lijst.length === 1 && !UITDRUKKING.lees(lijst[0]))
     return '<span class="muted">Dit kan ik nog niet lezen.</span>';
   const laatste = lijst[lijst.length - 1],
     zeg = UITDRUKKING.lees(laatste)
-      ? `Zo lees ik het: ${esc(UITDRUKKING.zeg(laatste))}.`
+      ? `Zo lees ik het: ${van ? `${esc(van)} is ` : ''}${esc(UITDRUKKING.zeg(laatste))}.`
       : 'Dit kan ik nog niet lezen.';
   return `<span aria-hidden="true"><span class="muted">Zo lees ik het:</span> ${lijst.map(rij).join('')}</span><span class="sr">${lijst.length > 1 ? `Stap ${lijst.length}. ` : ''}${zeg}</span>`;
 }

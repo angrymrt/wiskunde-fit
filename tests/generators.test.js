@@ -406,7 +406,7 @@ test('bij een lijn tekenen is elk paar punten op de lijn goed', () => {
 
 test('bij een parabool tekenen is de top precies, en elk ander punt op de parabool goed', () => {
   const drawing = TOPICS.flatMap((s) => s.skills).filter((k) => makeQuestion(k, 1).parabola);
-  assert.equal(drawing.length, 2);
+  assert.equal(drawing.length, 3);
   for (const skill of drawing) {
     eachQuestion(
       TOPICS.find((t) => t.skills.includes(skill)),
@@ -1537,4 +1537,22 @@ test('de uitslag toont het antwoord bij een vorm als breuk, ook bij een grote no
   // Zonder vorm blijft het zoals het was.
   assert.equal(fmtAns(19 / 24), '0,79');
   assert.equal(fmtAns(3.5), '3,5');
+});
+
+test('Kwadraten en wortels keurt een afgerond kommagetal bij een breuk af (#436)', () => {
+  const skills = TOPICS.find((t) => t.slug === 'kwadraten-en-wortels').skills;
+  const gezien = new Set();
+  for (const skill of skills) {
+    for (let seed = 1; seed <= 500; seed++) {
+      const q = makeQuestion(skill, seed);
+      for (const f of q.fields ?? []) {
+        if (f.sel || Number.isInteger(f.a * 1000)) continue;
+        const komma = f.a.toFixed(3).replace('.', ',');
+        assert.ok(!checkField(f, komma), `${komma} bij ${q.q}`);
+        assert.equal(findTrap({ fields: [f], traps: vormTraps([f]) }, [komma]), null, q.q);
+        gezien.add(skill.id);
+      }
+    }
+  }
+  assert.deepEqual([...gezien].sort(), [391, 394, 395]);
 });

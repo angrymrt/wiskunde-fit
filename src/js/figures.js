@@ -30,9 +30,11 @@ function roots([a, b, c]) {
 const about = (n, x) => (isNice(x, 4) ? `${n} = ${num(x)}` : `${n} ≈ ${num(rd(x, 1))}`);
 // Wat je van een parabool ziet: dal- of bergparabool, de top en de snijpunten met de assen, voor
 // zover die in het beeld liggen. Bij een schets alleen waar ze liggen, want getallen staan er niet.
+// Met geenTop heet de top het laagste of hoogste punt, zoals in de klas voordat het woord top komt.
 function curveDesc(k, who, { view, xn, yn, sketch }) {
   const { abc } = k,
     [a, , c] = abc,
+    tw = k.geenTop ? `het ${a > 0 ? 'laagste' : 'hoogste'} punt` : 'de top',
     xt = -abc[1] / (2 * a),
     yt = val(abc, xt),
     seen = (x, y) =>
@@ -51,18 +53,20 @@ function curveDesc(k, who, { view, xn, yn, sketch }) {
     if (top)
       out.push(
         near(xt, 0, 1e-9) && near(yt, 0, 1e-9)
-          ? 'De top ligt in O.'
-          : `De top ligt ${side(xt, yn, 'links van', 'rechts van')} en ${side(yt, xn, 'onder', 'boven')}.`,
+          ? cap(`${tw} ligt in O.`)
+          : cap(
+              `${tw} ligt ${side(xt, yn, 'links van', 'rechts van')} en ${side(yt, xn, 'onder', 'boven')}.`,
+            ),
       );
   } else {
     const where =
       whole(xt) && whole(yt) ? `in ${spot(xt, yt)}` : `bij ${about(xn, xt)} en ${about(yn, yt)}`;
-    out.push(cap(`${who} is een ${kind}${top ? ` met de top ${where}` : ''}.`));
+    out.push(cap(`${who} is een ${kind}${top ? ` met ${tw} ${where}` : ''}.`));
   }
   // Raakt de parabool de x-as of snijdt hij die niet, dan is dat een eigen zin.
   const parts = [];
   if (xAxis) {
-    if (all.length === 1 && cuts.length) out.push(`Hij raakt de ${xn}-as in de top.`);
+    if (all.length === 1 && cuts.length) out.push(`Hij raakt de ${xn}-as in ${tw}.`);
     else if (!all.length) out.push(`Hij snijdt de ${xn}-as niet.`);
     else if (cuts.length)
       parts.push(
@@ -238,7 +242,8 @@ function graph({
   yr = [-5, 6],
   lines = [],
   // Parabolen: { abc: [a, b, c], name: 'f', c: 2, at: 3 } voor y = ax² + bx + c. Net als bij lines
-  // is c de kleur en at de plek van de naam.
+  // is c de kleur en at de plek van de naam. Met geenTop: true noemt de beschrijving de top het
+  // laagste of hoogste punt.
   curves = [],
   pts = [],
   u = 26,
@@ -298,21 +303,9 @@ function graph({
     o += `<path class="l${color(k, i)}" d="${curvePath(k.abc, { xr, yr, xs, ys, X, Y })}"/>`;
   });
   o += '</svg>';
-  lines.forEach((l, i) => {
-    if (!l.name) return;
-    const f = (x) => (l.a * x * xs + l.b) / ys;
-    let tx = l.at ?? xr[1] - 0.1;
-    for (let k = 0; k < 400 && l.at === undefined; k++) {
-      if (f(tx) >= yr[0] + 0.3 && f(tx) <= yr[1] - 0.3) break;
-      tx -= (xr[1] - xr[0]) / 400;
-    }
-    const up = -8,
-      // Met een eigen plek (at) komt de naam aan de kant waar de lijn niet naartoe loopt.
-      after = l.at !== undefined && l.a < 0;
-    o += `<text class="t${l.c || i + 1} ti" text-anchor="${after ? 'start' : 'end'}" x="${X(tx) + (after ? 6 : -6)}" y="${Y(f(tx)) + up}">${l.name}</text>`;
-  });
-  curves.forEach((k, i) => {
-    if (!k.name) return;
+  // De namen van de parabolen krijgen eerst hun plek, zodat de naam van een lijn daar niet op komt.
+  const curveNames = curves.map((k, i) => {
+    if (!k.name) return null;
     const f = (x) => val(k.abc, x * xs) / ys,
       slope = (x) => ((2 * k.abc[0] * x * xs + k.abc[1]) * xs) / ys;
     let tx = k.at ?? xr[1] - 0.1;
@@ -322,8 +315,32 @@ function graph({
     }
     // De naam staat boven de grafiek: links van een stijgend stuk, rechts van een dalend stuk.
     const after = slope(tx) < 0;
-    o += `<text class="t${color(k, i)} ti" text-anchor="${after ? 'start' : 'end'}" x="${(X(tx) + (after ? 6 : -6)).toFixed(1)}" y="${(Y(f(tx)) - 8).toFixed(1)}">${k.name}</text>`;
+    return { x: X(tx) + (after ? 6 : -6), y: Y(f(tx)) - 8, after, c: color(k, i), name: k.name };
   });
+  lines.forEach((l, i) => {
+    if (!l.name) return;
+    const f = (x) => (l.a * x * xs + l.b) / ys;
+    const up = -8,
+      // Met een eigen plek (at) komt de naam aan de kant waar de lijn niet naartoe loopt.
+      after = l.at !== undefined && l.a < 0,
+      // Het midden van de naam, om te zien of die op de naam van een parabool valt.
+      opParabool = (t) =>
+        curveNames.some(
+          (k) =>
+            k &&
+            Math.abs(X(t) + (after ? 10 : -10) - (k.x + (k.after ? 4 : -4))) < 16 &&
+            Math.abs(Y(f(t)) + up - k.y) < 16,
+        );
+    let tx = l.at ?? xr[1] - 0.1;
+    for (let k = 0; k < 400 && l.at === undefined; k++) {
+      if (f(tx) >= yr[0] + 0.3 && f(tx) <= yr[1] - 0.3 && !opParabool(tx)) break;
+      tx -= (xr[1] - xr[0]) / 400;
+    }
+    o += `<text class="t${l.c || i + 1} ti" text-anchor="${after ? 'start' : 'end'}" x="${X(tx) + (after ? 6 : -6)}" y="${Y(f(tx)) + up}">${l.name}</text>`;
+  });
+  for (const k of curveNames)
+    if (k)
+      o += `<text class="t${k.c} ti" text-anchor="${k.after ? 'start' : 'end'}" x="${k.x.toFixed(1)}" y="${k.y.toFixed(1)}">${k.name}</text>`;
   pts.forEach((p) => {
     o += `<circle class="dot" cx="${X(p.x / xs)}" cy="${Y(p.y / ys)}" r="3.6"/>`;
     if (p.label)
@@ -522,7 +539,12 @@ function geo({
       nx = -nx;
       ny = -ny;
     }
-    o += `<text class="tv${/^[a-z]$/.test(String(t)) ? ' ti' : ''}" text-anchor="middle" x="${r2(mx + nx * (14 + Math.abs(nx) * Math.min(String(t).length * 3, 12)))}" y="${r2(my + ny * 14 + 5)}">${esc(String(t).replace('-', '−'))}</text>`;
+    // Een term als 3a of 12xy: het getal recht en de letters cursief, zoals in de tekst (#437).
+    const lt = esc(String(t).replace('-', '−')),
+      term = /^−?\d+(,\d+)?[a-z]+$/.test(lt)
+        ? lt.replace(/[a-z]+$/, (l) => `<tspan class="ti">${l}</tspan>`)
+        : lt;
+    o += `<text class="tv${/^[a-z]$/.test(String(t)) ? ' ti' : ''}" text-anchor="middle" x="${r2(mx + nx * (14 + Math.abs(nx) * Math.min(String(t).length * 3, 12)))}" y="${r2(my + ny * 14 + 5)}">${term}</text>`;
   });
   const label = desc || geoDesc({ pts, segs, sides, arcs, rights, tris, hide, dash, nums, P });
   return `<svg class="fig" role="img" aria-label="${attr(label)}" width="${W.toFixed(0)}" height="${Ht.toFixed(0)}" viewBox="0 0 ${W.toFixed(0)} ${Ht.toFixed(0)}">${o}</svg>`;

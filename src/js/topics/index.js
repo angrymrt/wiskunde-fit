@@ -11,6 +11,8 @@ import woordformules from './woordformules.js';
 import letters from './formules-met-letters.js';
 import grafiekFormule from './grafiek-bij-een-formule.js';
 import rekenen from './rekenen-met-een-formule.js';
+import kwFormules from './kwadratische-formules.js';
+import parabolenTekenen from './parabolen-tekenen-en-aflezen.js';
 import lijnen from './lineaire-grafieken-tekenen.js';
 import opstellen from './lineaire-formule-opstellen.js';
 import snijpunten from './snijpunten-van-lijnen.js';
@@ -26,6 +28,8 @@ import abcFormule from './de-abc-formule.js';
 import handigsteMethode from './de-handigste-manier.js';
 import ongelijkhedenGrafieken from './ongelijkheden-en-grafieken.js';
 import kwOngelijkheden from './kwadratische-ongelijkheden.js';
+import producten from './producten-en-gelijke-termen.js';
+import optellenLetters from './optellen-en-aftrekken-met-letters.js';
 import ontbinden from './ontbinden-in-factoren.js';
 import haakjes from './haakjes-wegwerken.js';
 import herleiden from './herleiden.js';
@@ -67,6 +71,7 @@ import decimaleGetallen from './decimale-getallen.js';
 import afronden from './afronden.js';
 import rekenhulpEnSchatten from './rekenhulp-en-schatten.js';
 import rekenenInSituaties from './rekenen-in-situaties.js';
+import kwadratenWortels from './kwadraten-en-wortels.js';
 import procenten from './procentuele-verandering.js';
 import terugrekenen from './rekenen-met-procenten.js';
 import percentagesBerekenen from './percentages-berekenen.js';
@@ -82,9 +87,9 @@ const DOMAINS = [
     slug: 'getallen-en-rekenen',
     name: 'Getallen en rekenen',
     intro:
-      'Bij getallen en rekenen reken je met getallen uit het dagelijks leven, zoals prijzen en aantallen. Je begint met de rekenvolgorde: wat reken je eerst uit? En je leert werken met breuken en met negatieve getallen: optellen, aftrekken, vermenigvuldigen en delen, ook met negatieve breuken. Daarna werk je met decimale getallen: de waarde van een cijfer, vergelijken, de komma verschuiven en afronden. Je rekent met de Rekenhulp, schat een uitkomst en rekent met miljoenen en miljarden in situaties uit het dagelijks leven.',
+      'Bij getallen en rekenen reken je met getallen uit het dagelijks leven, zoals prijzen en aantallen. Je begint met de rekenvolgorde: wat reken je eerst uit? En je leert werken met breuken en met negatieve getallen: optellen, aftrekken, vermenigvuldigen en delen, ook met negatieve breuken. Daarna werk je met decimale getallen: de waarde van een cijfer, vergelijken, de komma verschuiven en afronden. Je rekent met de Rekenhulp, schat een uitkomst en rekent met miljoenen en miljarden in situaties uit het dagelijks leven. Ook reken je met kwadraten en wortels.',
     description:
-      'Rekenen oefenen: rekenvolgorde, breuken, negatieve getallen, decimale getallen, afronden en schatten. Gratis met uitleg, hints en uitwerkingen.',
+      'Rekenen oefenen: rekenvolgorde, breuken, negatieve getallen, decimale getallen, afronden, schatten, kwadraten en wortels. Gratis met uitleg en hints.',
     color: 'teal',
     topics: [
       rekenvolgorde,
@@ -97,6 +102,7 @@ const DOMAINS = [
       afronden,
       rekenhulpEnSchatten,
       rekenenInSituaties,
+      kwadratenWortels,
     ],
   },
   {
@@ -113,17 +119,26 @@ const DOMAINS = [
     slug: 'rekenen-met-letters',
     name: 'Rekenen met letters',
     intro:
-      'Bij rekenen met letters werk je met termen als 3x en x² zonder te weten welk getal x is. Hier leer je een som van termen schrijven als een product. Dat heet ontbinden in factoren, en je hebt het nodig bij kwadratische vergelijkingen. Ook leer je het omgekeerde: haakjes wegwerken. En je leert herleiden: een uitdrukking zo kort mogelijk schrijven, ook met de merkwaardige producten, zoals (a + b)² = a² + 2ab + b², met machten, zoals 2a³ · 4a² = 8a⁵, met breuken met letters, en met wortels, zoals √12 = 2√3.',
+      'Bij rekenen met letters werk je met termen als 3x en x² zonder te weten welk getal x is. Je begint met gelijke termen optellen, producten korter schrijven, zoals 4a · 3b = 12ab, en gelijksoortige termen optellen en aftrekken, zoals 9a − 4a = 5a. Daarna leer je een som van termen schrijven als een product. Dat heet ontbinden in factoren, en je hebt het nodig bij kwadratische vergelijkingen. Ook leer je het omgekeerde: haakjes wegwerken. En je leert herleiden: een uitdrukking zo kort mogelijk schrijven, ook met de merkwaardige producten, zoals (a + b)² = a² + 2ab + b², met machten, zoals 2a³ · 4a² = 8a⁵, met breuken met letters, en met wortels, zoals √12 = 2√3.',
     description:
-      'Rekenen met letters oefenen: ontbinden in factoren, haakjes wegwerken, herleiden, merkwaardige producten, machten, breuken met letters en wortels.',
+      'Rekenen met letters oefenen: gelijksoortige termen, producten, ontbinden in factoren, haakjes wegwerken, herleiden, machten, breuken met letters en wortels.',
     color: 'plum',
-    topics: [ontbinden, haakjes, herleiden, machten, breukenLetters, wortels],
+    topics: [
+      producten,
+      optellenLetters,
+      ontbinden,
+      haakjes,
+      herleiden,
+      machten,
+      breukenLetters,
+      wortels,
+    ],
   },
   {
     slug: 'formules-en-grafieken',
     name: 'Formules en grafieken',
     intro:
-      'Een formule zegt hoe twee hoeveelheden samenhangen, en een grafiek laat dat zien. Hier lees je grafieken bij een verhaal af, reken je met formules, teken je rechte lijnen en stel je zelf een formule op. Ook bereken je waar twee lijnen elkaar snijden, en werk je met parabolen: de top, de snijpunten met de assen en met een lijn, en verschuiven.',
+      'Een formule zegt hoe twee hoeveelheden samenhangen, en een grafiek laat dat zien. Hier lees je grafieken bij een verhaal af, reken je met formules, ook met een kwadraat, teken je rechte lijnen en parabolen en stel je zelf een formule op. Ook bereken je waar twee lijnen elkaar snijden, en werk je met parabolen: de top, de snijpunten met de assen en met een lijn, en verschuiven.',
     description:
       'Formules en grafieken oefenen: lineaire formules, snijpunten, de top van een parabool en verschuiven. Gratis met uitleg, hints en uitwerkingen.',
     color: 'blue',
@@ -134,6 +149,8 @@ const DOMAINS = [
       woordformules,
       letters,
       grafiekFormule,
+      kwFormules,
+      parabolenTekenen,
       rekenen,
       lijnen,
       opstellen,
@@ -217,6 +234,8 @@ const PREREQUISITES = new Map([
   [globaleGrafieken, [grafiekenLezen]],
   [letters, [woordformules]],
   [grafiekFormule, [letters, grafiekenLezen]],
+  [kwFormules, [grafiekFormule, kwadratenWortels]],
+  [parabolenTekenen, [kwFormules, grafiekFormule]],
   [rekenen, [vergelijkingen]],
   [lijnen, [rekenen]],
   [opstellen, [lijnen]],
@@ -232,6 +251,8 @@ const PREREQUISITES = new Map([
   [handigsteMethode, [abcFormule, kwVergelijkingen]],
   [ongelijkhedenGrafieken, [ongelijkheden, parabolenEnLijnen]],
   [kwOngelijkheden, [ongelijkhedenGrafieken, handigsteMethode, abcFormule]],
+  [producten, [keerDelen, kwadratenWortels]],
+  [optellenLetters, [producten, negatief]],
   [haakjes, [kwadratisch]],
   [herleiden, [haakjes]],
   [machten, [herleiden]],
@@ -266,6 +287,7 @@ const PREREQUISITES = new Map([
   [afronden, [decimaleGetallen]],
   [rekenhulpEnSchatten, [afronden]],
   [rekenenInSituaties, [afronden]],
+  [kwadratenWortels, [keerDelen, rekenenMetBreuken, decimaleGetallen]],
   [terugrekenen, [procenten]],
   [percentagesBerekenen, [procenten, afronden]],
   [evenredig, [rekenenInSituaties]],

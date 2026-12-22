@@ -403,13 +403,44 @@ function lees(raw) {
 // antwoord: alleen die moet herleid zijn.
 // Een regel mag ook beginnen met de letter links van =, zoals y = 2x + 3 (#336). Die letter is geen stap,
 // als er nog iets achter komt: 'a =' alleen blijft de uitdrukking a.
-const LINKS = /^[ \t]*[a-z][ \t]*=(?=\s*\S)/gim;
-const stappen = (raw) =>
-  String(raw ?? '')
-    .replace(LINKS, '')
-    .split(/[\n=]/)
-    .map((s) => s.trim())
-    .filter(Boolean);
+const LINKS = /^[ \t]*([a-z])[ \t]*=(?=\s*\S)/gim;
+// De stappen, elk met de letter waarmee zijn regel begint (naam), zoals a bij 'a = 8g + 5'. Regels met
+// verschillende letters rekenen elk iets anders uit, zoals de vakken van een letterpiramide. Dan hoort een
+// regel zonder letter alleen bij de regel erboven als hij met = begint of die regel op = eindigt, en anders
+// staat hij los. Stappen met dezelfde groep horen bij elkaar: alleen die zijn aan elkaar gelijk.
+function delen(raw) {
+  let naam = '';
+  let begin = null; // de regel waarvan nog geen stap is gezien: hoort die met = bij de regel erboven?
+  let open = false; // eindigde de vorige regel op =?
+  const lijst = String(raw ?? '')
+    .replace(LINKS, '§$1§')
+    .split('\n')
+    .flatMap((regel) => {
+      begin = { is: open || /^\s*=/.test(regel) };
+      if (regel.trim()) open = /=\s*$/.test(regel);
+      return regel.split('=').flatMap((stuk) => {
+        naam = stuk.match(/§([a-z])§/i)?.[1] ?? naam;
+        const s = stuk.replace(/§[a-z]§/gi, '').trim();
+        if (!s) return [];
+        const d = { s, naam, nieuw: !!begin && !begin.is };
+        naam = '';
+        begin = null;
+        return [d];
+      });
+    });
+  const letters = new Set(lijst.map((d) => d.naam.toLowerCase()).filter(Boolean));
+  let groep = 0,
+    van = '';
+  return lijst.map((d, i) => {
+    const eigen = d.naam.toLowerCase();
+    const los = letters.size > 1 && !eigen && d.nieuw && i > 0;
+    if (letters.size > 1 && (los || (eigen && eigen !== van && i > 0))) groep++;
+    if (eigen) van = eigen;
+    else if (los) van = '';
+    return { s: d.s, naam: d.naam, van, los, groep };
+  });
+}
+const stappen = (raw) => delen(raw).map((d) => d.s);
 const antwoordVan = (raw) => stappen(raw).pop() ?? '';
 // Heeft het veld een letter links van = (de optie links), dan is een andere letter vóór het antwoord
 // fout. Regels erboven, zoals a = 2, tellen niet: alleen de laatste regel, of 'y =' met het antwoord eronder.
@@ -430,7 +461,12 @@ function eersteFouteStap(f, raw) {
     v = lees(f.a);
   // Bij een formule (links) zijn eerdere regels geen herleidstappen, zoals a = 1 of y = 3x + b.
   if (f.uitdrukking?.links || f.uitdrukking?.product || lijst.length < 2 || !v) return null;
-  const k = lijst.findIndex((s) => {
+  // Alleen de stappen die bij het antwoord horen: wat onder een andere letter staat, rekent iets anders uit.
+  const d = delen(raw),
+    groep = d[d.length - 1].groep;
+  if (d.filter((x) => x.groep === groep).length < 2) return null;
+  const k = lijst.findIndex((s, i) => {
+    if (d[i].groep !== groep) return false;
     const r = lees(s);
     try {
       return !r || !gelijk(r.w, v.w);
@@ -469,6 +505,8 @@ const NIET_HERLEID = {
   'letter-in-breuk': 'Haal de letter uit de breuk, zoals x/8 = ⅛x.',
   'wortel-in-breuk': 'Zet de breuk vóór de wortel, zoals √2/6 = ⅙√2.',
   'wortel-in-noemer': 'Werk de wortel uit de noemer weg.',
+  maalpunt: 'Laat de maalpunten weg, zoals 3 · a = 3a.',
+  'een-voor-letter': 'Een 1 voor een letter schrijf je niet op: 1a = a.',
 };
 
 // De termen van een som, met het teken ervoor (null bij de eerste), en de factoren van een product.
@@ -562,6 +600,17 @@ function termSleutel(n) {
   for (const l in m) if (!m[l]) delete m[l];
   return sleutel(m, wortelKeer(t.r, o.r).r);
 }
+// Met de optie kort (#437) is een term pas herleid zonder maalpunt en zonder 1 voor de letter: 3a en a,
+// en niet 3 · a, a · b of 1a. Zo schrijf je het in havo/vwo 1.
+const maalpunt = (n) =>
+  n.k === 'min' ? maalpunt(n.a) : n.k === '*' && (n.x || maalpunt(n.a) || maalpunt(n.b));
+function kortFout(n) {
+  if (maalpunt(n)) return 'maalpunt';
+  const fs = factoren(n.k === 'min' ? n.a : n);
+  return fs.length > 1 && fs[0].k === 'getal' && fs[0].q.n === 1 && fs[0].q.d === 1
+    ? 'een-voor-letter'
+    : null;
+}
 // Een som van termen, zoals in een teller: elke term goed, geen + − en geen gelijksoortige termen.
 function somFout(lijst, opties, binnen) {
   const gezien = new Set();
@@ -572,7 +621,7 @@ function somFout(lijst, opties, binnen) {
     const f =
       k.k === '/' && !binnen
         ? breukFout(k, lijst.length === 1, opties)
-        : termFout(n, lijst.length === 1);
+        : termFout(n, lijst.length === 1) || (opties.kort ? kortFout(n) : null);
     if (f) return f;
     const s = termSleutel(n);
     if (gezien.has(s)) return 'gelijksoortige-termen';
@@ -947,6 +996,8 @@ function zeg(n) {
 //   zijn (#339), zoals 2(x + 3)^2 - 5. Geef ook links, zoals 'y': de leerling mag y = of g(x) = erbij typen.
 // - zonderRekenen: true bij een formule waar niets uit te rekenen is (#338). Dan zegt het veld niets over
 //   een berekening.
+// - kort: true als een term geen maalpunt en geen 1 voor de letter mag hebben (#437): 3ab en a, en niet
+//   3a · b of 1a. Voor havo/vwo 1, waar het korter schrijven zelf de stof is.
 // toon is het goede antwoord als HTML, voor de uitslag van de proeftoets.
 function UF(pre, a, opties = {}) {
   const r = lees(a);
@@ -1048,6 +1099,7 @@ UITDRUKKING.klopt = uitdrukkingKlopt;
 // gaan over één stap; zeg leest de laatste stap voor, want daar typt de leerling.
 UITDRUKKING.lees = (raw) => stappen(raw).length > 0 && stappen(raw).every((s) => !!lees(s));
 UITDRUKKING.stappen = stappen;
+UITDRUKKING.delen = delen;
 UITDRUKKING.html = (raw) => (lees(raw) ? html(lees(raw).boom) : '');
 UITDRUKKING.zeg = (raw) => (lees(antwoordVan(raw)) ? zeg(lees(antwoordVan(raw)).boom) : '');
 // De melding als een stap niet te lezen is. Bij meer stappen staat erbij welke.

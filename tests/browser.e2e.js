@@ -4912,7 +4912,8 @@ const LIMITS = {
   // Met Goniometrie in de ruimte (#365) zijn het 324 vraagsoorten: Cijfers is 10,1 kB, dus de grens ging van 10 naar 10,5.
   // Hoofdstuk 7 van havo 3 (#103) voegt 33 vraagsoorten toe: Cijfers is 10,9 kB, dus de grens ging van 10,5 naar 11.
   // Hoofdstuk 5 van havo/vwo 1 (#398) voegt vraagsoorten toe: Cijfers is 11,1 kB met 365 vraagsoorten, dus de grens ging van 11 naar 11,5.
-  page: { sent: 11.5, why: 'een vooraf gebouwde pagina' },
+  // Hoofdstuk 6 van havo/vwo 1 (#437) bracht het op 397 vraagsoorten: Cijfers is 11,7 kB, dus de grens ging van 11,5 naar 12.
+  page: { sent: 12, why: 'een vooraf gebouwde pagina' },
   // Alleen Zo maken we de vragen: alle 184 vraagsoorten en drie roosters staan erin (10,1 kB, dus de grens ging van 10 naar 10,5).
   // Rekenen met breuken (#244) voegde er zes toe (nu 200 vraagsoorten): 10,6 kB, dus de grens ging van 10,5 naar 11.
   // De puzzels (#262) voegden er vijf toe (nu 220 vraagsoorten): 11,1 kB, dus de grens ging van 11 naar 11,5.
@@ -4922,8 +4923,9 @@ const LIMITS = {
   // Met Goniometrische verhoudingen (#364) en Goniometrie in de ruimte (#365) zijn het 324 vraagsoorten, 13,6 kB, dus de grens ging van 13,5 naar 14.
   // Hoofdstuk 7 van havo 3 (#103) voegt 33 vraagsoorten toe (359 in totaal): 14,5 kB, dus de grens ging van 14 naar 15.
   // Met Hoekensom van een driehoek (#400) erbij is het 15,1 kB, dus de grens ging van 15 naar 15,5.
+  // Hoofdstuk 6 van havo/vwo 1 (#438) bracht het op 407 vraagsoorten: 15,7 kB, dus de grens ging van 15,5 naar 16.
   lijst: {
-    sent: 15.5,
+    sent: 16,
     why: 'de pagina met alle vraagsoorten; groeit met elke vraagsoort (H5 havo 3, #101)',
   },
   shell: { sent: 2.5, why: 'een schil of de 404-pagina' },
@@ -4973,7 +4975,8 @@ const LIMITS = {
   // Hoofdstuk 5 van havo/vwo 1 (#400): met Hoeken berekenen bij snijdende lijnen en het woord deelhoek is het 83,1 kB, dus de grens ging van 83 naar 84 kB.
   // Havo 3 hoofdstuk 7 (#391): met de nummers van nieuwe vraagsoorten in de catalogus was het 34,01 kB verstuurd, dus de grens ging van 34 naar 35.
   // De pagina van een hoofdstuk (#25) hoort bij de schermen van het boek, maar het adres, de titel en de knop Zet in Mijn stof en oefen zitten in de code bij het eerste bezoek: 85,1 kB. De grens ging van 84 naar 86.
-  start: { sent: 35, own: 86, why: 'de code bij het eerste bezoek' },
+  // Hoofdstuk 6 van havo/vwo 1 (#438): met Kwadratische formules en Parabolen tekenen en aflezen in de catalogus is het 86,4 kB, dus de grens ging van 86 naar 87.
+  start: { sent: 35, own: 87, why: 'de code bij het eerste bezoek' },
   // De tellen voor de pagina Cijfers (src/js/cijfers-data.js). Dit bestand groeit met elke week aan
   // tellen en valt niet onder de code bij het eerste bezoek. Wordt het te groot, dan moet de build de
   // cijfers beperken of in delen splitsen. Nu is het 5,4 kB zelf en 1,0 kB verstuurd (vier dagen
@@ -4984,7 +4987,9 @@ const LIMITS = {
   // Het scherm Zo maken we de vragen groeit met elke vraagsoort. Hoofdstuk 4 van havo/vwo 1 (#269) bracht het op 20,9 kB: de grens ging van 20 naar 22 kB.
   // Met hoofdstuk 6 van havo 3 tot en met Goniometrie in de ruimte (#365) is het 22,2 kB: de grens ging van 22 naar 24 kB.
   // Hoofdstuk 5 van havo/vwo 1 (#400) bracht het met vraagsoort 384 op 24,0 kB: de grens ging van 24 naar 25 kB.
-  scherm: { sent: 7, own: 25, why: 'een scherm in een eigen bestand' },
+  // Hoofdstuk 6 van havo/vwo 1 (#437) bracht het verstuurd net boven 7 kB (7,01 kB verstuurd, 24,75 kB zelf): die grens ging van 7 naar 7,5 kB.
+  // Met vraagsoort 405 tot en met 414 (#438) is het 25,05 kB zelf: de grens ging van 25 naar 26 kB.
+  scherm: { sent: 7.5, own: 26, why: 'een scherm in een eigen bestand' },
   // Goniometrie in de ruimte (#374) is met een punt op een ribbe en genummerde hoeken het grootste onderwerp: 14,3 kB verstuurd, dus de grens ging van 14 naar 15 kB.
   topic: { sent: 15, own: 40, why: 'de code van een onderwerp' },
   // De figuren voor ruimtefiguren (src/js/ruimtefiguren.js en ruimte.js, #232) worden door vier onderwerpen gedeeld en
