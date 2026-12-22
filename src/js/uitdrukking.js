@@ -403,23 +403,43 @@ function lees(raw) {
 // antwoord: alleen die moet herleid zijn.
 // Een regel mag ook beginnen met de letter links van =, zoals y = 2x + 3 (#336). Die letter is geen stap,
 // als er nog iets achter komt: 'a =' alleen blijft de uitdrukking a.
-const LINKS = /^[ \t]*[a-z][ \t]*=(?=\s*\S)/gim;
-const stappen = (raw) =>
-  String(raw ?? '')
-    .replace(LINKS, '')
-    .split(/[\n=]/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-const antwoordVan = (raw) => stappen(raw).pop() ?? '';
-// Per stap de letter waarmee zijn regel begint, zoals a bij 'a = 8g + 5', of '' als er geen staat. Zulke
-// regels rekenen elk iets anders uit, zoals de vakken van een letterpiramide, en zijn niet aan elkaar gelijk.
-const stapNamen = (raw) =>
-  String(raw ?? '')
+const LINKS = /^[ \t]*([a-z])[ \t]*=(?=\s*\S)/gim;
+// De stappen, elk met de letter waarmee zijn regel begint (naam), zoals a bij 'a = 8g + 5'. Regels met
+// verschillende letters rekenen elk iets anders uit, zoals de vakken van een letterpiramide. Dan hoort een
+// regel zonder letter alleen bij de regel erboven als hij met = begint, en anders staat hij los. Stappen met
+// dezelfde groep horen bij elkaar: alleen die zijn aan elkaar gelijk.
+function delen(raw) {
+  let naam = '';
+  let begin = null; // de regel waarvan nog geen stap is gezien: begint die met =?
+  const lijst = String(raw ?? '')
+    .replace(LINKS, '§$1§')
     .split('\n')
     .flatMap((regel) => {
-      const naam = regel.match(/^[ \t]*([a-z])[ \t]*=(?=\s*\S)/i)?.[1] ?? '';
-      return stappen(regel).map((_, i) => (i ? '' : naam));
+      begin = { is: /^\s*=/.test(regel) };
+      return regel.split('=').flatMap((stuk) => {
+        naam = stuk.match(/§([a-z])§/i)?.[1] ?? naam;
+        const s = stuk.replace(/§[a-z]§/gi, '').trim();
+        if (!s) return [];
+        const d = { s, naam, nieuw: !!begin && !begin.is };
+        naam = '';
+        begin = null;
+        return [d];
+      });
     });
+  const letters = new Set(lijst.map((d) => d.naam.toLowerCase()).filter(Boolean));
+  let groep = 0,
+    van = '';
+  return lijst.map((d, i) => {
+    const eigen = d.naam.toLowerCase();
+    const los = letters.size > 1 && !eigen && d.nieuw && i > 0;
+    if (letters.size > 1 && (los || (eigen && eigen !== van && i > 0))) groep++;
+    if (eigen) van = eigen;
+    else if (los) van = '';
+    return { s: d.s, naam: d.naam, van, los, groep };
+  });
+}
+const stappen = (raw) => delen(raw).map((d) => d.s);
+const antwoordVan = (raw) => stappen(raw).pop() ?? '';
 // Heeft het veld een letter links van = (de optie links), dan is een andere letter vóór het antwoord
 // fout. Regels erboven, zoals a = 2, tellen niet: alleen de laatste regel, of 'y =' met het antwoord eronder.
 const andereLetter = (f, raw) => {
@@ -439,13 +459,12 @@ function eersteFouteStap(f, raw) {
     v = lees(f.a);
   // Bij een formule (links) zijn eerdere regels geen herleidstappen, zoals a = 1 of y = 3x + b.
   if (f.uitdrukking?.links || f.uitdrukking?.product || lijst.length < 2 || !v) return null;
-  // Een stap hoort bij de letter van zijn regel, of bij die daarboven. Alleen de stappen bij de laatste
-  // letter tellen: wat onder een andere letter staat, rekent iets anders uit.
-  let naam = '';
-  const bij = stapNamen(raw).map((n) => (naam = n.toLowerCase() || naam));
-  if (bij.filter((n) => n === naam).length < 2) return null;
+  // Alleen de stappen die bij het antwoord horen: wat onder een andere letter staat, rekent iets anders uit.
+  const d = delen(raw),
+    groep = d[d.length - 1].groep;
+  if (d.filter((x) => x.groep === groep).length < 2) return null;
   const k = lijst.findIndex((s, i) => {
-    if (bij[i] !== naam) return false;
+    if (d[i].groep !== groep) return false;
     const r = lees(s);
     try {
       return !r || !gelijk(r.w, v.w);
@@ -1078,7 +1097,7 @@ UITDRUKKING.klopt = uitdrukkingKlopt;
 // gaan over één stap; zeg leest de laatste stap voor, want daar typt de leerling.
 UITDRUKKING.lees = (raw) => stappen(raw).length > 0 && stappen(raw).every((s) => !!lees(s));
 UITDRUKKING.stappen = stappen;
-UITDRUKKING.stapNamen = stapNamen;
+UITDRUKKING.delen = delen;
 UITDRUKKING.html = (raw) => (lees(raw) ? html(lees(raw).boom) : '');
 UITDRUKKING.zeg = (raw) => (lees(antwoordVan(raw)) ? zeg(lees(antwoordVan(raw)).boom) : '');
 // De melding als een stap niet te lezen is. Bij meer stappen staat erbij welke.
