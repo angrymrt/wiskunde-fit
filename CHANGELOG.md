@@ -2,6 +2,12 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.43.0
+
+### Nieuw
+
+- **De omtrek berekenen in een situatie.** Bij paragraaf 7.3 van havo 3 kun je nu oefenen met de omtrek van een rechthoek met een uitsparing: eerst x uit de oppervlakte, dan de omtrek.
+
 ## 1.42.0
 
 ### Nieuw
