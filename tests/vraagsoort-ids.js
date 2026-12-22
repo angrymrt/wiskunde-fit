@@ -413,4 +413,8 @@ export default {
   416: 's416keerPlus',
   417: 's417verhaal',
   418: 's418formule',
+  419: 's419splitsen',
+  420: 's420haakjes',
+  421: 's421wortelKwadraat',
+  422: 's422stang',
 };

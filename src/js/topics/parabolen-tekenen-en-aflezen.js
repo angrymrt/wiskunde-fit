@@ -692,7 +692,13 @@ function s414boog() {
   const [wat, w, hoog] = until(
       () => {
         const [wat, w, min, max] = pick(B.door);
-        return [wat, w, rd(waarde(f, w / 2) + pick([-0.3, -0.2, -0.1, 0.1, 0.2, 0.3]), 1), min, max];
+        return [
+          wat,
+          w,
+          rd(waarde(f, w / 2) + pick([-0.3, -0.2, -0.1, 0.1, 0.2, 0.3]), 1),
+          min,
+          max,
+        ];
       },
       ([, w, hoog, min, max]) =>
         w / 2 < r &&
@@ -741,6 +747,93 @@ function s414boog() {
   };
 }
 
+// ---------------------------------------------------------------------------------------------------
+// 422 Stangen tussen een boog en een loopdek: de lengte is de hoogte van de boog min die van het dek.
+
+const BRUGGEN = [
+  'Over een kanaal ligt een loopbrug met een boog.',
+  'Een fietsbrug hangt aan een boog boven een rivier.',
+  'Boven een vaart staat een brug met een boog en stalen stangen.',
+];
+
+function s422stang() {
+  const t = pick(BRUGGEN),
+    ak = pick([0.05, 0.1, 0.2]),
+    H = pick([8, 9, 10, 12]),
+    dek = ri(2, 4),
+    f = { a: -ak, p: 0, c: H },
+    twee = coin();
+  // De stangen staan waar de boog boven het dek is, op een heel aantal meter van het midden.
+  const max = Math.floor(Math.sqrt((H - dek) / ak) - 0.5),
+    plekken = Array.from({ length: max }, (_, i) => i + 1);
+  const x1 = pick(plekken.slice(0, -1)),
+    x2 = pick(plekken.filter((x) => x > x1)),
+    lang = (x) => Number((waarde(f, x) - dek).toFixed(6)),
+    ans = twee ? Number((lang(x1) - lang(x2)).toFixed(6)) : lang(x1),
+    r = Math.sqrt(H / ak),
+    fig = graph({
+      xr: [-Math.ceil(r) - 1, Math.ceil(r) + 1],
+      yr: [0, H + 1],
+      u: Math.min(20, 280 / (2 * Math.ceil(r) + 2)),
+      sketch: true,
+      yn: 'h',
+      curves: [{ abc: abcVan(f), geenTop: true }],
+      lines: [{ a: 0, b: dek }],
+      label: 'Schets van de boog en het loopdek',
+    });
+  const intro = `${t} Voor de hoogte h in meter boven het water geldt ${formule(f, 'x', 'h')}. Hierin is x de afstand in meter tot het midden. Het loopdek ligt ${dek} meter boven het water. Stalen stangen lopen recht omhoog van het dek naar de boog.`;
+  return {
+    q: T(
+      twee
+        ? `${intro} Er staat een stang op ${x1} meter en een stang op ${x2} meter van het midden. Hoeveel meter is de eerste langer dan de tweede?`
+        : `${intro} Hoe lang is de stang op ${x1} meter van het midden?`,
+    ),
+    fig,
+    fields: [F(twee ? 'Het verschil is' : 'De stang is', ans, 'meter.')],
+    hint: T(
+      'Bereken met de formule hoe hoog de boog op die plek is. De stang begint pas op het loopdek, dus trek de hoogte van het dek ervan af.',
+    ),
+    steps: [
+      invul(f, x1, 'x', 'h'),
+      `De stang op ${x1} meter: ${d(waarde(f, x1))} - ${dek} = ${d(lang(x1))} meter`,
+      ...(twee
+        ? [
+            invul(f, x2, 'x', 'h'),
+            `De stang op ${x2} meter: ${d(waarde(f, x2))} - ${dek} = ${d(lang(x2))} meter`,
+            `Het verschil: ${d(lang(x1))} - ${d(lang(x2))} = ${d(ans)} meter`,
+          ]
+        : []),
+    ],
+    traps: valkuilen(
+      [ans],
+      [
+        {
+          id: 'dek-vergeten',
+          w: twee ? [] : [[0, waarde(f, x1)]],
+          m: 'Dat is de hoogte van de boog boven het water. De stang begint pas op het loopdek.',
+        },
+        {
+          id: 'dek-opgeteld',
+          w: twee ? [] : [[0, waarde(f, x1) + dek]],
+          m: 'Het loopdek ligt onder de stang. Trek de hoogte van het dek van de boog af.',
+        },
+        {
+          id: 'stang-in-plaats-van-verschil',
+          w: twee
+            ? [
+                [0, lang(x1)],
+                [0, lang(x2)],
+              ]
+            : [],
+          m: 'Dat is de lengte van één stang. Trek de twee lengtes van elkaar af.',
+        },
+      ],
+    ),
+    // De hoogte in de formule, met reken nagerekend, min het dek.
+    v: () => near(narekenen(f, x1) - (twee ? narekenen(f, x2) : dek), ans, 1e-9) && ans > 0,
+  };
+}
+
 export default {
   slug: 'parabolen-tekenen-en-aflezen',
   title: 'Parabolen tekenen en aflezen',
@@ -756,6 +849,7 @@ export default {
     [412, 'Welke grafiek hoort bij de formule?', s412kiezen],
     [413, 'Snijpunten van een lijn en een parabool aflezen', s413snijpunten],
     [414, 'Een boog in een verhaal', s414boog],
+    [422, 'Stangen onder een boog', s422stang],
   ],
   learn: [
     {
