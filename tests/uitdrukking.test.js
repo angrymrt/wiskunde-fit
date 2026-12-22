@@ -325,6 +325,12 @@ test('stappen: de laatste stap is het antwoord, en de melding zegt waar het misg
     ['8g + 5 + 10g', 'c', 2],
     ['18g + 5', '', 2],
   ]);
+  // Een = aan het eind van de regel koppelt de volgende regel, ook na een lege regel.
+  assert.deepEqual(delen('b = 10g\nc = 8g+5+10g =\n\n18g+6'), [
+    ['10g', 'b', 0],
+    ['8g+5+10g', 'c', 1],
+    ['18g+6', '', 1],
+  ]);
   // Met twee letters staat een regel zonder letter en zonder = los.
   assert.deepEqual(delen('a = 8g+5\nb = 10g\n18g+6'), [
     ['8g+5', 'a', 0],

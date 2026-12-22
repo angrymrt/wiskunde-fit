@@ -406,16 +406,18 @@ function lees(raw) {
 const LINKS = /^[ \t]*([a-z])[ \t]*=(?=\s*\S)/gim;
 // De stappen, elk met de letter waarmee zijn regel begint (naam), zoals a bij 'a = 8g + 5'. Regels met
 // verschillende letters rekenen elk iets anders uit, zoals de vakken van een letterpiramide. Dan hoort een
-// regel zonder letter alleen bij de regel erboven als hij met = begint, en anders staat hij los. Stappen met
-// dezelfde groep horen bij elkaar: alleen die zijn aan elkaar gelijk.
+// regel zonder letter alleen bij de regel erboven als hij met = begint of die regel op = eindigt, en anders
+// staat hij los. Stappen met dezelfde groep horen bij elkaar: alleen die zijn aan elkaar gelijk.
 function delen(raw) {
   let naam = '';
-  let begin = null; // de regel waarvan nog geen stap is gezien: begint die met =?
+  let begin = null; // de regel waarvan nog geen stap is gezien: hoort die met = bij de regel erboven?
+  let open = false; // eindigde de vorige regel op =?
   const lijst = String(raw ?? '')
     .replace(LINKS, '§$1§')
     .split('\n')
     .flatMap((regel) => {
-      begin = { is: /^\s*=/.test(regel) };
+      begin = { is: open || /^\s*=/.test(regel) };
+      if (regel.trim()) open = /=\s*$/.test(regel);
       return regel.split('=').flatMap((stuk) => {
         naam = stuk.match(/§([a-z])§/i)?.[1] ?? naam;
         const s = stuk.replace(/§[a-z]§/gi, '').trim();
