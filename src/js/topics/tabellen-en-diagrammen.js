@@ -1,6 +1,6 @@
 // Onderwerp: Tabellen en diagrammen. Vraaggeneratoren staan bovenaan, de uitleg en de lijst met vraagsoorten onderaan.
 import { ri, pick, coin, shuffle, near, rd, isNice, d, roundText, until } from '../math.js';
-import { F, RF, H, MC, euro, group, miss, trap } from './shared.js';
+import { F, RF, H, MC, euro, group, miss, trap, vast } from './shared.js';
 import { T, tabel } from '../typeset.js';
 import { chart } from '../figures.js';
 
@@ -963,6 +963,117 @@ function s43which() {
   };
 }
 
+// --- 430 Een samengesteld staafdiagram: twee staven naast elkaar ---
+
+const SAMENGESTELD = [
+  {
+    titel: 'Leden per sport',
+    cats: ['voetbal', 'hockey', 'judo'],
+    reeksen: ['jongens', 'meisjes'],
+    wat: 'leden',
+  },
+  {
+    titel: 'Verkochte broodjes',
+    cats: ['ma', 'wo', 'vr'],
+    reeksen: ['kaas', 'ei'],
+    wat: 'broodjes',
+  },
+  {
+    titel: 'Fietsers bij de brug',
+    cats: ['7 uur', '12 uur', '17 uur'],
+    reeksen: ['heen', 'terug'],
+    wat: 'fietsers',
+  },
+];
+
+function s43naast() {
+  const S = pick(SAMENGESTELD),
+    soort = pick(['verschil', 'totaal', 'procent']),
+    // Stappen van 5, zodat je de hoogte van elke staaf precies afleest.
+    vals = until(
+      () => S.reeksen.map(() => S.cats.map(() => ri(1, 8) * 5)),
+      (v) => v[0].every((x, i) => x !== v[1][i]),
+    ),
+    j = ri(0, 2),
+    r = ri(0, 1),
+    [a, b] = [vals[0][j], vals[1][j]],
+    totaal = vals[r].reduce((s, x) => s + x, 0),
+    fig = chart({
+      title: S.titel,
+      cats: S.cats,
+      series: S.reeksen.map((name, i) => ({ name, values: vals[i] })),
+      yr: [0, 40],
+      ys: 5,
+      yn: `aantal ${S.wat}`,
+      naast: true,
+      u: 64,
+    }),
+    delen = {
+      verschil: {
+        q: `Hoeveel ${S.wat} is het verschil tussen ${S.reeksen[0]} en ${S.reeksen[1]} bij ${S.cats[j]}?`,
+        ans: Math.abs(a - b),
+        veld: F('Het verschil is', Math.abs(a - b)),
+        stap: `Bij ${S.cats[j]}: ${Math.max(a, b)} - ${Math.min(a, b)} = ${Math.abs(a - b)}`,
+        fout: [[a + b, 'optellen', 'Je hebt opgeteld. Gevraagd is het verschil: trek af.']],
+      },
+      totaal: {
+        q: `Hoeveel ${S.wat} zijn er samen bij ${S.reeksen[r]}?`,
+        ans: totaal,
+        veld: F('Samen zijn dat', totaal),
+        stap: `${S.reeksen[r]}: ${vals[r].join(' + ')} = ${totaal}`,
+        fout: [
+          [
+            vals[1 - r].reduce((s, x) => s + x, 0),
+            'verkeerde-reeks',
+            'Je hebt de staven van de andere kleur geteld. Kijk in de legenda welke kleur je nodig hebt.',
+          ],
+        ],
+      },
+      procent: {
+        q: `Hoeveel procent van de ${S.wat} van ${S.reeksen[r]} hoort bij ${S.cats[j]}? Rond af op 1 decimaal.`,
+        ans: (vals[r][j] / totaal) * 100,
+        veld: RF('', (vals[r][j] / totaal) * 100, 1, '%'),
+        stap: `${vals[r][j]} : ${totaal} · 100 ≈ ${vast((vals[r][j] / totaal) * 100, 1)}%`,
+        fout: [
+          [
+            (vals[r][j] / (a + b)) * 100,
+            'verkeerd-geheel',
+            `Het geheel is alles van ${S.reeksen[r]}, niet alleen wat er bij ${S.cats[j]} staat.`,
+          ],
+        ],
+      },
+    }[soort];
+  return {
+    q: T(delen.q),
+    fig,
+    fields: [delen.veld],
+    hint: T(
+      'Kijk in de legenda welke kleur bij welke groep hoort. Lees de hoogte van elke staaf af bij de verticale as.',
+    ),
+    steps: [delen.stap],
+    traps: delen.fout
+      .filter(([x]) => Math.abs(x - delen.ans) > 0.06)
+      .map(([x, id, m]) => ({ id, f: (v) => Math.abs(v[0] - x) < 0.06, m })),
+    rek: 'simpel',
+    // Lees de hoogtes terug uit de getekende staven en reken daarmee na.
+    v: () => {
+      const h = [
+        ...fig.matchAll(
+          /<rect class="st c(\d)" x="[\d.]+" y="[\d.]+" width="[\d.]+" height="([\d.]+)"/g,
+        ),
+      ];
+      // De legenda heeft ook rechthoekjes, van 12 hoog: die tellen niet mee.
+      const staven = h
+        .filter(([, , hoog]) => Number(hoog) !== 12)
+        .map(([, c, hoog]) => [c, Number(hoog)]);
+      const eenheid = 160 / 40,
+        lees = (s) =>
+          staven.filter(([c]) => c === String(s + 1)).map(([, hoog]) => Math.round(hoog / eenheid));
+      return lees(0).join() === vals[0].join() && lees(1).join() === vals[1].join();
+    },
+  };
+}
+
 export default {
   slug: 'tabellen-en-diagrammen',
   title: 'Tabellen en diagrammen',
@@ -979,6 +1090,7 @@ export default {
     [117, 'Rekenen met een staafdiagram', s43bars],
     [118, 'Rekenen met een cirkeldiagram', s43pie],
     [119, 'Welk diagram past?', s43which],
+    [430, 'Staven naast elkaar', s43naast],
   ],
   learn: [
     {

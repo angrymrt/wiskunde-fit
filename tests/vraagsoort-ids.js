@@ -423,4 +423,6 @@ export default {
   426: 's35snijden',
   427: 's427vast',
   428: 's428vat',
+  429: 's33pythagoras',
+  430: 's43naast',
 };

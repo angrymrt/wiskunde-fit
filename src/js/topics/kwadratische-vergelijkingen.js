@@ -10,8 +10,11 @@ import {
   intRoots,
   solveSteps,
   scaleText,
+  F,
 } from './shared.js';
 import { T } from '../typeset.js';
+import { geo } from '../figures.js';
+import { TS } from '../tussenstappen.js';
 
 // Meestal x, soms een andere letter, zoals in het boek.
 const letter = () => (coin() || coin() ? 'x' : pick(['a', 'p', 't']));
@@ -446,6 +449,94 @@ function s33value() {
     q: T(`Gegeven is de functie ${n}(x) = ${quad(f)}. Voor welke x is ${n}(x) = ${c}?`),
   };
 }
+// --- 429 Een vergelijking opstellen met de stelling van Pythagoras ---
+
+// Rechthoekige driehoeken met hele zijden.
+const DRIETALLEN = [
+  [3, 4, 5],
+  [6, 8, 10],
+  [5, 12, 13],
+  [9, 12, 15],
+  [8, 15, 17],
+  [12, 16, 20],
+  [7, 24, 25],
+  [10, 24, 26],
+  [20, 21, 29],
+  [15, 20, 25],
+];
+
+function s33pythagoras() {
+  const [a, b, c] = pick(DRIETALLEN),
+    // De korte rechthoekszijde is x, de andere twee zijn x + p en x + q.
+    p = b - a,
+    q = c - a,
+    B = 2 * p - 2 * q,
+    C = p * p - q * q,
+    ander = C / a,
+    fs = [
+      [1, -a],
+      [1, -ander],
+    ].sort(byFactor),
+    zij = (n) => `x + ${n}`,
+    pts = { A: [0, 0], B: [4, 0], C: [0, 3] };
+  return {
+    q: T(
+      `In de rechthoekige driehoek zijn de zijden x, ${zij(p)} en ${zij(q)}. Stel met de {{stelling-van-pythagoras|stelling van Pythagoras}} een vergelijking op, schrijf die als x^2 + bx + c = 0 en bereken x. Hoe lang is de schuine zijde?`,
+    ),
+    fig: geo({
+      pts,
+      segs: ['AB', 'BC', 'CA'],
+      rights: [{ at: 'A', p: 'B', q: 'C' }],
+      sides: [
+        { a: 'A', b: 'B', t: zij(p) },
+        { a: 'C', b: 'A', t: 'x' },
+        { a: 'B', b: 'C', t: zij(q), flip: true },
+      ],
+      hide: 'ABC',
+      maxH: 220,
+      desc: `Een rechthoekige driehoek. De rechthoekszijden zijn x en ${zij(p)}, de schuine zijde is ${zij(q)}.`,
+    }),
+    fields: [
+      F('b =', B),
+      F('c =', C),
+      { ...F('x =', a), br: true },
+      { ...F('De schuine zijde is', c), br: true },
+    ],
+    compact: true,
+    tussenstappen: TS([[1, B, C]]),
+    hint: T(
+      `Volgens Pythagoras is x^2 + (${zij(p)})^2 = (${zij(q)})^2. Werk de haakjes weg en maak het {{lid|rechterlid}} 0. Een lengte is niet negatief.`,
+    ),
+    steps: [
+      `x^2 + (${zij(p)})^2 = (${zij(q)})^2`,
+      `x^2 + x^2 + ${2 * p}x + ${p * p} = x^2 + ${2 * q}x + ${q * q}`,
+      `${quad([1, B, C])} = 0`,
+      ...solveSteps(fs),
+      `x = ${ander} valt af, want een lengte is niet negatief. Dus x = ${a}.`,
+      `De schuine zijde is ${a} + ${q} = ${c}.`,
+    ],
+    traps: [
+      {
+        id: 'negatieve-lengte',
+        f: (v) => near(v[2], ander),
+        m: 'Een lengte kan niet negatief zijn. Neem de andere oplossing.',
+      },
+      {
+        id: 'x-in-plaats-van-zijde',
+        f: (v) => near(v[3], a),
+        m: 'Dat is x. De schuine zijde is langer dan x.',
+      },
+    ],
+    // De drie zijden bij x = a voldoen aan Pythagoras, en de andere oplossing is negatief.
+    v: () =>
+      a * a + (a + p) ** 2 === (a + q) ** 2 &&
+      a * a + B * a + C === 0 &&
+      ander < 0 &&
+      ander * ander + B * ander + C === 0 &&
+      a + q === c,
+  };
+}
+
 export default {
   slug: 'kwadratische-vergelijkingen',
   title: 'Kwadratische vergelijkingen',
@@ -466,6 +557,7 @@ export default {
     [80, 'Kwadratische vergelijking met haakjes', s33brackets],
     [81, 'Eerst delen of vermenigvuldigen', s33scale],
     [82, 'Voor welke x is f(x) = c?', s33value],
+    [429, 'Vergelijking met Pythagoras', s33pythagoras, 'uitdaging'],
   ],
   learn: [
     {
