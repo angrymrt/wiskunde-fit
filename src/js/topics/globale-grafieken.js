@@ -479,119 +479,141 @@ const UITLEG_SCHETS = contextGraph({
 
 // --- 428 Een vat vullen met water: welke grafiek hoort bij de vorm? ---
 
-// Een vat in stukken van onder naar boven, elk met een breedte. Bij een vaste kraan stijgt het water
-// in een smal stuk snel en in een breed stuk langzaam: de tijd voor een stuk is breedte × hoogte.
-const VATEN = [
-  { naam: 'breed onder en smal boven', breedtes: [3, 1] },
-  { naam: 'smal onder en breed boven', breedtes: [1, 3] },
-  { naam: 'overal even breed', breedtes: [2, 2] },
-];
-// Wat een schermlezer bij elke schets hoort: alleen de vorm, niet welke bij het vat past.
-const VORM = {
-  '3,1': 'Schets die eerst minder steil stijgt en daarna steiler',
-  '1,3': 'Schets die eerst steil stijgt en daarna minder steil',
-  '2,2': 'Schets die steeds even steil stijgt',
-};
-const punten = (breedtes) => {
-  const totaal = breedtes[0] + breedtes[1],
-    t1 = (10 * breedtes[0]) / totaal;
-  return [
-    [0, 0],
-    [t1, 3],
-    [10, 6],
-  ];
-};
-function vatFig([onder, boven], naam) {
-  const W = 3,
-    b1 = onder * 0.8,
-    b2 = boven * 0.8;
-  return geo({
-    pts: {
-      A: [(W - b1) / 2, 0],
-      B: [(W + b1) / 2, 0],
-      C: [(W + b1) / 2, 2],
-      D: [(W + b2) / 2, 2],
-      E: [(W + b2) / 2, 4],
-      F: [(W - b2) / 2, 4],
-      G: [(W - b2) / 2, 2],
-      H: [(W - b1) / 2, 2],
-    },
-    segs: ['AB', 'BC', 'CD', 'DE', 'FG', 'GH', 'HA'],
-    hide: 'ABCDEFGH',
-    maxH: 180,
-    desc: `Een vat dat van boven open is, ${naam}. Beide stukken zijn even hoog.`,
+// Een vat in even hoge stukken van onder naar boven, elk met een breedte (1 smal, 2, 3 breed). Bij
+// een vaste kraan duurt een stuk langer naarmate het breder is. Twee stukken naast elkaar in de
+// hoogte zijn nooit even breed, behalve het vat dat overal even breed is.
+const VATEN = [[2]];
+for (const a of [1, 2, 3])
+  for (const b of [1, 2, 3])
+    if (a !== b) {
+      VATEN.push([a, b]);
+      for (const c of [1, 2, 3]) if (c !== b) VATEN.push([a, b, c]);
+    }
+// De punten van de grafiek bij een vat: tijd 0 tot 10, hoogte 0 tot 6.
+function punten(breedtes) {
+  const totaal = breedtes.reduce((s, x) => s + x, 0),
+    P = [[0, 0]];
+  let som = 0;
+  breedtes.forEach((w, i) => {
+    som += w;
+    P.push([(10 * som) / totaal, (6 * (i + 1)) / breedtes.length]);
   });
+  return P;
+}
+// Hoe de grafiek van vorm verandert, ook voor een schermlezer: alleen de vorm, niet bij welk vat.
+function vormVanSchets(P) {
+  const helling = P.slice(1).map((p, i) => (p[1] - P[i][1]) / (p[0] - P[i][0]));
+  if (helling.every((h) => near(h, helling[0], 0.01))) return 'steeds even steil stijgt';
+  return helling
+    .map((h, i) => {
+      if (!h) return 'daarna horizontaal loopt';
+      if (!i) return 'eerst stijgt';
+      return h > helling[i - 1] ? 'daarna steiler stijgt' : 'daarna minder steil stijgt';
+    })
+    .join(', ');
+}
+function vatFig(breedtes) {
+  const n = breedtes.length,
+    H = n === 3 ? 1.5 : 2,
+    pts = {},
+    segs = [];
+  const zet = (naam, x, y) => (pts[naam] = [x, y]);
+  breedtes.forEach((w, i) => {
+    const b = w * 0.8;
+    zet(`L${i}`, -b / 2, i * H);
+    zet(`M${i}`, -b / 2, (i + 1) * H);
+    zet(`R${i}`, b / 2, i * H);
+    zet(`S${i}`, b / 2, (i + 1) * H);
+    segs.push([`L${i}`, `M${i}`], [`R${i}`, `S${i}`]);
+    if (i) segs.push([`M${i - 1}`, `L${i}`], [`S${i - 1}`, `R${i}`]);
+  });
+  segs.push(['L0', 'R0']);
+  const naam = ['smal', 'middelbreed', 'breed'],
+    desc =
+      n === 1
+        ? 'Een vat dat van boven open is en overal even breed.'
+        : `Een vat dat van boven open is, met ${n} even hoge stukken. Van onder naar boven: ${breedtes.map((w) => naam[w - 1]).join(', ')}.`;
+  return geo({ pts, segs, hide: Object.keys(pts), maxH: 190, desc });
 }
 
 function s428vat() {
-  const V = pick(VATEN),
-    schets = (p, label) =>
-      contextGraph({
-        schets: true,
-        x: { naam: 'tijd', van: 0, tot: 10, stap: 1 },
-        y: { naam: 'waterhoogte', van: 0, tot: 7, stap: 1 },
-        grafieken: [{ punten: p }],
-        zeg: 'vorm',
-        u: 14,
-        label,
-      }),
-    // De drie vormen en een schets met een vlak stuk: daar staat het water stil, wat bij een open
-    // kraan niet kan.
+  const breedtes = pick(VATEN),
+    goed = punten(breedtes),
+    // Foute schetsen: de stukken andersom, smal en breed verwisseld, een rechte lijn, andere vaten en
+    // een vlak stuk, waar het water stil zou staan. Elke schets heeft een andere vorm.
+    kandidaten = [
+      punten([...breedtes].reverse()),
+      punten(breedtes.map((w) => 4 - w)),
+      punten([2]),
+      punten([1, 3]),
+      punten([3, 1]),
+    ],
     vlak = [
       [0, 0],
       [4, 3],
       [6, 3],
       [10, 6],
     ],
-    vormen = [V, ...VATEN.filter((x) => x !== V)],
-    opts = [
-      ...vormen.map((x) => schets(punten(x.breedtes), VORM[x.breedtes.join()])),
-      schets(vlak, 'Schets die stijgt, een tijd horizontaal loopt en weer stijgt'),
-    ],
+    gezien = new Set([vormVanSchets(goed)]),
+    fout = kandidaten
+      .filter((P) => {
+        const v = vormVanSchets(P);
+        return !gezien.has(v) && gezien.add(v);
+      })
+      .slice(0, 2),
+    schets = (P) =>
+      contextGraph({
+        schets: true,
+        x: { naam: 'tijd', van: 0, tot: 10, stap: 1 },
+        y: { naam: 'waterhoogte', van: 0, tot: 7, stap: 1 },
+        grafieken: [{ punten: P }],
+        zeg: 'vorm',
+        u: 14,
+        label: `Schets die ${vormVanSchets(P)}`,
+      }),
+    opts = [goed, ...fout, vlak].map(schets),
     mc = MC(opts, 0),
-    traps = [
-      {
-        id: 'vorm-omgedraaid',
-        f: (v) => v[0] === opts[1] || v[0] === opts[2],
-        m:
-          V.breedtes[0] === V.breedtes[1]
-            ? 'Het vat is overal even breed, dus het water stijgt steeds even snel.'
-            : 'In een smal stuk stijgt het water snel, in een breed stuk langzaam. Let ook op de volgorde: eerst vult het onderste stuk.',
-      },
-      {
-        id: 'water-staat-stil',
-        f: (v) => v[0] === opts[3],
-        m: 'De kraan blijft open, dus het water blijft stijgen. Een horizontaal stuk kan niet.',
-      },
-    ];
-  const [o, b] = V.breedtes,
-    stappen =
-      o === b
-        ? ['Het vat is overal even breed. Dan stijgt het water steeds even snel: een rechte lijn.']
-        : [
-            `Het onderste stuk is ${o > b ? 'breed' : 'smal'}, dus daar stijgt het water ${o > b ? 'langzaam' : 'snel'}.`,
-            `Het bovenste stuk is ${o > b ? 'smal' : 'breed'}, dus daar stijgt het water ${o > b ? 'sneller' : 'langzamer'}.`,
-          ];
+    gelijk = breedtes.length === 1,
+    woord = { 1: 'snel', 2: 'niet snel en niet langzaam', 3: 'langzaam' };
   return {
     q: T(
       'Water uit een kraan loopt met een vaste snelheid in dit vat. Welke globale grafiek van de waterhoogte hoort erbij?',
     ),
-    fig: vatFig(V.breedtes, V.naam),
+    fig: vatFig(breedtes),
     mc,
     hint: T(
       'Kijk naar de breedte. Hoe smaller het vat, hoe sneller het water stijgt, en hoe steiler de grafiek. Het water vult het vat van onder naar boven.',
     ),
-    steps: [...stappen, H(`<div class="figbox">${opts[0]}</div>`)],
-    traps,
-    // Leest de helling van de twee stukken uit de pixels van de goede schets en vergelijkt die met de
-    // breedtes: een smaller stuk hoort steiler te zijn.
+    steps: [
+      ...(gelijk
+        ? ['Het vat is overal even breed. Dan stijgt het water steeds even snel: een rechte lijn.']
+        : breedtes.map((w, i) => `Stuk ${i + 1} van onder: daar stijgt het water ${woord[w]}.`)),
+      H(`<div class="figbox">${opts[0]}</div>`),
+    ],
+    traps: [
+      {
+        id: 'vorm-omgedraaid',
+        f: (v) => opts.slice(1, -1).includes(v[0]),
+        m: gelijk
+          ? 'Het vat is overal even breed, dus het water stijgt steeds even snel.'
+          : 'In een smal stuk stijgt het water snel, in een breed stuk langzaam. Let ook op de volgorde: eerst vult het onderste stuk.',
+      },
+      {
+        id: 'water-staat-stil',
+        f: (v) => v[0] === opts[opts.length - 1],
+        m: 'De kraan blijft open, dus het water blijft stijgen. Een horizontaal stuk kan niet.',
+      },
+    ],
+    // Leest de helling van elk stuk uit de pixels van de goede schets: helling keer breedte is overal
+    // gelijk.
     v: () => {
       const P = pixels(mc.opts[mc.a]),
-        helling = (i) => (P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0]);
+        keer = breedtes.map((w, i) => ((P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0])) * w);
       return (
-        P.length === 3 &&
-        near(helling(0) * o, helling(1) * b, 0.05) &&
-        new Set(mc.opts).size === opts.length
+        P.length === breedtes.length + 1 &&
+        keer.every((k) => near(k / keer[0], 1, 0.02)) &&
+        new Set(mc.opts).size === opts.length &&
+        opts.length >= 3
       );
     },
   };

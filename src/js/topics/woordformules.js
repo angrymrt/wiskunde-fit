@@ -794,69 +794,120 @@ function wfVergelijk() {
 
 // --- 425 Een formule bij een patroon van lucifers ---
 
-// Een rij figuren van lucifers, elk met een zijde tegen de vorige: per figuur k zijden (4 bij een
-// vierkant), en de eerste heeft er één meer.
-const PATRONEN = [
-  { naam: 'driehoeken', k: 3 },
-  { naam: 'vierkanten', k: 4 },
-  { naam: 'vijfhoeken', k: 5 },
-  { naam: 'zeshoeken', k: 6 },
+// Een vorm is een lijst lucifers, elk als [[x, y], [x, y]]. rond maakt ze van de hoekpunten.
+const rond = (punten) => punten.map((p, i) => [p, punten[(i + 1) % punten.length]]);
+const VIERKANT = rond([
+  [0, 0],
+  [1, 0],
+  [1, 1],
+  [0, 1],
+]);
+const DAK = [
+  [
+    [0, 1],
+    [0.5, 1.87],
+  ],
+  [
+    [0.5, 1.87],
+    [1, 1],
+  ],
 ];
-
-// De hoekpunten van vorm i. Vierkanten, vijfhoeken en zeshoeken staan naast elkaar en delen een
-// staande zijde; driehoeken staan om en om op hun punt.
-function vorm(k, i) {
-  if (k === 3) {
-    const x = i / 2,
-      h = 0.87;
-    return i % 2
+const VIJFHOEK = rond([
+  [0, 0],
+  [1, 0],
+  [1, 1],
+  [0.5, 1.5],
+  [0, 1],
+]);
+const ZESHOEK = rond([
+  [0, 0.5],
+  [0.5, 0],
+  [1, 0.5],
+  [1, 1.5],
+  [0.5, 2],
+  [0, 1.5],
+]);
+// Driehoeken staan om en om op hun punt.
+const driehoek = (i) =>
+  rond(
+    i % 2
       ? [
-          [x, h],
-          [x + 0.5, 0],
-          [x + 1, h],
+          [0, 0.87],
+          [0.5, 0],
+          [1, 0.87],
         ]
       : [
-          [x, 0],
-          [x + 1, 0],
-          [x + 0.5, h],
-        ];
+          [0, 0],
+          [1, 0],
+          [0.5, 0.87],
+        ],
+  );
+
+// Per patroon: de vorm (vorm i van de rij), hoe ver de volgende opschuift en, bij losse vormen, de
+// lucifer die ze verbindt, als hoogte.
+const PATRONEN = [
+  { naam: 'driehoeken tegen elkaar', vorm: driehoek, schuif: 0.5 },
+  { naam: 'vierkanten tegen elkaar', vorm: () => VIERKANT },
+  { naam: 'vijfhoeken tegen elkaar', vorm: () => VIJFHOEK },
+  { naam: 'zeshoeken tegen elkaar', vorm: () => ZESHOEK },
+  { naam: 'huisjes tegen elkaar', vorm: () => [...VIERKANT, ...DAK] },
+  {
+    naam: 'vierkanten met een punt boven en onder, tegen elkaar',
+    vorm: () => [...VIERKANT, ...DAK, ...DAK.map((l) => l.map(([x, y]) => [x, 1 - y]))],
+  },
+  {
+    naam: 'torens van twee vierkanten tegen elkaar',
+    vorm: () => [...VIERKANT, ...VIERKANT.map((l) => l.map(([x, y]) => [x, y + 1]))],
+  },
+  // Zonder bovenkant: bakjes die een zijkant delen.
+  { naam: 'open bakjes tegen elkaar', vorm: () => VIERKANT.filter((_, i) => i !== 2) },
+  { naam: 'losse vierkanten met een lucifer ertussen', vorm: () => VIERKANT, schuif: 2, brug: 0 },
+  {
+    naam: 'losse huisjes met een lucifer ertussen',
+    vorm: () => [...VIERKANT, ...DAK],
+    schuif: 2,
+    brug: 0,
+  },
+  {
+    naam: 'losse driehoeken met een lucifer ertussen',
+    vorm: () => driehoek(0),
+    schuif: 2,
+    brug: 0,
+  },
+  {
+    naam: 'losse zeshoeken met een lucifer ertussen',
+    vorm: () => ZESHOEK,
+    schuif: 2,
+    brug: 0.5,
+  },
+];
+
+// De lucifers van figuur n van een patroon: elke lucifer die twee vormen delen telt één keer.
+function lucifers({ vorm, schuif = 1, brug }, n) {
+  const uit = new Map(),
+    punt = ([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`,
+    voegToe = (lucifer) => uit.set(lucifer.map(punt).sort().join(' '), lucifer);
+  for (let i = 0; i < n; i++) {
+    const op = ([x, y]) => [x + i * schuif, y];
+    vorm(i).forEach((l) => voegToe(l.map(op)));
+    if (brug !== undefined && i < n - 1)
+      voegToe([
+        [i * schuif + 1, brug],
+        [(i + 1) * schuif, brug],
+      ]);
   }
-  const vormen = {
-    4: [
-      [0, 0],
-      [1, 0],
-      [1, 1],
-      [0, 1],
-    ],
-    5: [
-      [0, 0],
-      [1, 0],
-      [1, 1],
-      [0.5, 1.5],
-      [0, 1],
-    ],
-    6: [
-      [0, 0.5],
-      [0.5, 0],
-      [1, 0.5],
-      [1, 1.5],
-      [0.5, 2],
-      [0, 1.5],
-    ],
-  };
-  // Een zeshoek heeft de staande zijde rechts en links, dus schuift hij 1 op.
-  return vormen[k].map(([x, y]) => [x + i, y]);
+  return [...uit.values()];
 }
 
 // De figuren 1, 2 en 3 naast elkaar, met een gat ertussen.
-function patroonFig({ k, naam }) {
+function patroonFig(p, aantallen) {
   const pts = {},
     segs = [];
   let x0 = 0,
     nr = 0;
-  const breedte = (n) => (k === 3 ? n / 2 + 0.5 : n);
   for (let n = 1; n <= 3; n++) {
     const gezien = new Map(),
+      alle = lucifers(p, n),
       punt = ([x, y]) => {
         const key = `${x.toFixed(2)},${y.toFixed(2)}`;
         if (!gezien.has(key)) {
@@ -866,65 +917,60 @@ function patroonFig({ k, naam }) {
         }
         return gezien.get(key);
       };
-    const zijden = new Set();
-    for (let i = 0; i < n; i++) {
-      const hoeken = vorm(k, i).map(punt);
-      hoeken.forEach((h, j) => {
-        const z = [h, hoeken[(j + 1) % hoeken.length]].sort().join(' ');
-        if (!zijden.has(z)) {
-          zijden.add(z);
-          segs.push(z.split(' '));
-        }
-      });
-    }
-    x0 += breedte(n) + 0.8;
+    for (const l of alle) segs.push(l.map(punt));
+    x0 += Math.max(...alle.flat().map(([x]) => x)) + 0.8;
   }
-  return {
-    fig: geo({
-      pts,
-      segs,
-      hide: Object.keys(pts),
-      maxH: 160,
-      desc: `Drie figuren van lucifers. De vormen zijn ${naam}. In figuur 1 staat 1 vorm, in figuur 2 staan er 2 tegen elkaar en in figuur 3 staan er 3. Twee vormen die tegen elkaar liggen delen een lucifer.`,
-    }),
-    // Het aantal lucifers in de figuur met 3 vormen, geteld in de tekening.
-    geteld: (() => {
-      const laatste = segs.filter(([a]) => pts[a][0] >= x0 - breedte(3) - 0.8 - 1e-9);
-      return laatste.length;
-    })(),
-  };
+  return geo({
+    pts,
+    segs,
+    hide: Object.keys(pts),
+    maxH: 160,
+    desc: `Drie figuren van lucifers: ${p.naam}. Figuur 1 heeft ${aantallen[0]} lucifers, figuur 2 heeft er ${aantallen[1]} en figuur 3 heeft er ${aantallen[2]}.`,
+  });
 }
 
 function s425patroon() {
   const p = pick(PATRONEN),
-    { k } = p,
-    n = ri(2, 6) * 5,
-    stap = k - 1,
-    antwoord = `${stap}n + 1`,
-    { fig, geteld } = patroonFig(p);
+    terug = coin(),
+    n = ri(8, 40),
+    tel = [1, 2, 3].map((k) => lucifers(p, k).length),
+    stap = tel[1] - tel[0],
+    vast = tel[0] - stap,
+    erbij = `${vast < 0 ? '-' : '+'} ${Math.abs(vast)}`,
+    antwoord = `${stap}n ${erbij}`,
+    totaal = stap * n + vast;
   return metUitdrukking({
     q: T(
-      `Met lucifers maak je een rij ${p.naam}. In de figuur zie je figuur 1, 2 en 3. Maak een formule voor het aantal lucifers a in figuur n. Hoeveel lucifers zitten er in figuur ${n}?`,
+      `Met lucifers maak je een patroon: ${p.naam}. In de figuur zie je figuur 1, 2 en 3. Maak een formule voor het aantal lucifers a in figuur n. ${terug ? `Welke figuur heeft ${totaal} lucifers?` : `Hoeveel lucifers zitten er in figuur ${n}?`}`,
     ),
-    fig,
+    fig: patroonFig(p, tel),
     fields: [
       UF('a =', antwoord, { letters: 'n', kort: true, links: 'a' }),
-      { ...F(`In figuur ${n} zitten`, stap * n + 1, 'lucifers.'), br: true },
+      {
+        ...(terug ? F('Dat is figuur', n) : F(`In figuur ${n} zitten`, totaal, 'lucifers.')),
+        br: true,
+      },
     ],
     hint: T(
-      'Tel de lucifers in figuur 1, 2 en 3. Kijk hoeveel er steeds bij komen. Dat getal staat voor de n.',
+      `Tel de lucifers in figuur 1, 2 en 3. Kijk hoeveel er steeds bij komen. Dat getal staat voor de n.${terug ? ' Reken daarna terug vanaf het aantal lucifers.' : ''}`,
     ),
     steps: [
-      `Figuur 1 heeft ${k} lucifers, figuur 2 heeft ${2 * k - 1} en figuur 3 heeft ${3 * k - 2}.`,
-      `Er komen steeds ${stap} lucifers bij, en ${k} - ${stap} = 1 lucifer staat er al aan het begin.`,
-      `a = ${stap}n + 1`,
-      `n = ${n} geeft a = ${stap} · ${n} + 1 = ${stap * n + 1}`,
+      `Figuur 1 heeft ${tel[0]} lucifers, figuur 2 heeft ${tel[1]} en figuur 3 heeft ${tel[2]}.`,
+      `Er komen steeds ${stap} lucifers bij. Figuur 1 heeft ${tel[0]} = ${stap} ${erbij} lucifers.`,
+      `a = ${antwoord}`,
+      ...(terug
+        ? [
+            `${antwoord} = ${totaal}`,
+            `${stap}n = ${totaal - vast}`,
+            `n = ${totaal - vast} : ${stap} = ${n}`,
+          ]
+        : [`n = ${n} geeft a = ${stap} · ${n} ${erbij} = ${totaal}`]),
     ],
     traps: [
       {
-        id: 'alle-zijden-los',
-        als: `${k}n`,
-        m: `Twee figuren tegen elkaar delen een lucifer. Er komen er dus ${stap} bij, en niet ${k}.`,
+        id: 'eerste-figuur-keer-n',
+        als: `${tel[0]}n`,
+        m: `Figuur 1 heeft ${tel[0]} lucifers, maar er komen er niet steeds ${tel[0]} bij. Tel hoeveel er echt bij komen.`,
       },
       {
         id: 'begin-vergeten',
@@ -932,8 +978,8 @@ function s425patroon() {
         m: 'Reken na bij figuur 1: komt je formule uit op het aantal lucifers dat je telt?',
       },
     ],
-    // Tel de lucifers in figuur 3 in de tekening na, en reken de formule na.
-    v: () => geteld === 3 * stap + 1 && invullen(antwoord, { n }) === stap * n + 1,
+    // Bouw de gevraagde figuur en tel de lucifers.
+    v: () => lucifers(p, n).length === totaal && invullen(antwoord, { n }) === totaal,
   });
 }
 

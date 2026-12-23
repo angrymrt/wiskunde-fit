@@ -451,33 +451,40 @@ function s33value() {
 }
 // --- 429 Een vergelijking opstellen met de stelling van Pythagoras ---
 
-// Rechthoekige driehoeken met hele zijden.
+// Rechthoekige driehoeken met hele zijden: een paar grondvormen en hun veelvouden tot 75.
 const DRIETALLEN = [
   [3, 4, 5],
-  [6, 8, 10],
   [5, 12, 13],
-  [9, 12, 15],
   [8, 15, 17],
-  [12, 16, 20],
   [7, 24, 25],
-  [10, 24, 26],
   [20, 21, 29],
-  [15, 20, 25],
-];
+  [12, 35, 37],
+  [9, 40, 41],
+].flatMap((t) =>
+  Array.from({ length: Math.floor(75 / t[2]) }, (_, i) => t.map((z) => z * (i + 1))),
+);
 
 function s33pythagoras() {
-  const [a, b, c] = pick(DRIETALLEN),
-    // De korte rechthoekszijde is x, de andere twee zijn x + p en x + q.
-    p = b - a,
-    q = c - a,
-    B = 2 * p - 2 * q,
-    C = p * p - q * q,
-    ander = C / a,
+  // x is de korte of de lange rechthoekszijde; de andere twee zijn x + p en x + q.
+  const { x, p, q, B, C, ander, c } = until(
+      () => {
+        const [a, b, c] = pick(DRIETALLEN),
+          x = coin() ? a : b,
+          p = a + b - 2 * x,
+          q = c - x,
+          B = 2 * p - 2 * q,
+          C = p * p - q * q;
+        return { x, p, q, B, C, ander: C / x, c };
+      },
+      // De andere oplossing is geen lengte: x of een zijde is dan niet groter dan 0.
+      ({ x, p, ander }) => ander !== 0 && ander !== x && (ander <= 0 || ander + p <= 0),
+    ),
     fs = [
-      [1, -a],
+      [1, -x],
       [1, -ander],
     ].sort(byFactor),
-    zij = (n) => `x + ${n}`,
+    zij = (n) => (n < 0 ? `x - ${-n}` : `x + ${n}`),
+    keer = (n) => (n < 0 ? `- ${-2 * n}x` : `+ ${2 * n}x`),
     pts = { A: [0, 0], B: [4, 0], C: [0, 3] };
   return {
     q: T(
@@ -494,12 +501,15 @@ function s33pythagoras() {
       ],
       hide: 'ABC',
       maxH: 220,
-      desc: `Een rechthoekige driehoek. De rechthoekszijden zijn x en ${zij(p)}, de schuine zijde is ${zij(q)}.`,
+      desc: `Een rechthoekige driehoek. De rechthoekszijden zijn x en ${zij(p)}, de schuine zijde is ${zij(q)}.`.replaceAll(
+        '-',
+        '−',
+      ),
     }),
     fields: [
       F('b =', B),
       F('c =', C),
-      { ...F('x =', a), br: true },
+      { ...F('x =', x), br: true },
       { ...F('De schuine zijde is', c), br: true },
     ],
     compact: true,
@@ -509,31 +519,31 @@ function s33pythagoras() {
     ),
     steps: [
       `x^2 + (${zij(p)})^2 = (${zij(q)})^2`,
-      `x^2 + x^2 + ${2 * p}x + ${p * p} = x^2 + ${2 * q}x + ${q * q}`,
+      `x^2 + x^2 ${keer(p)} + ${p * p} = x^2 ${keer(q)} + ${q * q}`,
       `${quad([1, B, C])} = 0`,
       ...solveSteps(fs),
-      `x = ${ander} valt af, want een lengte is niet negatief. Dus x = ${a}.`,
-      `De schuine zijde is ${a} + ${q} = ${c}.`,
+      `x = ${ander} valt af, want dan is niet elke zijde langer dan 0. Dus x = ${x}.`,
+      `De schuine zijde is ${x} + ${q} = ${c}.`,
     ],
     traps: [
       {
         id: 'negatieve-lengte',
         f: (v) => near(v[2], ander),
-        m: 'Een lengte kan niet negatief zijn. Neem de andere oplossing.',
+        m: 'Met die x is niet elke zijde langer dan 0. Neem de andere oplossing.',
       },
       {
         id: 'x-in-plaats-van-zijde',
-        f: (v) => near(v[3], a),
+        f: (v) => near(v[3], x),
         m: 'Dat is x. De schuine zijde is langer dan x.',
       },
     ],
     // De drie zijden bij x = a voldoen aan Pythagoras, en de andere oplossing is negatief.
     v: () =>
-      a * a + (a + p) ** 2 === (a + q) ** 2 &&
-      a * a + B * a + C === 0 &&
-      ander < 0 &&
+      x * x + (x + p) ** 2 === (x + q) ** 2 &&
+      x * x + B * x + C === 0 &&
+      (ander <= 0 || ander + p <= 0) &&
       ander * ander + B * ander + C === 0 &&
-      a + q === c,
+      x + q === c,
   };
 }
 
