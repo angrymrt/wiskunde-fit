@@ -633,14 +633,6 @@ function s423drie() {
     },
   );
   const { k, r, s, L, R, t, u, c } = d,
-    welke = pick(['g', 'h']),
-    s0 = pick(SIG),
-    vorm = vormVan(k, s0),
-    kant = s0 === '>' ? 'boven' : 'onder',
-    [a, b] = welke === 'g' ? [r, s] : [t, u],
-    [c1, c2] = welke === 'g' ? [t, u] : [r, s],
-    onder = welke === 'g' ? (x) => horner(R, x) : () => c,
-    wat = `f(x) ${s0} ${welke}(x) betekent: de grafiek van f ligt ${kant} de grafiek van ${welke}`,
     xs = [r, s, t, u, 0],
     xr = [Math.min(...xs) - 1, Math.max(...xs) + 1],
     ys = [horner(L, r), horner(L, s), c, horner(L, -L[1] / (2 * L[0])), 0],
@@ -658,51 +650,83 @@ function s423drie() {
         { a: 0, b: c, name: 'h', c: 3, at: xr[0] + 0.8 },
       ],
       coords: false,
-      // Ook voor een schermlezer: beide paren snijpunten, zodat je nog moet kiezen.
+      // Ook voor een schermlezer: de snijpunten van f met g en met h.
       label: `De grafieken van f, g en h in een rooster. f en g snijden elkaar bij x = ${mn(r)} en x = ${mn(s)}. f en h snijden elkaar bij x = ${mn(t)} en x = ${mn(u)}`,
-    }),
-    andere = welke === 'g' ? 'h' : 'g';
+    });
+  // Twee ongelijkheden bij dezelfde figuur: eerst f met g, daarna f met h.
+  const delen = [
+    { n: 'g', a: r, b: s, onder: (x) => horner(R, x) },
+    { n: 'h', a: t, b: u, onder: () => c },
+  ].map((deel) => {
+    const s0 = pick(SIG);
+    return { ...deel, s0, vorm: vormVan(k, s0), kant: s0 === '>' ? 'boven' : 'onder' };
+  });
+  const [G, Hh] = delen,
+    velden = delen.flatMap(({ n, a, b, s0, vorm }, i) => {
+      const [p, q] = orFields([a, b]);
+      return [
+        {
+          ...p,
+          pre: `f(x) = ${n}(x) geeft x =`,
+          grp: n,
+          label: `f met ${n}, eerste oplossing`,
+          ...(i ? { br: true } : {}),
+        },
+        { ...q, grp: n, label: `f met ${n}, tweede oplossing` },
+        {
+          ...puntjesVeld(`Dus f(x) ${s0} ${n}(x) geeft`, vorm),
+          label: `De notatie van de oplossing van f met ${n}`,
+        },
+      ];
+    });
   return {
     q: T(
-      `In de figuur staan de grafieken van f, g en h. Los op: f(x) ${s0} ${welke}(x). Lees eerst af waar f(x) = ${welke}(x) is. Kies daarna de notatie: op de puntjes komen die getallen, van klein naar groot.`,
+      `In de figuur staan de grafieken van f, g en h. Los twee ongelijkheden op: eerst f(x) ${G.s0} g(x), daarna f(x) ${Hh.s0} h(x). Lees steeds eerst af waar de twee grafieken elkaar snijden. Kies daarna de notatie: op de puntjes komen die getallen, van klein naar groot.`,
     ),
     fig,
-    fields: [
-      { ...orFields([a, b])[0], pre: `f(x) = ${welke}(x) geeft x =` },
-      orFields([a, b])[1],
-      puntjesVeld(`Dus f(x) ${s0} ${welke}(x) geeft`, vorm),
-    ],
+    fields: velden,
     compact: true,
     hint: T(
-      `Er staan drie grafieken. Kijk alleen naar f en ${welke}. Bij f(x) ${s0} ${welke}(x) zoek je waar de grafiek van f ${kant} die van ${welke} ligt.`,
+      'Doe de ongelijkheden een voor een, en kijk steeds alleen naar de twee grafieken die erin staan. Zoek waar ze elkaar snijden, en kijk waar f boven of onder de andere ligt.',
     ),
-    steps: [
-      `f(x) = ${welke}(x) geeft x = ${a} ∨ x = ${b}`,
-      `De grafiek van f ligt ${kant} de grafiek van ${welke} ${waar(vorm, a, b)}.`,
+    steps: delen.flatMap(({ n, a, b, s0, vorm, kant }) => [
+      `f(x) = ${n}(x) geeft x = ${a} ∨ x = ${b}`,
+      `De grafiek van f ligt ${kant} de grafiek van ${n} ${waar(vorm, a, b)}.`,
       'Uit de figuur volgt:',
       H(intervalFig(vorm, a, b)),
-      `Dus f(x) ${s0} ${welke}(x) geeft ${notatie(vorm, a, b)}.`,
-    ],
+      `Dus f(x) ${s0} ${n}(x) geeft ${notatie(vorm, a, b)}.`,
+    ]),
     traps: [
-      ...(zelfde([c1, c2], [a, b])
-        ? []
-        : [
-            {
-              id: 'verkeerde-grafiek',
-              f: (v) => zelfde([v[0], v[1]], [c1, c2]),
-              m: `Dat zijn de snijpunten van f met ${andere}. Hier vergelijk je f met ${welke}.`,
-            },
-          ]),
-      ...vormTraps(2, vorm, PUNTJES, wat),
+      {
+        id: 'verkeerde-grafiek',
+        f: (v) => zelfde([v[0], v[1]], [t, u]) || zelfde([v[3], v[4]], [r, s]),
+        m: 'Je hebt g en h verwisseld. Kijk welke twee grafieken in de ongelijkheid staan.',
+      },
+      {
+        id: 'verkeerde-kant',
+        f: (v) =>
+          delen.some(
+            ({ vorm }, i) => v[3 * i + 2] === PUNTJES[vorm === 'buiten' ? 'tussen' : 'buiten'],
+          ),
+        m: 'Kijk bij elke ongelijkheid nog eens: ligt f boven of onder de andere grafiek tussen de twee getallen, of links en rechts ervan?',
+      },
+      {
+        id: 'twee-intervallen-als-een',
+        f: (v) => v[2] === PUNTJES.fout || v[5] === PUNTJES.fout,
+        m: 'Zo schrijf je het niet. Ligt de oplossing tussen twee getallen, schrijf dan … < x < …. Zijn het twee losse stukken, zet er dan ∨ (of) tussen: x < … ∨ x > ….',
+      },
     ],
     rek: 'simpel',
     // Vul de formules in, links van a, tussen a en b en rechts van b.
     v: () =>
-      [a, b].every((x) => near(horner(L, x), onder(x))) &&
-      [a - 0.5, (a + b) / 2, b + 0.5].every(
-        (x) =>
-          (s0 === '>' ? horner(L, x) > onder(x) : horner(L, x) < onder(x)) ===
-          voldoet(vorm, a, b, x),
+      delen.every(
+        ({ a, b, s0, vorm, onder }) =>
+          [a, b].every((x) => near(horner(L, x), onder(x))) &&
+          [a - 0.5, (a + b) / 2, b + 0.5].every(
+            (x) =>
+              (s0 === '>' ? horner(L, x) > onder(x) : horner(L, x) < onder(x)) ===
+              voldoet(vorm, a, b, x),
+          ),
       ),
   };
 }
