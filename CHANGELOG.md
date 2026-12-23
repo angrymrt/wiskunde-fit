@@ -2,6 +2,12 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.44.1
+
+### Verbeterd
+
+- **Eerlijker kiezen bij het oefenen.** Bij alles door elkaar krijg je nu altijd eerst een soort vraag waarvan je er de minste goed had. Staan er meer gelijk, dan heeft elk dezelfde kans.
+
 ## 1.44.0
 
 ### Nieuw

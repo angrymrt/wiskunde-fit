@@ -5,6 +5,7 @@
 // De lange test, die alle onderwerpen doorloopt, beperk je met ONDERWERPEN=a,b (adressen van
 // onderwerpen) of met METHODE=gr13-havo3 en eventueel HOOFDSTUK=4. Met SNEL=1 slaat hij over.
 import test, { after } from 'node:test';
+import { availableParallelism } from 'node:os';
 import assert from 'node:assert/strict';
 import { mkdir, readdir, readFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -44,6 +45,19 @@ const gekozen = process.env.ONDERWERPEN
   : process.env.METHODE
     ? await onderwerpenVan(process.env.METHODE, process.env.HOOFDSTUK)
     : null;
+// De twee lange tests verdelen de onderwerpen over een paar vensters tegelijk (#397). Meer of minder
+// kan met WERKERS.
+const werkers =
+  Number(process.env.WERKERS) || Math.min(4, Math.max(2, Math.floor(availableParallelism() / 2)));
+// Draait doe(item, venster) voor elk item. Elk venster pakt steeds het volgende item dat nog ligt.
+const verdeel = async (vensters, items, doe) => {
+  const over = [...items];
+  await Promise.all(
+    vensters.map(async (venster) => {
+      while (over.length) await doe(over.shift(), venster);
+    }),
+  );
+};
 // WebKit is de motor van Safari. Installeer die eenmalig met: npx playwright-core install webkit
 const launch = () =>
   process.env.BROWSER === 'webkit'
@@ -104,17 +118,24 @@ test('axe vindt geen toegankelijkheidsfouten', { timeout: 300_000 }, async () =>
   const axePath = fileURLToPath(new URL('../node_modules/axe-core/axe.min.js', import.meta.url));
   try {
     for (const colorScheme of ['light', 'dark']) {
-      const context = await browser.newContext({
-        viewport: { width: 390, height: 800 },
-        colorScheme,
-        // Zonder animaties meet axe de contrasten pas als alles helemaal zichtbaar is.
-        reducedMotion: 'reduce',
-      });
-      const p = await context.newPage();
-      await p.goto(siteUrl);
-      await p.addScriptTag({ path: axePath });
-      const check = async (where) => {
-        const { violations } = await p.evaluate(() =>
+      // Elk venster krijgt een eigen context, zodat ze elkaars voortgang niet zien.
+      const open = async () => {
+        const context = await browser.newContext({
+          viewport: { width: 390, height: 800 },
+          colorScheme,
+          // Zonder animaties meet axe de contrasten pas als alles helemaal zichtbaar is.
+          reducedMotion: 'reduce',
+        });
+        const page = await context.newPage();
+        await page.goto(siteUrl);
+        await page.addScriptTag({ path: axePath });
+        return page;
+      };
+      const vensters = await Promise.all(Array.from({ length: werkers }, open));
+      const p = vensters[0];
+      const context = p.context();
+      const check = async (where, page = p) => {
+        const { violations } = await page.evaluate(() =>
           axe.run(document, {
             runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'],
           }),
@@ -133,12 +154,12 @@ test('axe vindt geen toegankelijkheidsfouten', { timeout: 300_000 }, async () =>
       const unknown = (gekozen ?? []).filter((id) => !all.includes(id));
       assert.deepEqual(unknown, [], 'onbekende onderwerpen in ONDERWERPEN of METHODE');
       const ids = all.filter((id) => !gekozen || gekozen.includes(id));
-      for (const id of ids) {
+      await verdeel(vensters, ids, async (id, p) => {
         await p.evaluate((i) => wiskundefit.go({ name: 'topic', slug: i }), id);
         for (const b of await p.$$('[data-act="exnext"]')) {
           while (await b.isVisible()) await b.click();
         }
-        await check(`${id} uitleg`);
+        await check(`${id} uitleg`, p);
         // Een term met zijn popup open (#39). De knoppen komen pas na het laden van de popup, dus
         // wacht erop als de uitleg een term bevat, anders meet de test niets.
         if (await p.locator('.term').count()) {
@@ -146,16 +167,17 @@ test('axe vindt geen toegankelijkheidsfouten', { timeout: 300_000 }, async () =>
           await term.waitFor();
           await term.click();
           assert.equal(await term.getAttribute('aria-expanded'), 'true', `${id}: de popup is open`);
-          await check(`${id} uitleg met een popup`);
+          await check(`${id} uitleg met een popup`, p);
           await p.keyboard.press('Escape');
         }
         await p.click('a.btn[href$="/oefenen"]');
         await p.click('[data-act="hint"]');
         await p.click('#pform button[type=submit]');
-        await check(`${id} oefenen met hint en melding`);
+        await check(`${id} oefenen met hint en melding`, p);
         await p.click('[data-act="show"]');
-        await check(`${id} uitwerking`);
-      }
+        await check(`${id} uitwerking`, p);
+      });
+      for (const extra of vensters.slice(1)) await extra.context().close();
       await p.evaluate(() => wiskundefit.go({ name: 'kies' }));
       await check('kiezen uit je boek');
       for (const slug of [
@@ -1722,10 +1744,14 @@ test(
     };
 
     try {
-      const p = await open({ viewport: { width: 390, height: 800 } });
+      // Elk venster is een eigen context, dus met een eigen voortgang.
+      const vensters = await Promise.all(
+        Array.from({ length: werkers }, () => open({ viewport: { width: 390, height: 800 } })),
+      );
+      const p = vensters[0];
       const overflowing = new Set();
-      const checkOverflow = async (where) => {
-        const wide = await p.evaluate(
+      const checkOverflow = async (where, page = p) => {
+        const wide = await page.evaluate(
           () => document.documentElement.scrollWidth > window.innerWidth + 1,
         );
         if (wide) overflowing.add(where);
@@ -1735,17 +1761,19 @@ test(
 
       const all = await p.evaluate(() => wiskundefit.TOPICS.map((s) => s.slug));
       const ids = all.filter((id) => !gekozen || gekozen.includes(id));
-      for (const id of ids) {
+      const gedaan = new Map(vensters.map((venster) => [venster, []]));
+      await verdeel(vensters, ids, async (id, p) => {
+        gedaan.get(p).push(id);
         await p.evaluate(() => wiskundefit.go({ name: 'home' }));
-        await checkOverflow('overzicht');
+        await checkOverflow('overzicht', p);
         await p.click(`a.par[href="/${id}"]`);
         // De uitleg staat er pas als het onderwerp geladen is.
         await p.waitForSelector('.topic-body');
-        await checkOverflow(`${id} uitleg`);
+        await checkOverflow(`${id} uitleg`, p);
         for (const b of await p.$$('[data-act="exnext"]')) {
           while (await b.isVisible()) await b.click();
         }
-        await checkOverflow(`${id} voorbeelden open`);
+        await checkOverflow(`${id} voorbeelden open`, p);
         if (/&(lt|gt|amp);/.test(await p.textContent('main'))) {
           failures.push(`${id}: dubbel omgezette tekens in de uitleg`);
         }
@@ -1755,7 +1783,7 @@ test(
             el.dispatchEvent(new Event('input', { bubbles: true }));
           });
         }
-        await checkOverflow(`${id} schuifjes op maximum`);
+        await checkOverflow(`${id} schuifjes op maximum`, p);
         // Elke video staat er één keer, en de link bovenaan gaat naar de video's. Een onderwerp
         // zonder video's heeft geen link en geen kop.
         const videos = await p.evaluate((i) => {
@@ -1771,7 +1799,7 @@ test(
         for (const skill of skills) {
           for (let round = 0; round < rounds; round++) {
             await p.click(`.chip[data-id="${skill}"]`);
-            await checkOverflow(`${skill} vraag`);
+            await checkOverflow(`${skill} vraag`, p);
             const a = await p.evaluate(
               `(${answerOf})(wiskundefit.state.prac[${JSON.stringify(id)}].q)`,
             );
@@ -1792,13 +1820,36 @@ test(
             else failures.push(`${skill}: goed antwoord afgekeurd (${JSON.stringify(a.vals)})`);
 
             await p.click('[data-act="showsol"]');
-            await checkOverflow(`${skill} uitwerking`);
+            await checkOverflow(`${skill} uitwerking`, p);
             await p.click('#nextq');
           }
         }
-      }
+      });
       assert.deepEqual(failures, []);
       assert.ok(answered > 0);
+
+      // Voortgang blijft bewaard na herladen, in elk venster die van zijn eigen onderwerpen.
+      const skillsVan = (lijst) =>
+        p.evaluate(
+          (i) =>
+            wiskundefit.TOPICS.filter((s) => i.includes(s.slug)).flatMap((s) =>
+              s.skills.map((k) => String(k.id)),
+            ),
+          lijst,
+        );
+      for (const [venster, eigen] of gedaan) {
+        await venster.reload();
+        await venster.waitForTimeout(200);
+        const kept = await venster.evaluate(() => Object.keys(wiskundefit.prog.skills));
+        const wanted = await skillsVan(eigen);
+        assert.deepEqual(
+          wanted.filter((k) => !kept.includes(k)),
+          [],
+          'voortgang na herladen',
+        );
+        assert.equal(kept.length, wanted.length, 'voortgang na herladen');
+      }
+      for (const extra of vensters.slice(1)) await extra.context().close();
 
       // Proeftoets met alles goed.
       await p.evaluate(() => wiskundefit.go({ name: 'toets' }));
@@ -1852,25 +1903,16 @@ test(
       }));
       assert.deepEqual(blank, { score: 0, onlyChosen: true });
 
-      // Voortgang blijft bewaard na herladen.
+      // Ook na de proeftoetsen en herladen is de voortgang van het oefenen er nog.
+      const voor = await skillsVan(gedaan.get(p));
       await p.reload();
       await p.waitForTimeout(200);
-      // Bij een keuze van onderwerpen telt de voortgang van die onderwerpen, bij alles het totaal.
-      const kept = await p.evaluate(() => Object.keys(wiskundefit.prog.skills));
-      const wanted = await p.evaluate(
-        (ids) =>
-          wiskundefit.TOPICS.filter((s) => ids.includes(s.slug)).flatMap((s) =>
-            s.skills.map((k) => String(k.id)),
-          ),
-        ids,
+      const na = await p.evaluate(() => Object.keys(wiskundefit.prog.skills));
+      assert.deepEqual(
+        voor.filter((k) => !na.includes(k)),
+        [],
+        'voortgang na de proeftoets en herladen',
       );
-      if (gekozen)
-        assert.deepEqual(
-          wanted.filter((k) => !kept.includes(k)),
-          [],
-          'voortgang na herladen',
-        );
-      else assert.equal(kept.length, wanted.length, 'voortgang na herladen');
 
       assert.deepEqual([...overflowing], [], 'schermen die breder zijn dan de telefoon');
 
@@ -2979,12 +3021,17 @@ test('de Rekenhulp rekent en neemt de uitkomst over in het veld', async () => {
         26,
         'uitgebreid heeft 5 extra toetsen',
       );
-      // De vraag en de velden blijven boven het paneel zichtbaar. De pagina schuift zacht, dus wacht tot ze stilstaat.
-      for (let y = -1, nu = 0; nu !== y;) {
-        y = nu;
-        await p.waitForTimeout(150);
-        nu = await p.evaluate(() => scrollY);
-      }
+      // De vraag en de velden blijven boven het paneel zichtbaar. De pagina schuift zacht, en begint
+      // daar soms pas later mee. Wacht daarom tot het klopt, en niet tot de pagina even stilstaat (#431).
+      await p
+        .waitForFunction(() => {
+          const boven = document.querySelector('#rekenhulp').getBoundingClientRect().top;
+          return [...document.querySelectorAll('#pform .fld input')].every(
+            (i) => i.getBoundingClientRect().bottom <= boven,
+          );
+        })
+        // Klopt het na een tijd nog niet, dan zegt de controle hieronder welk veld.
+        .catch(() => {});
       const boven = await p.$eval('#rekenhulp', (e) => e.getBoundingClientRect().top);
       for (const bottom of await p.$$eval('#pform .fld input', (e) =>
         e.map((i) => i.getBoundingClientRect().bottom),

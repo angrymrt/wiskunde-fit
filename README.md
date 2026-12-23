@@ -40,7 +40,7 @@ Bij `npm install` meldt npm mogelijk dat het installatiescript van esbuild niet 
 | `npm run dev`          | Bouwt de site en toont die lokaal, en bouwt opnieuw na een wijziging |
 | `npm run build`        | Bouwt de site in `dist/`, klaar om online te zetten                  |
 | `npm test`             | Maakt van elke vraagsoort 500 varianten en controleert die           |
-| `npm run test:browser` | Bouwt de site en klikt hem door in Edge (ongeveer 2,5 minuut)        |
+| `npm run test:browser` | Bouwt de site en klikt hem door in Edge (ongeveer 8 minuten)         |
 | `npm run images`       | Maakt het linkvoorbeeld en het icoon opnieuw                         |
 | `npm run fonts`        | Maakt het lettertype voor de koppen en het logo opnieuw              |
 | `npm run format`       | Maakt de code netjes op met Prettier                                 |
