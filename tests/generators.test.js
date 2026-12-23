@@ -161,19 +161,23 @@ function assertSound(q) {
       assert.ok(Number.isFinite(f.a), `geen getal: ${q.q}`);
     if (f.vorm != null) assert.ok(VORMEN.includes(f.vorm), `onbekende vorm ${f.vorm}: ${q.q}`);
   }
-  // Een tekening (q.teken) heeft één veld, met een goede tekening als tekst. Zonder het laatste deel is die
+  // Een tekening (q.teken) heeft vooraan één veld met een goede tekening als tekst, met soms gewone velden erachter. Zonder het laatste deel is die
   // niet af of fout.
   if (q.teken) {
-    assert.equal(q.fields.length, 1, `een tekening heeft één veld: ${q.q}`);
+    const rest = q.fields.slice(1).map((f) => String(f.a));
+    assert.ok(!q.fields.slice(1).some((f) => f.teken), `twee tekeningen: ${q.q}`);
     assert.ok(q.fields[0].teken && typeof q.fields[0].a === 'string', `geen tekening: ${q.q}`);
     assert.match(q.fig ?? '', / data-teken="/, `geen figuur om in te tekenen: ${q.q}`);
-    const right = [q.fields[0].a],
-      wrong = [q.fields[0].a.split(' ').slice(0, -1).join(' ')];
+    const right = [q.fields[0].a, ...rest],
+      wrong = [q.fields[0].a.split(' ').slice(0, -1).join(' '), ...rest];
     assert.ok(checkAnswer(q, right).ok, `goede tekening afgekeurd (${right}): ${q.q}`);
     assert.ok(checkAnswer(stored(q), right).ok, `bewaard goede tekening afgekeurd: ${q.q}`);
     assertNoTrap(q, right);
     assert.ok(!checkAnswer(q, wrong).ok, `foute tekening goedgekeurd (${wrong}): ${q.q}`);
-    assert.ok(!checkAnswer(stored(q), ['999']).ok, `onleesbare tekening goedgekeurd: ${q.q}`);
+    assert.ok(
+      !checkAnswer(stored(q), ['999', ...rest]).ok,
+      `onleesbare tekening goedgekeurd: ${q.q}`,
+    );
     return;
   }
   // Een groep velden wordt zonder volgorde nagekeken. Dat kan alleen bij getallen, en met

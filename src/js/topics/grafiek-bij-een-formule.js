@@ -701,6 +701,194 @@ function s35snijden() {
   };
 }
 
+// --- 432 Zelf twee grafieken tekenen en het snijpunt aflezen ---
+
+// Per situatie twee formules y = begin + per · x. st is één hokje op de verticale as. begin en per staan in
+// hokjes, zodat elk geheel getal op de horizontale as op een roosterpunt ligt.
+const PAREN = [
+  {
+    intro: 'Bij twee bedrijven kun je een kano huren.',
+    wat: 'het bedrag b in euro',
+    l: 'u',
+    xl: 'het aantal uren',
+    as: 'tijd in uren',
+    enk: 'uur',
+    w: 'b',
+    y: 'bedrag in euro',
+    e: 'euro',
+    st: 2,
+    begin: reeks(0, 12),
+    per: [1, 2, 3],
+    titel: 'Een kano huren',
+  },
+  {
+    intro: 'Twee mensen sparen elke week een vast bedrag.',
+    wat: 'het gespaarde bedrag b in euro',
+    l: 'w',
+    xl: 'het aantal weken',
+    as: 'tijd in weken',
+    enk: 'week',
+    w: 'b',
+    y: 'bedrag in euro',
+    e: 'euro',
+    st: 10,
+    begin: reeks(0, 12),
+    per: [1, 2, 3],
+    titel: 'Sparen',
+  },
+  {
+    intro: 'In een kas staan twee soorten planten.',
+    wat: 'de hoogte h in cm',
+    l: 't',
+    xl: 'het aantal weken',
+    as: 'tijd in weken',
+    enk: 'week',
+    w: 'h',
+    y: 'hoogte in cm',
+    e: 'cm',
+    st: 5,
+    begin: reeks(1, 12),
+    per: [1, 2, 3],
+    titel: 'Groeiende planten',
+  },
+  {
+    intro: 'Op een boerderij staan twee watertanks met elk een kraan.',
+    wat: 'de hoeveelheid water w in liter',
+    l: 'm',
+    xl: 'het aantal minuten',
+    as: 'tijd in minuten',
+    enk: 'minuut',
+    w: 'w',
+    y: 'water in liter',
+    e: 'liter',
+    st: 5,
+    begin: reeks(0, 18),
+    per: [-2, -1, 1, 2],
+    titel: 'Twee watertanks',
+  },
+  {
+    intro: 'Twee mensen fietsen dezelfde route, ieder met een vaste snelheid.',
+    wat: 'de afstand a in km vanaf het begin van de route',
+    l: 't',
+    xl: 'het aantal uren dat ze fietsen',
+    as: 'tijd in uren',
+    enk: 'uur',
+    w: 'a',
+    y: 'afstand in km',
+    e: 'km',
+    st: 5,
+    begin: reeks(0, 12),
+    per: [1, 2, 3, 4],
+    titel: 'Samen op de fiets',
+  },
+];
+// De formule zoals in het boek: b = 6 + 4u of h = 20 - 2t. Zonder begin blijft alleen 4u over.
+const rechts = ([begin, per], l) =>
+  per < 0 ? `${begin} - ${-per}${l}` : `${begin ? `${begin} + ` : ''}${per}${l}`;
+
+function s35tweeTekenen() {
+  const P = pick(PAREN),
+    { st } = P;
+  // A en B snijden elkaar bij x = n. Tot x = 6 past alles in een rooster van hoogstens 19 hokjes, en niets komt
+  // onder nul. Het snijpunt ligt niet op de horizontale as, en x en y zijn daar niet gelijk.
+  const gekozen = until(
+    () => ({ a: [pick(P.begin), pick(P.per)], b: [pick(P.begin), pick(P.per)], n: ri(2, 5) }),
+    ({ a: [a, p], b: [b, q], n }) =>
+      p !== q &&
+      a + p * n === b + q * n &&
+      [a + p * 6, b + q * 6].every((h) => h >= 0) &&
+      Math.max(a, b, a + p * 6, b + q * 6) <= 18 &&
+      a + p * n > 0 &&
+      (a + p * n) * st !== n,
+  );
+  const [A, B] = [gekozen.a, gekozen.b].map((l) => l.map((h) => h * st)),
+    { n } = gekozen;
+  const y = A[0] + A[1] * n,
+    waarde = ([begin, per], x) => begin + per * x,
+    hoog = Math.max(...[A, B].flatMap((l) => [waarde(l, 0), waarde(l, 6)])),
+    punten = (l) => [0, n === 4 ? 6 : 4].map((x) => [x, waarde(l, x)]),
+    t = {
+      soort: 'tweelijnen',
+      fig: {
+        titel: P.titel,
+        x: { naam: P.as, van: 0, tot: 6, stap: 1, eenheid: P.enk },
+        y: {
+          naam: P.y,
+          van: 0,
+          tot: Math.max(8, hoog / st + 1) * st,
+          stap: st,
+          eenheid: P.e,
+        },
+        u: 24,
+      },
+      lijnen: [A, B],
+      goed: [punten(A), punten(B)],
+    },
+    G = SOORTEN.tweelijnen,
+    goed = G.schrijf(t, t.goed),
+    lees = (v) => G.lees(t, v[0]),
+    // Liggen de punten van grafiek k allemaal op de lijn l?
+    op = (ps, l) => ps.length > 1 && ps.every(([px, py]) => near(py, waarde(l, px), 1e-9)),
+    f = (l) => `${P.w} = ${rechts(l, P.l)}`,
+    reken = (l, x) =>
+      `${P.l} = ${x} geeft ${P.w} = ${l[0]} ${l[1] < 0 ? '-' : '+'} ${Math.abs(l[1])} · ${x} = ${waarde(l, x)}`;
+  return {
+    q: T(
+      `${P.intro} Voor ${P.wat} geldt bij A: ${f(A)}, en bij B: ${f(B)}. Hierin is ${P.l} ${P.xl}. Teken beide grafieken in de figuur. Bij welke waarde van ${P.l} is ${P.w} bij A en B gelijk, en hoe groot is ${P.w} dan?`,
+    ),
+    fig: tekenFig(t),
+    teken: t,
+    fields: [
+      { teken: true, a: goed, label: 'Je grafieken' },
+      { ...F(`Gelijk bij ${P.l} =`, n), br: true },
+      F(`Dan is ${P.w} =`, y, P.e),
+    ],
+    hint: T(
+      `Maak bij elke formule een kleine tabel, bijvoorbeeld voor ${P.l} = 0 en ${P.l} = 4. Teken de twee lijnen. Waar ze elkaar snijden, lees je ${P.l} en ${P.w} af.`,
+    ),
+    steps: [
+      ...t.goed[0].map(([x]) => `A: ${reken(A, x)}`),
+      ...t.goed[1].map(([x]) => `B: ${reken(B, x)}`),
+      `Eén hokje op de verticale as is ${st} ${P.e}.`,
+      H(tekenAf(t, goed, 'Met de twee lijnen en de punten uit de tabellen.')),
+      `De lijnen snijden elkaar bij ${P.l} = ${n} en ${P.w} = ${y}.`,
+    ],
+    traps: [
+      {
+        id: 'grafieken-verwisseld',
+        f: (v) => op(lees(v)[0], B) && op(lees(v)[1], A),
+        m: 'Je hebt de namen omgedraaid: de lijn van A hoort bij de formule van B. Kies eerst de goede grafiek en zet dan de punten.',
+      },
+      ...(A[0] || B[0]
+        ? [
+            {
+              id: 'vast-deel-vergeten',
+              f: (v) => [A, B].some((l, k) => l[0] && op(lees(v)[k], [0, Math.abs(l[1])])),
+              m: `Een lijn begint te laag. Bij ${P.l} = 0 is ${P.w} het getal zonder ${P.l} in de formule.`,
+            },
+          ]
+        : []),
+      {
+        id: 'x-en-y-verwisseld',
+        f: (v) => near(v[1], y) && near(v[2], n),
+        m: `Je hebt de twee assen verwisseld. ${P.l} lees je op de horizontale as, en ${P.w} op de verticale as.`,
+      },
+      {
+        id: 'hokjes-als-waarde',
+        f: (v) => near(v[1], n) && near(v[2], y / st),
+        m: `Eén hokje op de verticale as is ${st} ${P.e}. Lees de getallen bij de as.`,
+      },
+    ],
+    rek: 'simpel',
+    // Loop van x = 0 omhoog tot de twee formules hetzelfde geven: zo rekent v anders dan de generator.
+    v: () => {
+      const zoek = (x) => (waarde(A, x) === waarde(B, x) ? x : x < 6 ? zoek(x + 1) : -1),
+        x = zoek(0);
+      return x === n && waarde(B, x) === y;
+    },
+  };
+}
+
 export default {
   slug: 'grafiek-bij-een-formule',
   title: 'Grafiek bij een formule',
@@ -714,6 +902,7 @@ export default {
     [234, 'Grafiek tekenen bij een formule', s35tekenen],
     [235, 'Formule uit een grafiek', s35formule],
     [426, 'Twee formules in één figuur', s35snijden],
+    [432, 'Twee grafieken zelf tekenen', s35tweeTekenen],
   ],
   learn: [
     {

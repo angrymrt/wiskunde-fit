@@ -1802,6 +1802,10 @@
       "aantal": 355630,
       "ondergrens": true,
       "exact": false
+    },
+    "432": {
+      "aantal": 224,
+      "exact": true
     }
   }
 }

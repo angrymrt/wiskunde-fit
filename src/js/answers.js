@@ -282,7 +282,11 @@ function checkAnswer(q, vals) {
   }
   const nums = () => q.fields.map((f, i) => parseNum(vals[i] ?? ''));
   const each = q.teken
-    ? TEKEN.nakijken(q.teken, vals[0] ?? '')
+    ? [
+        ...TEKEN.nakijken(q.teken, vals[0] ?? ''),
+        // Gewone velden achter de tekening, zoals het snijpunt van twee getekende grafieken (#291).
+        ...(q.fields ?? []).slice(1).map((f, i) => checkField(f, vals[i + 1] ?? '')),
+      ]
     : q.line
       ? checkLine(q.line, nums())
       : q.parabola

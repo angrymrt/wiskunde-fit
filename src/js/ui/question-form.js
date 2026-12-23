@@ -15,9 +15,13 @@ function fieldsHTML(q, pfx, vals = [], marks = null, locked = false) {
     return `<div class="opts${q.mc.opts.some((o) => /^<svg/.test(o)) ? ' figs' : ''}" role="radiogroup" aria-labelledby="${pfx}q">${q.mc.opts.map((o, i) => `<label class="opt ${marks ? (i === q.mc.a && marks.reveal ? 'ok' : String(vals[0]) === String(i) ? (marks.each[0] ? 'ok' : 'no') : '') : ''}"><input type="radio" name="${pfx}mc" id="${pfx}m${i}" value="${i}" ${String(vals[0]) === String(i) ? 'checked' : ''} ${locked ? 'disabled' : ''}><span>${o}</span></label>`).join('')}</div>`;
   // Een tekening (#232): wat de leerling tekent, staat als tekst in een verborgen veld. Dat is goed als
   // alle delen van de tekening goed zijn. De knoppen erbij zet ui/tekenen.js in .teken-knoppen.
+  // Bij een tekening staan vooraan in marks.each de delen van de tekening, en daarachter de gewone velden.
+  const delen = q.teken && marks ? marks.each.length - q.fields.length + 1 : 1,
+    goedVeld = (i) =>
+      q.teken && !i ? marks.each.slice(0, delen).every(Boolean) : marks.each[i + delen - 1];
   return `<div class="fields${q.compact ? ' compact' : ''}">${q.fields
     .map((f, i) => {
-      const cl = marks ? ((q.teken ? marks.ok : marks.each[i]) ? 'ok' : 'no') : '',
+      const cl = marks ? (goedVeld(i) ? 'ok' : 'no') : '',
         br = f.br ? '<span class="fbreak"></span>' : '';
       // Een uitdrukking (#304), met eronder hoe die eruitziet. Dat veld laadt met het onderwerp (interactief.js).
       if (f.uitdrukking && interactiefKlaar())

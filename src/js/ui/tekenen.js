@@ -87,6 +87,8 @@ const HULP = {
     'Tik op een roosterpunt om het te zetten. Tik je op een gezet punt, dan haal je het weg. De volgorde maakt niet uit.',
   grafiekpunten:
     'Tik op een punt van het rooster om daar een punt te zetten. Tik je op een gezet punt, dan haal je het weg. De volgorde maakt niet uit.',
+  tweelijnen:
+    'Kies grafiek A of B en tik op punten van die grafiek: twee zijn genoeg. Door je punten komt vanzelf een lijn. Tik je op een gezet punt van de gekozen grafiek, dan haal je het weg.',
   pijl: 'Tik op het getal waar de pijl begint, en daarna op het getal waar hij eindigt. Tik je op een gezet punt, dan haal je het weg.',
   lijndoorpunt:
     'Tik op een punt van het rooster. De lijn gaat dan door het gegeven punt en het punt waarop je tikt. Tik je op een ander punt, dan verplaatst de lijn. Tik je nog een keer op hetzelfde punt, dan haal je de lijn weg.',
@@ -129,7 +131,12 @@ function knoppenHTML(g) {
   // Op een getallenlijn kan de cursor alleen naar links en naar rechts.
   const lijn = g.t.soort === 'pijl',
     pijlen = `<div class="row" role="group" aria-label="Cursor ${lijn ? 'op de getallenlijn' : 'in het rooster'}">${knop(g, 'links', '←', 'Cursor naar links')}${lijn ? '' : knop(g, 'omhoog', '↑', 'Cursor omhoog') + knop(g, 'omlaag', '↓', 'Cursor omlaag')}${knop(g, 'rechts', '→', 'Cursor naar rechts')}${knop(g, 'zet', g.t.soort === 'uitslag' ? 'Kleur hokje' : 'Zet punt')}</div>`;
-  return `${stap}${pijlen}${wis}<p class="small muted">${HULP[g.t.soort]}</p>${uitleg}`;
+  // Als chips, zodat je ziet welke grafiek je tekent (aria-pressed).
+  const keuze =
+    g.t.soort === 'tweelijnen'
+      ? `<div class="chips" role="group" aria-label="Welke grafiek teken je?">${['A', 'B'].map((naam, k) => knop(g, `lijn${k}`, `Grafiek ${naam}`).replace('class="btn"', 'class="chip"')).join('')}</div>`
+      : '';
+  return `${stap}${keuze}${pijlen}${wis}<p class="small muted">${HULP[g.t.soort]}</p>${uitleg}`;
 }
 
 // Tekent wat er nu in het veld staat, en zet de teksten bij de knoppen goed.
@@ -146,16 +153,18 @@ function bijwerken(g) {
   const deel = (naam) => document.getElementById(`${g.pfx}tk-${naam}`);
   deel('stap').textContent = g.S.stap(g.t, st, ui.actief);
   deel('uitleg').textContent = metToetsen(g)
-    ? `${tekst}${cursor ? ` De cursor staat ${g.S.plek(g.t, st, cursor)}.` : ''} ${HULP[g.t.soort]}${TOETSEN(g)}`
+    ? `${tekst}${cursor ? ` De cursor staat ${g.S.plek(g.t, st, cursor, ui.actief)}.` : ''} ${HULP[g.t.soort]}${TOETSEN(g)}`
     : tekst;
   if (metGraden(g) && g.t.g.length > 1)
     for (const k of [0, 1]) deel(`geo${k}`).setAttribute('aria-pressed', String(ui.actief === k));
+  if (g.t.soort === 'tweelijnen')
+    for (const k of [0, 1]) deel(`lijn${k}`).setAttribute('aria-pressed', String(ui.actief === k));
   if (g.t.soort === 'passer') {
     deel('straal').textContent = `${String(ui.straal).replace('.', ',')} cm`;
     deel('c').disabled = !g.S.snijpunt(g.t, st);
   }
   if (metRooster(g)) {
-    const bezet = cursor && g.S.bezet(g.t, st, cursor);
+    const bezet = cursor && g.S.bezet(g.t, st, cursor, ui.actief);
     deel('zet').textContent =
       g.t.soort !== 'uitslag'
         ? bezet
@@ -211,12 +220,12 @@ function pas(g, { st, zin, actief }) {
 const huidig = (g) => g.S.lees(g.t, g.veld.value);
 function zetBijCursor(g) {
   if (!ui.cursor) ui.cursor = g.S.start(g.t);
-  pas(g, g.S.tik(g.t, huidig(g), ui.cursor));
+  pas(g, g.S.tik(g.t, huidig(g), ui.cursor, ui.actief));
 }
 function beweeg(g, richting) {
   ui.cursor = ui.cursor ? g.S.verder(g.t, ui.cursor, richting) : g.S.start(g.t);
   bijwerken(g);
-  zeg(`Cursor ${g.S.plek(g.t, huidig(g), ui.cursor)}.`);
+  zeg(`Cursor ${g.S.plek(g.t, huidig(g), ui.cursor, ui.actief)}.`);
 }
 // Een tik in de figuur, omgerekend naar het rooster, ook als de figuur op het scherm kleiner is.
 function tik(g, e) {
@@ -231,13 +240,18 @@ function tik(g, e) {
   if (g.t.soort === 'passer') return pas(g, g.S.tik(g.t, huidig(g), p, ui.straal));
   if (metGraden(g)) return pas(g, g.S.tik(g.t, huidig(g), p, ui.actief));
   if (ui.cursor) ui.cursor = p;
-  pas(g, g.S.tik(g.t, huidig(g), p));
+  pas(g, g.S.tik(g.t, huidig(g), p, ui.actief));
 }
 function knopActie(g, naam) {
   const st = huidig(g);
   if (KNOP_PIJL[naam]) return beweeg(g, KNOP_PIJL[naam]);
   if (KNOP_GRADEN[naam]) return pas(g, g.S.stel(g.t, st, ui.actief, KNOP_GRADEN[naam]));
   if (naam === 'geo0' || naam === 'geo1') return pas(g, g.S.leg(g.t, st, +naam[3]));
+  if (naam === 'lijn0' || naam === 'lijn1') {
+    ui.actief = +naam[4];
+    bijwerken(g);
+    return zeg(g.S.stap(g.t, huidig(g), ui.actief));
+  }
   if (naam === 'zet') return zetBijCursor(g);
   if (naam === 'wis') {
     ui.actief = 0;

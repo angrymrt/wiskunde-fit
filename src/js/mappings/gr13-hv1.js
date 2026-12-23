@@ -131,13 +131,7 @@ export default {
         ],
         ['3.3', 'Formules in woorden', [133, 134, 135, 136, 137, 232, 425]],
         ['3.4', 'Formules in letters schrijven', [138, 139, 140, 141, 142, 236, 427]],
-        [
-          '3.5',
-          'Van formule naar grafiek',
-          [233, 234, 235, 426],
-          'deels',
-          'Twee grafieken zelf in één figuur tekenen kun je hier niet oefenen.',
-        ],
+        ['3.5', 'Van formule naar grafiek', [233, 234, 235, 426, 432]],
       ],
     },
     {

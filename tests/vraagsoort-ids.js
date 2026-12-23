@@ -426,4 +426,5 @@ export default {
   429: 's33pythagoras',
   430: 's43naast',
   431: 's431breuk',
+  432: 's35tweeTekenen',
 };

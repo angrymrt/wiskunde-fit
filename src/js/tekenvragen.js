@@ -1,4 +1,4 @@
-// Tekenvragen (#232): de leerling tekent zelf, in een rooster, op een getallenlijn of met een geodriehoek. Er zijn acht
+// Tekenvragen (#232): de leerling tekent zelf, in een rooster, op een getallenlijn of met een geodriehoek. Er zijn negen
 // soorten:
 //  - kubus: een kubus afmaken op roosterpapier, door hoekpunten aan te tikken;
 //  - passer: een driehoek tekenen uit drie zijden, met boogjes van een passer;
@@ -7,6 +7,7 @@
 //  - roosterpunten: roosterpunten in een assenstelsel aan- en weer uittikken, zoals alle punten die aan een
 //    voorwaarde voldoen (#286);
 //  - grafiekpunten: de punten uit een tabel zetten in het rooster van een grafiek bij een verhaal (#286);
+//  - tweelijnen: twee grafieken in één figuur, door per grafiek punten te zetten (#291);
 //  - lijndoorpunt: een loodlijn of een evenwijdige lijn door een punt op roosterpapier, door één punt aan te tikken
 //    (#398);
 //  - hoektekenen: een hoek of een driehoek tekenen met de geodriehoek, door een stip op de gradenboog te zetten (#399).
@@ -913,6 +914,109 @@ const grafiekpunten = puntenSoort({
 });
 
 // ---------------------------------------------------------------------------------------------
+// Twee grafieken in één figuur (#291): t = { soort: 'tweelijnen', fig, lijnen: [[begin, per stap], [begin, per stap]],
+// goed: [[[x, y], [x, y]], [...]] }. fig zijn de opties van contextGraph(), zonder grafieken. De leerling kiest grafiek
+// A of B (actief) en zet daar punten voor. Een grafiek is goed met minstens twee punten die allemaal op haar lijn
+// liggen: goed is een voorbeeld. In het veld staan de punten van A en die van B met een ; ertussen, en een ? bij een
+// grafiek die nog geen twee punten heeft.
+const NAMEN = ['A', 'B'];
+const KLEUR = [1, 3];
+const opLijn = ([begin, per], p) => near(p[1], begin + per * p[0], 1e-9);
+const lijnGoed = (l, ps) => ps.length > 1 && ps.every((p) => opLijn(l, p));
+const wissel = (st, k, ps) => st.map((q, i) => (i === k ? ps : q));
+// Het stuk van de grafiek dat de site tekent: liggen de punten op een rechte lijn, dan loopt die door tot de rand van
+// het rooster. Anders gaat de lijn van punt naar punt.
+function doortrekken(t, ps) {
+  const [A, B] = raster(t),
+    rij = puntOrde(ps),
+    [p, q] = [rij[0], rij[rij.length - 1]],
+    per = (q[1] - p[1]) / (q[0] - p[0]),
+    begin = p[1] - per * p[0];
+  if (near(p[0], q[0], 1e-9) || !rij.every((r) => opLijn([begin, per], r))) return rij;
+  let [lo, hi] = [A[0], A[1]];
+  if (per) {
+    const x = [(B[0] - begin) / per, (B[1] - begin) / per].sort((a, b) => a - b);
+    [lo, hi] = [Math.max(lo, x[0]), Math.min(hi, x[1])];
+  }
+  return [lo, hi].map((x) => [x, begin + per * x]);
+}
+const puntenBasis = puntenSoort({
+  maat: grafiekMaat,
+  fig: (t) => grafiekMaat(t).g.inner,
+  desc: (t) => grafiekMaat(t).g.desc,
+  lijst: (t, ps) => ps.map((p) => grafiekPunt(t, p)).join('; '),
+  een: (t, p) => `bij ${grafiekPunt(t, p)}`,
+  waar: (t, p) => `bij ${grafiekPunt(t, p)}`,
+});
+const lijstAB = (t, ps) =>
+  ps.length
+    ? `${puntenBasis.lijst(t, puntOrde(ps))} (steeds ${t.fig.x.naam} en ${t.fig.y.naam})`
+    : 'niets getekend';
+const tweelijnen = {
+  ...puntenBasis,
+  lees(t, val) {
+    const delen = String(val).split(';');
+    return [0, 1].map((k) => puntenBasis.lees(t, delen[k] ?? ''));
+  },
+  schrijf: (t, st) =>
+    st.some((ps) => ps.length)
+      ? st.map((ps) => `${puntenBasis.schrijf(t, ps)}${ps.length < 2 ? ' ?' : ''}`.trim()).join(';')
+      : '',
+  // Per grafiek of ze goed is.
+  nakijken: (t, st) => t.lijnen.map((l, k) => lijnGoed(l, st[k])),
+  laag(t, st, { fout, goed, cursor } = {}) {
+    const m = grafiekMaat(t),
+      P = (p) => [r2(m.X(p[0])), r2(m.Y(p[1]))];
+    const maakLijn = (ps, cls, naam) => {
+      const rij = doortrekken(t, ps).map(P),
+        [x, y] = rij[rij.length - 1];
+      return `<path class="${cls}" d="${pad(rij, 'lijn')}"/>${naam ? `<text class="${cls.replace('l', 't').split(' ')[0]} ti" text-anchor="end" x="${x - 4}" y="${y - 8}">${naam}</text>` : ''}`;
+    };
+    let o = '';
+    if (goed)
+      t.goed.forEach(
+        (ps, k) => !lijnGoed(t.lijnen[k], st[k]) && (o += maakLijn(ps, 'l2 d', NAMEN[k])),
+      );
+    st.forEach((ps, k) => {
+      if (ps.length > 1) o += maakLijn(ps, `l${KLEUR[k]}`, NAMEN[k]);
+      for (const p of ps) {
+        o += `<circle class="mk c${KLEUR[k]}" cx="${P(p)[0]}" cy="${P(p)[1]}" r="5"/>`;
+        if (fout && !opLijn(t.lijnen[k], p)) o += kruis(P(p)[0] + 10, P(p)[1] - 10, 4);
+      }
+    });
+    if (cursor) o += `<circle class="cursor" cx="${P(cursor)[0]}" cy="${P(cursor)[1]}" r="11"/>`;
+    return o;
+  },
+  staat: (t, st, actief = 0) =>
+    `${st.map((ps, k) => `Grafiek ${NAMEN[k]}: ${lijstAB(t, ps)}.`).join(' ')} Je tekent nu grafiek ${NAMEN[actief]}.`,
+  rijen: (t, st, each) =>
+    st.map((ps, k) => [
+      `Grafiek ${NAMEN[k]}`,
+      ps.length ? T(lijstAB(t, ps)) : '<span class="muted">niet getekend</span>',
+      each[k],
+      T(lijstAB(t, t.goed[k])),
+    ]),
+  // Een tik op punt p zet het bij de gekozen grafiek, of haalt het weg. Heeft A twee punten en B nog niets, dan is
+  // B daarna aan de beurt.
+  tik(t, st, p, actief = 0) {
+    const ps = st[actief],
+      weg = heeftP(ps, p),
+      uit = wissel(st, actief, weg ? ps.filter((q) => !heeftP([q], p)) : [...ps, p]),
+      door = !weg && actief === 0 && uit[0].length === 2 && !uit[1].length;
+    return {
+      st: uit,
+      actief: door ? 1 : actief,
+      zin: `Punt bij ${grafiekPunt(t, p)} ${weg ? 'weggehaald' : 'gezet'}. ${tweelijnen.stap(t, uit, door ? 1 : actief)}`,
+    };
+  },
+  stap: (t, st, actief = 0) =>
+    `Je tekent grafiek ${NAMEN[actief]}. Grafiek A: ${aantal(st[0].length)}, grafiek B: ${aantal(st[1].length)}.`,
+  plek: (t, st, p, actief = 0) =>
+    `bij ${grafiekPunt(t, p)}${heeftP(st[actief], p) ? ', gezet' : ''}`,
+  bezet: (t, st, p, actief = 0) => heeftP(st[actief], p),
+};
+
+// ---------------------------------------------------------------------------------------------
 // Een loodlijn of een evenwijdige lijn door een punt, op roosterpapier (#398). t = { soort: 'lijndoorpunt', W, H,
 // A, r, P, wat, k, m, L }: een rooster van W bij H hokjes, met y omhoog. Lijn k gaat door het roosterpunt A en loopt
 // steeds r = [dx, dy] hokjes, met dx > 0, of dx = 0 en dy > 0. P is het gegeven punt, met de letter L. wat is
@@ -1469,6 +1573,7 @@ const SOORTEN = {
   pijl,
   roosterpunten,
   grafiekpunten,
+  tweelijnen,
   lijndoorpunt,
   hoektekenen,
 };
