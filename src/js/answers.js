@@ -129,15 +129,18 @@ function roundTraps(fields = []) {
   // goed is voor een van die antwoorden, valt in geen van deze valkuilen.
   const mates = (i) =>
     fields[i].grp != null ? fields.filter((g) => g.grp === fields[i].grp) : [fields[i]];
-  const right = (ms, x) =>
+  // Bij breuk is de precieze waarde alleen goed als de leerling een breuk typte.
+  const right = (ms, x, raw = '') =>
     ms.some(
-      (g) => near(x, g.round != null ? rd(g.a, g.round) : g.a, 1e-9) || (g.breuk && near(x, g.a)),
+      (g) =>
+        near(x, g.round != null ? rd(g.a, g.round) : g.a, 1e-9) ||
+        (g.breuk && String(raw).includes('/') && near(x, g.a)),
     );
-  const some = (test) => (v) =>
+  const some = (test) => (v, raw) =>
     fields.some(
       (f, i) =>
         Number.isFinite(v[i]) &&
-        !right(mates(i), v[i]) &&
+        !right(mates(i), v[i], raw?.[i]) &&
         mates(i).some((g) => g.round != null && test(g, v[i])),
     );
   return [

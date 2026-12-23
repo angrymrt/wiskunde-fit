@@ -861,7 +861,13 @@ function s431breuk() {
       vorm === 'product'
         ? solveSteps(fs).slice(1)
         : [...(form ? naarLinks(form, abc) : []), ...losOp(abc).steps],
-    f = (x) => (form ? at(form.L, x) - at(form.R, x) : s * (m * x + n) * (x + q));
+    // Links min rechts uit wat in de vraag staat: de twee leden, de haakjes of de coëfficiënten.
+    f = (x) =>
+      form
+        ? at(form.L, x) - at(form.R, x)
+        : vorm === 'product'
+          ? fs.reduce((t, [u, w]) => t * (u * x + w), 1)
+          : at(abc, x);
   // Bij een fout in de breuk blijft de andere oplossing goed.
   const fout = (w) => [w, -q].sort((x, y) => x - y);
   const eigen = [

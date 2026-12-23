@@ -1641,4 +1641,9 @@ test('een oplossing die niet mooi uitkomt, mag bij 431 als breuk of afgerond (#3
   assert.ok(!checkField(f, '-3/2'));
   // Zonder breuk blijft afronden verplicht.
   assert.ok(!checkField({ a: -2 / 3, round: 2 }, '-2/3'));
+  // Een kommagetal met veel decimalen krijgt nog steeds de tip om af te ronden, ook bij breuk.
+  const q = { fields: [f] };
+  const valkuil = (raw) => findTrap({ ...q, traps: roundTraps(q.fields) }, [raw])?.id;
+  assert.equal(valkuil('-0,6666666667'), 'te-veel-decimalen');
+  assert.equal(valkuil('-2/3'), undefined);
 });
