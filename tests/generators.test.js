@@ -1631,3 +1631,14 @@ test('bij meerkeuze met getallen valt het goede antwoord niet op (#173)', () => 
   // Verandert de opmaak van de keuzes, dan mag deze test niet stil niets meer controleren.
   assert.ok(gezien >= 3, `maar ${gezien} soorten met getallen als keuze`);
 });
+
+test('een oplossing die niet mooi uitkomt, mag bij 431 als breuk of afgerond (#391)', () => {
+  const f = { a: -2 / 3, round: 2, breuk: true };
+  assert.ok(checkField(f, '-2/3'));
+  assert.ok(checkField(f, '-0,67'));
+  assert.ok(!checkField(f, '-4/6'), 'een breuk moet vereenvoudigd zijn');
+  assert.ok(!checkField(f, '-0,667'), 'te veel decimalen');
+  assert.ok(!checkField(f, '-3/2'));
+  // Zonder breuk blijft afronden verplicht.
+  assert.ok(!checkField({ a: -2 / 3, round: 2 }, '-2/3'));
+});

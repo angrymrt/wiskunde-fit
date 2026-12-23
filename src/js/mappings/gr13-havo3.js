@@ -191,7 +191,7 @@ export default {
         [
           '7.3',
           'De handigste manier kiezen om op te lossen',
-          [345, 346, 347, 348, 349, 350, 415],
+          [345, 346, 347, 348, 349, 350, 415, 431],
           'deels',
           'Een opgave als "Toon aan dat de oppervlakte ..." kun je hier nog niet oefenen.',
         ],
