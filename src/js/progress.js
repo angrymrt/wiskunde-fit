@@ -1,5 +1,4 @@
 // Voortgang van de leerling. Blijft alleen in deze browser bewaard (localStorage).
-import { pick } from './math.js';
 import { MAPPING } from './mappings/index.js';
 import { STOF_IDS, TOPICS, basis } from './topics/index.js';
 
@@ -104,14 +103,6 @@ const skillPct = (id) => {
 };
 // Het getal in `3/5`: hoeveel van de laatste 5 antwoorden goed waren.
 const skillGoed = (id) => Math.round(skillPct(id) * 5);
-// Kiest de volgende soort: uit de soorten met de minste voortgang een willekeurige, elk met dezelfde
-// kans. De soort van de vorige vraag komt niet meteen terug, als er een andere is (#62).
-function kiesSoort(pool, vorige) {
-  const andere = pool.filter((k) => k.id !== vorige),
-    over = andere.length ? andere : pool,
-    laagste = Math.min(...over.map((k) => skillPct(k.id)));
-  return pick(over.filter((k) => skillPct(k.id) === laagste));
-}
 // Hoeveel je van een onderwerp hebt geoefend. Een uitdaging telt niet mee.
 const topicPct = (s) => {
   const skills = basis(s.skills);
@@ -136,7 +127,6 @@ export {
   rec,
   recIcoon,
   skillPct,
-  kiesSoort,
   skillGoed,
   topicPct,
   resetProgress,

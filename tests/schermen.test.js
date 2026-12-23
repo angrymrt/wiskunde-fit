@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdir } from 'node:fs/promises';
 import { MAPPINGS, behandeldIn, hoofdstukPagina } from '../src/js/mappings/index.js';
-import { cleanProgress, kiesSoort, prog } from '../src/js/progress.js';
+import { cleanProgress, prog } from '../src/js/progress.js';
 import { ALL_IDS } from '../src/js/stof.js';
 import { DOMAINS, TOPICS } from '../src/js/topics/index.js';
 
@@ -606,22 +606,40 @@ test('een onderwerp zegt in welke hoofdstukken het staat, met een link naar elk 
   }
 });
 
-test('bij het oefenen komt eerst een soort met de minste voortgang, niet twee keer achter elkaar (#62)', () => {
-  const vorig = prog.skills;
-  const soorten = [{ id: 901 }, { id: 902 }, { id: 903 }, { id: 904 }];
+test('bij het oefenen komt eerst een soort met de minste voortgang, niet twee keer achter elkaar (#62)', async () => {
+  const { newQuestion } = await import(new URL('topic.js', ui));
+  const { state } = await import(new URL('state.js', ui));
+  const topic = TOPICS.find(
+    (t) => !t.mixed && t.skills.length >= 4 && t.skills.slice(0, 4).every((k) => !k.uitdaging),
+  );
+  const soorten = topic.skills.slice(0, 4);
+  const [a, b, c, d] = soorten.map((k) => k.id);
+  const onderwerp = { ...topic, skills: soorten };
+  const vorig = { skills: prog.skills, stof: prog.stof, prac: state.prac[topic.slug] };
   const gekozen = (vorige) =>
-    new Set(Array.from({ length: 200 }, () => kiesSoort(soorten, vorige).id));
+    [
+      ...new Set(
+        Array.from({ length: 200 }, () => {
+          state.prac[topic.slug] = { lastSkill: vorige };
+          newQuestion(onderwerp);
+          return state.prac[topic.slug].skill.id;
+        }),
+      ),
+    ].sort((x, y) => x - y);
+  const oplopend = (...ids) => ids.sort((x, y) => x - y);
   try {
-    prog.skills = { 901: [1, 1], 902: [1], 904: [0] };
-    // 903 en 904 staan allebei op nul goed, en komen allebei voor.
-    assert.deepEqual([...gekozen()].sort(), [903, 904]);
-    // De vorige soort valt af, ook als die de enige met de minste voortgang is.
-    assert.deepEqual([...gekozen(903)], [904]);
-    prog.skills = { 901: [1, 1], 902: [1], 903: [1, 1], 904: [1, 1] };
-    assert.deepEqual([...gekozen()], [902]);
-    assert.deepEqual([...gekozen(902)].sort(), [901, 903, 904]);
-    assert.equal(kiesSoort([{ id: 902 }], 902).id, 902);
+    prog.stof = null;
+    prog.skills = { [a]: [1, 1], [b]: [1], [d]: [0] };
+    // c en d staan allebei op nul goed, en komen allebei voor.
+    assert.deepEqual(gekozen(), oplopend(c, d));
+    // De vorige soort valt af, ook als die de minste voortgang heeft.
+    assert.deepEqual(gekozen(c), [d]);
+    prog.skills = { [a]: [1, 1], [b]: [1], [c]: [1, 1], [d]: [1, 1] };
+    assert.deepEqual(gekozen(), [b]);
+    assert.deepEqual(gekozen(b), oplopend(a, c, d));
   } finally {
-    prog.skills = vorig;
+    prog.skills = vorig.skills;
+    prog.stof = vorig.stof;
+    state.prac[topic.slug] = vorig.prac;
   }
 });
