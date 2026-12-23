@@ -5024,7 +5024,9 @@ const LIMITS = {
   // Havo 3 hoofdstuk 7 (#391): met de nummers van nieuwe vraagsoorten in de catalogus was het 34,01 kB verstuurd, dus de grens ging van 34 naar 35.
   // De pagina van een hoofdstuk (#25) hoort bij de schermen van het boek, maar het adres, de titel en de knop Zet in Mijn stof en oefen zitten in de code bij het eerste bezoek: 85,1 kB. De grens ging van 84 naar 86.
   // Hoofdstuk 6 van havo/vwo 1 (#438): met Kwadratische formules en Parabolen tekenen en aflezen in de catalogus is het 86,4 kB, dus de grens ging van 86 naar 87.
-  start: { sent: 35, own: 87, why: 'de code bij het eerste bezoek' },
+  // Vraagsoort 431 en het nakijken van de precieze breuk (#391) brachten het in GitHub net boven 35,0 kB verstuurd, dus
+  // de grens ging van 35 naar 35,5. Het eerste bezoek groeit met elke vraagsoort door zijn nummer in de catalogus.
+  start: { sent: 35.5, own: 87, why: 'de code bij het eerste bezoek' },
   // De tellen voor de pagina Cijfers (src/js/cijfers-data.js). Dit bestand groeit met elke week aan
   // tellen en valt niet onder de code bij het eerste bezoek. Wordt het te groot, dan moet de build de
   // cijfers beperken of in delen splitsen. Nu is het 5,4 kB zelf en 1,0 kB verstuurd (vier dagen
