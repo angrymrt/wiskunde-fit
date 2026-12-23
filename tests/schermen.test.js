@@ -605,3 +605,24 @@ test('een onderwerp zegt in welke hoofdstukken het staat, met een link naar elk 
     state.view = vorig;
   }
 });
+
+test('bij het oefenen komt eerst een soort met de minste voortgang, niet twee keer achter elkaar (#62)', async () => {
+  const { kiesSoort } = await import(new URL('topic.js', ui));
+  const vorig = prog.skills;
+  const soorten = [{ id: 901 }, { id: 902 }, { id: 903 }, { id: 904 }];
+  const gekozen = (vorige) =>
+    new Set(Array.from({ length: 200 }, () => kiesSoort(soorten, vorige).id));
+  try {
+    prog.skills = { 901: [1, 1], 902: [1], 904: [0] };
+    // 903 en 904 staan allebei op nul goed, en komen allebei voor.
+    assert.deepEqual([...gekozen()].sort(), [903, 904]);
+    // De vorige soort valt af, ook als die de enige met de minste voortgang is.
+    assert.deepEqual([...gekozen(903)], [904]);
+    prog.skills = { 901: [1, 1], 902: [1], 903: [1, 1], 904: [1, 1] };
+    assert.deepEqual([...gekozen()], [902]);
+    assert.deepEqual([...gekozen(902)].sort(), [901, 903, 904]);
+    assert.equal(kiesSoort([{ id: 902 }], 902).id, 902);
+  } finally {
+    prog.skills = vorig;
+  }
+});
