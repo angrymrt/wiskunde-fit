@@ -485,7 +485,8 @@ function s33pythagoras() {
     ].sort(byFactor),
     zij = (n) => (n < 0 ? `x - ${-n}` : `x + ${n}`),
     keer = (n) => (n < 0 ? `- ${-2 * n}x` : `+ ${2 * n}x`),
-    pts = { A: [0, 0], B: [4, 0], C: [0, 3] };
+    // x staat rechtop. Is de andere rechthoekszijde korter (p < 0), dan is x ook de langste getekende.
+    pts = p < 0 ? { A: [0, 0], B: [3, 0], C: [0, 4] } : { A: [0, 0], B: [4, 0], C: [0, 3] };
   return {
     q: T(
       `In de rechthoekige driehoek zijn de zijden x, ${zij(p)} en ${zij(q)}. Stel met de {{stelling-van-pythagoras|stelling van Pythagoras}} een vergelijking op, schrijf die als x^2 + bx + c = 0 en bereken x. Hoe lang is de schuine zijde?`,
@@ -537,7 +538,8 @@ function s33pythagoras() {
         m: 'Dat is x. De schuine zijde is langer dan x.',
       },
     ],
-    // De drie zijden bij x = a voldoen aan Pythagoras, en de andere oplossing is negatief.
+    // De drie zijden bij x voldoen aan Pythagoras, en met de andere oplossing is een zijde niet
+    // groter dan 0.
     v: () =>
       x * x + (x + p) ** 2 === (x + q) ** 2 &&
       x * x + B * x + C === 0 &&
