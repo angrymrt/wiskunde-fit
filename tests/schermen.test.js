@@ -605,3 +605,41 @@ test('een onderwerp zegt in welke hoofdstukken het staat, met een link naar elk 
     state.view = vorig;
   }
 });
+
+test('bij het oefenen komt eerst een soort met de minste voortgang, niet twee keer achter elkaar (#62)', async () => {
+  const { newQuestion } = await import(new URL('topic.js', ui));
+  const { state } = await import(new URL('state.js', ui));
+  const topic = TOPICS.find(
+    (t) => !t.mixed && t.skills.length >= 4 && t.skills.slice(0, 4).every((k) => !k.uitdaging),
+  );
+  const soorten = topic.skills.slice(0, 4);
+  const [a, b, c, d] = soorten.map((k) => k.id);
+  const onderwerp = { ...topic, skills: soorten };
+  const vorig = { skills: prog.skills, stof: prog.stof, prac: state.prac[topic.slug] };
+  const gekozen = (vorige) =>
+    [
+      ...new Set(
+        Array.from({ length: 200 }, () => {
+          state.prac[topic.slug] = { lastSkill: vorige };
+          newQuestion(onderwerp);
+          return state.prac[topic.slug].skill.id;
+        }),
+      ),
+    ].sort((x, y) => x - y);
+  const oplopend = (...ids) => ids.sort((x, y) => x - y);
+  try {
+    prog.stof = null;
+    prog.skills = { [a]: [1, 1], [b]: [1], [d]: [0] };
+    // c en d staan allebei op nul goed, en komen allebei voor.
+    assert.deepEqual(gekozen(), oplopend(c, d));
+    // De vorige soort valt af, ook als die de minste voortgang heeft.
+    assert.deepEqual(gekozen(c), [d]);
+    prog.skills = { [a]: [1, 1], [b]: [1], [c]: [1, 1], [d]: [1, 1] };
+    assert.deepEqual(gekozen(), [b]);
+    assert.deepEqual(gekozen(b), oplopend(a, c, d));
+  } finally {
+    prog.skills = vorig.skills;
+    prog.stof = vorig.stof;
+    state.prac[topic.slug] = vorig.prac;
+  }
+});

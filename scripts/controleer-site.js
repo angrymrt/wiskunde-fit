@@ -1,6 +1,6 @@
 // Controleert dat een site precies doet wat dist/ en staticwebapp.config.json zeggen: elke pagina is
 // gelijk aan het gebouwde bestand, een adres dat niet bestaat geeft een 404, en doorverwijzingen en
-// de cache kloppen. Start: node scripts/controleer-site.js https://wiskundefit.nl
+// de cache kloppen, en CSS, code en lettertypes zijn dezelfde bytes. Start: node scripts/controleer-site.js https://wiskundefit.nl
 // De workflow draait dit na elke deploy, de browsertest tegen de lokale server. Zo volgen die twee
 // dezelfde regels.
 import { readdir, readFile } from 'node:fs/promises';
@@ -9,12 +9,19 @@ import { fileURLToPath } from 'node:url';
 const dist = new URL('../dist/', import.meta.url);
 const read = (path) => readFile(new URL(path, dist), 'utf8');
 
+// Een verzoek dat blijft hangen, houdt de controle niet op (#61).
+const TIJDSLIMIET = 30_000;
+const haal = (url, opties) =>
+  fetch(url, { ...opties, signal: AbortSignal.timeout(TIJDSLIMIET) }).catch((e) => {
+    throw new Error(`${url}: ${e.message}`);
+  });
+
 // Geeft een lijst met fouten. Leeg betekent: alles klopt.
 async function check(site, { wait = 0 } = {}) {
   const { PAGES } = await import('../src/js/pages.js');
   const config = JSON.parse(await read('staticwebapp.config.json'));
   const at = (path) => new URL(path, site).href;
-  const get = (path) => fetch(at(path), { redirect: 'manual' });
+  const get = (path) => haal(at(path), { redirect: 'manual' });
   const failures = [];
   const expect = (ok, message) => ok || failures.push(message);
 
@@ -102,7 +109,7 @@ async function check(site, { wait = 0 } = {}) {
   // De functie /api/tel staat online en weigert wat niet klopt. Deze verzoeken bewaren niets.
   const { telAdres } = await import('../src/js/tel.js');
   const tel = async (origin) => {
-    const res = await fetch(new URL(telAdres(new URL(site).hostname), site), {
+    const res = await haal(new URL(telAdres(new URL(site).hostname), site), {
       method: 'POST',
       headers: { Origin: origin, 'Content-Type': 'text/plain;charset=UTF-8' },
       body: '[]',
@@ -130,19 +137,34 @@ async function check(site, { wait = 0 } = {}) {
         `/assets/${name} heeft content-type ${res.headers.get('content-type')} zonder charset=utf-8`,
       );
     }
-    await res.arrayBuffer();
+    const gebouwd = await readFile(new URL(`assets/${name}`, dist));
+    expect(
+      gebouwd.equals(Buffer.from(await res.arrayBuffer())),
+      `/assets/${name} is niet het bestand uit dist/`,
+    );
   }
   return failures;
+}
+
+// Vlak na een deploy kan een pagina nog even oud zijn, of /api/tel nog niet antwoorden. Daarom
+// controleert dit een paar keer opnieuw. Wat echt niet klopt, blijft fout.
+async function herhaal(controle, { pogingen = 3, pauze = 30_000, meld = console.log } = {}) {
+  for (let i = 1; ; i++) {
+    const failures = await controle().catch((e) => [e.message]);
+    if (!failures.length || i >= pogingen) return failures;
+    meld(`Poging ${i} gaf ${failures.length} fouten, zoals: ${failures[0]}. Opnieuw.`);
+    await new Promise((resolve) => setTimeout(resolve, pauze));
+  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const site = process.argv[2];
   if (!site) throw new Error('Geef het adres van de site, zoals https://wiskundefit.nl');
   // Online kan het even duren voordat de nieuwe versie overal staat: wacht tot 2 minuten.
-  const failures = await check(site, { wait: 12 });
+  const failures = await herhaal(() => check(site, { wait: 12 }));
   for (const f of failures) console.log(`::error::${f}`);
   if (failures.length) process.exit(1);
   console.log(`${site} klopt met dist/`);
 }
 
-export { check };
+export { check, herhaal };

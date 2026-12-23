@@ -1556,3 +1556,78 @@ test('Kwadraten en wortels keurt een afgerond kommagetal bij een breuk af (#436)
   }
   assert.deepEqual([...gezien].sort(), [391, 394, 395]);
 });
+
+// Meerkeuze mag niet te raden zijn zonder te rekenen (#173). Bij #170 was het goede antwoord altijd
+// de hoogste of de laagste keuze. Dit kijkt naar de keuzes met precies één getal, zoals `32 euro`,
+// en alleen als dat er drie of meer zijn, met het goede antwoord erbij.
+const getalIn = (keuze) => {
+  const kaal = String(keuze)
+    .replace(/<svg[\s\S]*?<\/svg>/g, '')
+    .replace(/<\/?su[bp][^>]*>/g, ' ')
+    .replace(/<[^>]*>/g, '');
+  const gevonden = kaal.match(/−?\d+(?:,\d+)?/g);
+  return gevonden?.length === 1 ? gevonden[0] : null;
+};
+// Hoe vaak het goede antwoord opvalt: als hoogste of laagste, als enige met of zonder komma, of als
+// enige met de meeste cijfers achter de komma. Elk getal is het deel van de vragen, van 0 tot 1.
+function raadbaar(vragen) {
+  const tel = { aantal: 0, uiterste: 0, komma: 0, decimalen: 0 };
+  for (const { opts, a } of vragen) {
+    const teksten = opts.map(getalIn);
+    if (teksten[a] === null) continue;
+    const rest = teksten.filter((t, i) => i !== a && t !== null);
+    if (rest.length < 2) continue;
+    const waarde = (t) => Number(t.replace('−', '-').replace(',', '.'));
+    const achter = (t) => (t.split(',')[1] || '').length;
+    const goed = teksten[a];
+    tel.aantal++;
+    if (rest.every((t) => waarde(t) < waarde(goed)) || rest.every((t) => waarde(t) > waarde(goed)))
+      tel.uiterste++;
+    if (rest.every((t) => t.includes(',') !== goed.includes(','))) tel.komma++;
+    if (rest.every((t) => achter(t) < achter(goed))) tel.decimalen++;
+  }
+  const deel = (n) => (tel.aantal ? n / tel.aantal : 0);
+  return {
+    aantal: tel.aantal,
+    uiterste: deel(tel.uiterste),
+    komma: deel(tel.komma),
+    decimalen: deel(tel.decimalen),
+  };
+}
+
+test('de controle op raadbare meerkeuze herkent een patroon (#173)', () => {
+  const vraag = (opts, a = 0) => ({ opts, a });
+  assert.equal(raadbaar([vraag(['9', '3', '5'])]).uiterste, 1);
+  assert.equal(raadbaar([vraag(['−9 euro', '3 euro', '5 euro'])]).uiterste, 1);
+  assert.equal(raadbaar([vraag(['4', '3', '5'])]).uiterste, 0);
+  assert.equal(raadbaar([vraag(['4,5', '3', '5'])]).komma, 1);
+  assert.equal(raadbaar([vraag(['4', '3,5', '5,5'])]).komma, 1);
+  assert.equal(raadbaar([vraag(['4,25', '3,5', '5,5'])]).decimalen, 1);
+  // Twee getallen in een keuze, of te weinig keuzes met een getal: niets te zeggen.
+  assert.equal(raadbaar([vraag(['2 + 3', '4', '5'])]).aantal, 0);
+  assert.equal(raadbaar([vraag(['1', '2', 'geen van beide'])]).aantal, 0);
+});
+
+test('bij meerkeuze met getallen valt het goede antwoord niet op (#173)', () => {
+  let gezien = 0;
+  for (const topic of TOPICS)
+    for (const skill of topic.skills) {
+      const vragen = [];
+      for (let seed = 1; seed <= ROUNDS; seed++) {
+        const q = makeQuestion(skill, seed);
+        // Niet elke vraag van een soort is meerkeuze. Een soort die nooit meerkeuze is, stopt snel.
+        if (q.mc) vragen.push(q.mc);
+        else if (seed === 50 && !vragen.length) break;
+      }
+      const r = raadbaar(vragen);
+      if (r.aantal < 20) continue;
+      gezien++;
+      for (const soort of ['uiterste', 'komma', 'decimalen'])
+        assert.ok(
+          r[soort] < 0.95,
+          `vraagsoort ${skill.id} (${topic.slug}): het goede antwoord valt op door ${soort} bij ${Math.round(r[soort] * 100)}%`,
+        );
+    }
+  // Verandert de opmaak van de keuzes, dan mag deze test niet stil niets meer controleren.
+  assert.ok(gezien >= 3, `maar ${gezien} soorten met getallen als keuze`);
+});

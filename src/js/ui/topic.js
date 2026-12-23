@@ -5,6 +5,7 @@
 // er pas als dit bestand er is. In Node is het gewoon geladen.
 import { isDrawing } from '../answers.js';
 import { prog, skillGoed, skillPct, topicPct } from '../progress.js';
+import { pick } from '../math.js';
 import { pathFor, to } from '../routes.js';
 import { isChosen, topicOf } from '../stof.js';
 import { MAPPINGS, behandeldIn, indelingGeladen, laadIndelingen } from '../mappings/index.js';
@@ -89,6 +90,14 @@ const mijnStof = (s) => {
   return !s.mixed && mine.length && basis(mine).length < basis(s.skills).length ? mine : null;
 };
 const activeSkills = (s) => (!state.prac[s.slug]?.alle && mijnStof(s)) || s.skills;
+// Kiest de volgende soort: uit de soorten met de minste voortgang een willekeurige, elk met dezelfde
+// kans. De soort van de vorige vraag komt niet meteen terug, als er een andere is (#62).
+function kiesSoort(pool, vorige) {
+  const andere = pool.filter((k) => k.id !== vorige),
+    over = andere.length ? andere : pool,
+    laagste = Math.min(...over.map((k) => skillPct(k.id)));
+  return pick(over.filter((k) => skillPct(k.id) === laagste));
+}
 function newQuestion(s, seed) {
   const st = state.prac[s.slug];
   let sk;
@@ -97,10 +106,10 @@ function newQuestion(s, seed) {
   } else {
     // Door elkaar komt een uitdaging niet vanzelf: die kies je zelf met de chip, de link of het
     // vinkje bij de paragraaf.
-    const pool = activeSkills(s)
-      .filter((k) => !k.uitdaging || isChosen(k.id))
-      .sort((a, b) => skillPct(a.id) - skillPct(b.id) + (Math.random() - 0.5) * 0.5);
-    sk = pool.find((k) => k.id !== st.lastSkill) || pool[0];
+    sk = kiesSoort(
+      activeSkills(s).filter((k) => !k.uitdaging || isChosen(k.id)),
+      st.lastSkill,
+    );
   }
   st.q = makeQuestion(sk, seed);
   st.skill = sk;
