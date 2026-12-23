@@ -182,7 +182,10 @@ function schatting(f) {
 const rightField = (f, raw = '') =>
   f.marge != null
     ? schatting(f)
-    : `${f.sel ? esc(f.a) : f.uitdrukking ? (f.toon ?? esc(f.a)) : f.berekening ? T(f.a) : f.som ? esc(f.a) : (f.round != null ? '≈ ' : '') + T(f.round != null && !toonVorm(f, raw) ? d(rd(f.a, f.round)) : fmtAns(f.round != null ? rd(f.a, f.round) : f.a, toonVorm(f, raw)))}${f.post ? ' ' + T(f.post) : ''}`;
+    : f.breuk && toonVorm(f, raw)
+      ? // De precieze breuk, niet de afgeronde waarde als breuk, zoals −67/100 (#391).
+        T(fmtAns(f.a, toonVorm(f, raw)))
+      : `${f.sel ? esc(f.a) : f.uitdrukking ? (f.toon ?? esc(f.a)) : f.berekening ? T(f.a) : f.som ? esc(f.a) : (f.round != null ? '≈ ' : '') + T(f.round != null && !toonVorm(f, raw) ? d(rd(f.a, f.round)) : fmtAns(f.round != null ? rd(f.a, f.round) : f.a, toonVorm(f, raw)))}${f.post ? ' ' + T(f.post) : ''}`;
 function answerRows({ q, vals, c }) {
   if (q.mc)
     return [[null, filled(vals[0]) ? q.mc.opts[vals[0]] : typed(''), c.each[0], q.mc.opts[q.mc.a]]];

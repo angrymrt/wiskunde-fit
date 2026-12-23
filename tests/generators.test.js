@@ -1631,3 +1631,19 @@ test('bij meerkeuze met getallen valt het goede antwoord niet op (#173)', () => 
   // Verandert de opmaak van de keuzes, dan mag deze test niet stil niets meer controleren.
   assert.ok(gezien >= 3, `maar ${gezien} soorten met getallen als keuze`);
 });
+
+test('een oplossing die niet mooi uitkomt, mag bij 431 als breuk of afgerond (#391)', () => {
+  const f = { a: -2 / 3, round: 2, breuk: true };
+  assert.ok(checkField(f, '-2/3'));
+  assert.ok(checkField(f, '-0,67'));
+  assert.ok(!checkField(f, '-4/6'), 'een breuk moet vereenvoudigd zijn');
+  assert.ok(!checkField(f, '-0,667'), 'te veel decimalen');
+  assert.ok(!checkField(f, '-3/2'));
+  // Zonder breuk blijft afronden verplicht.
+  assert.ok(!checkField({ a: -2 / 3, round: 2 }, '-2/3'));
+  // Een kommagetal met veel decimalen krijgt nog steeds de tip om af te ronden, ook bij breuk.
+  const q = { fields: [f] };
+  const valkuil = (raw) => findTrap({ ...q, traps: roundTraps(q.fields) }, [raw])?.id;
+  assert.equal(valkuil('-0,6666666667'), 'te-veel-decimalen');
+  assert.equal(valkuil('-2/3'), undefined);
+});

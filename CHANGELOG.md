@@ -2,6 +2,12 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.45.0
+
+### Nieuw
+
+- **Oplossingen die niet mooi uitkomen.** Bij paragraaf 7.3 van havo 3 kun je nu oefenen met vergelijkingen met een oplossing zoals −2/3 of −4/9. Je mag die als breuk geven of afronden op twee decimalen.
+
 ## 1.44.1
 
 ### Verbeterd

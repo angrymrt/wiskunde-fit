@@ -97,7 +97,7 @@ test('havo 3 dekt vijfentwintig paragrafen en tien deels, zonder de voorkennis',
   assert.equal(count('gedekt'), 25);
   assert.equal(count('deels'), 10);
   assert.equal(count('niet'), 11);
-  assert.equal(skillIdsOf(m).length, 221);
+  assert.equal(skillIdsOf(m).length, 222);
   for (const id of [1, 2, 38, 39, 40]) assert.ok(!skillIdsOf(m).includes(id), `voorkennis ${id}`);
 });
 
@@ -146,7 +146,7 @@ test('de stofkeuze is een lijst vraagsoorten die je aan en uit kunt zetten', () 
   );
   // Alle stof, zonder de uitdagingen.
   setStof(ALL_IDS);
-  assert.equal(prog.stof.length, 416);
+  assert.equal(prog.stof.length, 417);
   assert.ok(!prog.stof.includes(22));
   setStof([]);
 });

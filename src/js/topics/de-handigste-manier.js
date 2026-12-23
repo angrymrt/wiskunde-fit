@@ -832,6 +832,72 @@ function vProduct() {
   };
 }
 
+// --- 431 Oplossingen als breuk ---
+
+// Een vergelijking (mx + n)(x + q) = 0, al ontbonden, uitgewerkt of met termen aan beide kanten.
+// Een van de oplossingen is −n/m, die je niet precies als kommagetal kunt schrijven.
+function s431breuk() {
+  const { m, n, q } = until(
+      () => ({ m: pick([3, 3, 6, 6, 9]), n: nz(-8, 8), q: nz(-9, 9) }),
+      ({ m, n, q }) => gcd(m, Math.abs(n)) === 1 && Math.abs(m * q + n) <= 60,
+    ),
+    vorm = pick(['product', 'uitgewerkt', 'uitgewerkt', 'herschreven', 'herschreven']),
+    // Alleen uitgewerkt mag het getal voor x² negatief zijn: herschrijf wil links een positief getal.
+    s = vorm === 'product' ? 1 : pick(vorm === 'uitgewerkt' ? [1, 1, 2, -1] : [1, 1, 1, 2]),
+    abc = [m, m * q + n, n * q].map((t) => t * s),
+    fs = [
+      [m, n],
+      [1, q],
+    ].sort(byFactor),
+    form = vorm === 'herschreven' ? herschrijf(abc) : null,
+    tekst =
+      vorm === 'product'
+        ? `${fs.map(([u, w]) => `(${quad([0, u, w])})`).join('')} = 0`
+        : form
+          ? vergelijking(form)
+          : `${quad(abc)} = 0`,
+    sols = [-n / m, -q].sort((x, y) => x - y),
+    steps =
+      vorm === 'product'
+        ? solveSteps(fs).slice(1)
+        : [...(form ? naarLinks(form, abc) : []), ...losOp(abc).steps],
+    // Links min rechts uit wat in de vraag staat: de twee leden, de haakjes of de coëfficiënten.
+    f = (x) =>
+      form
+        ? at(form.L, x) - at(form.R, x)
+        : vorm === 'product'
+          ? fs.reduce((t, [u, w]) => t * (u * x + w), 1)
+          : at(abc, x);
+  // Bij een fout in de breuk blijft de andere oplossing goed.
+  const fout = (w) => [w, -q].sort((x, y) => x - y);
+  const eigen = [
+    ['niet-gedeeld', fout(-n), `${mn(m)}x = ${mn(-n)} is nog niet klaar: deel ook door ${m}.`],
+    [
+      'breuk-omgedraaid',
+      fout(-m / n),
+      `Uit ${mn(m)}x = ${mn(-n)} volgt dat je ${mn(-n)} deelt door ${m}, niet andersom.`,
+    ],
+  ]
+    .filter(([, w]) => !near(w[0], w[1]) && !zelfde(sols, w))
+    .map(([id, w, melding]) => ({ id, f: (v) => zelfde(v, w), m: melding }));
+  const gewoon = oplosValkuilen(abc, sols, form, vorm === 'product');
+  return {
+    q: T(`Los op: ${tekst}. Rond zo nodig af op twee decimalen.`),
+    // Het boek schrijft zo'n oplossing ook als breuk, dus die telt ook.
+    fields: orFields(sols, { n: 2 }).map((x) => (x.round != null ? { ...x, breuk: true } : x)),
+    tussenstappen: TS([abc]),
+    hint: T(
+      vorm === 'product'
+        ? 'A*B = 0 geeft A = 0 ∨ B = 0. Een oplossing die niet mooi uitkomt, mag je als breuk geven of afronden.'
+        : 'Maak het rechterlid 0 en gebruik de abc-formule of ontbind in factoren. Een oplossing die niet mooi uitkomt, mag je als breuk geven of afronden.',
+    ),
+    steps: [...steps, `Afgerond op twee decimalen: x ≈ ${vast(-n / m, 2)} ∨ x = ${-q}`],
+    traps: [...eigen, ...gewoon.filter((t) => !eigen.some((e) => e.id === t.id))],
+    // Elke oplossing ingevuld in de vergelijking zoals die in de vraag staat.
+    v: () => sols.every((x) => Math.abs(f(x)) < 1e-6) && !near(sols[0], sols[1]),
+  };
+}
+
 // --- 349 en 350 Een rechthoek in stukken ---
 
 // De figuren zijn niet op schaal: x is onbekend. De namen van de punten staan er niet in.
@@ -1267,6 +1333,7 @@ export default {
     [349, 'Oppervlakte in stukken', s349opstellen],
     [350, 'Vergelijking bij een rechthoek', s350oplossen],
     [415, 'Omtrek bij een rechthoek', s415omtrek],
+    [431, 'Oplossingen als breuk', s431breuk],
   ],
   learn: [
     {

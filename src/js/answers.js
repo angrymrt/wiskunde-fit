@@ -93,7 +93,9 @@ function checkField(f, raw, metVorm = true) {
   // Bij afronden is alleen het goed afgeronde getal goed: bij 3,75 en 1 decimaal is 3,8 goed en
   // 3,7 fout. Meer decimalen is fout, ook als ze kloppen. Minder mag als het precies hetzelfde
   // getal is: 8 bij 7,96 en 1 decimaal, want dat is 8,0.
-  if (f.round != null) return near(v, rd(f.a, f.round), 1e-9);
+  // Met breuk mag ook de precieze breuk, zoals −2/3 (#391).
+  if (f.round != null)
+    return near(v, rd(f.a, f.round), 1e-9) || (!!f.breuk && raw.includes('/') && near(v, f.a));
   if (/[.,]/.test(raw) && !f.vorm && !isNice(f.a, 4)) return Math.abs(v - f.a) < 0.0051;
   return near(v, f.a);
 }
@@ -127,12 +129,18 @@ function roundTraps(fields = []) {
   // goed is voor een van die antwoorden, valt in geen van deze valkuilen.
   const mates = (i) =>
     fields[i].grp != null ? fields.filter((g) => g.grp === fields[i].grp) : [fields[i]];
-  const right = (ms, x) => ms.some((g) => near(x, g.round != null ? rd(g.a, g.round) : g.a, 1e-9));
-  const some = (test) => (v) =>
+  // Bij breuk is de precieze waarde alleen goed als de leerling een breuk typte.
+  const right = (ms, x, raw = '') =>
+    ms.some(
+      (g) =>
+        near(x, g.round != null ? rd(g.a, g.round) : g.a, 1e-9) ||
+        (g.breuk && String(raw).includes('/') && near(x, g.a)),
+    );
+  const some = (test) => (v, raw) =>
     fields.some(
       (f, i) =>
         Number.isFinite(v[i]) &&
-        !right(mates(i), v[i]) &&
+        !right(mates(i), v[i], raw?.[i]) &&
         mates(i).some((g) => g.round != null && test(g, v[i])),
     );
   return [
