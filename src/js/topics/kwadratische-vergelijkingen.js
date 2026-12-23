@@ -10,8 +10,11 @@ import {
   intRoots,
   solveSteps,
   scaleText,
+  F,
 } from './shared.js';
 import { T } from '../typeset.js';
+import { geo } from '../figures.js';
+import { TS } from '../tussenstappen.js';
 
 // Meestal x, soms een andere letter, zoals in het boek.
 const letter = () => (coin() || coin() ? 'x' : pick(['a', 'p', 't']));
@@ -446,6 +449,106 @@ function s33value() {
     q: T(`Gegeven is de functie ${n}(x) = ${quad(f)}. Voor welke x is ${n}(x) = ${c}?`),
   };
 }
+// --- 429 Een vergelijking opstellen met de stelling van Pythagoras ---
+
+// Rechthoekige driehoeken met hele zijden: een paar grondvormen en hun veelvouden tot 75.
+const DRIETALLEN = [
+  [3, 4, 5],
+  [5, 12, 13],
+  [8, 15, 17],
+  [7, 24, 25],
+  [20, 21, 29],
+  [12, 35, 37],
+  [9, 40, 41],
+].flatMap((t) =>
+  Array.from({ length: Math.floor(75 / t[2]) }, (_, i) => t.map((z) => z * (i + 1))),
+);
+
+function s33pythagoras() {
+  // x is de korte of de lange rechthoekszijde; de andere twee zijn x + p en x + q.
+  const { x, p, q, B, C, ander, c } = until(
+      () => {
+        const [a, b, c] = pick(DRIETALLEN),
+          x = coin() ? a : b,
+          p = a + b - 2 * x,
+          q = c - x,
+          B = 2 * p - 2 * q,
+          C = p * p - q * q;
+        return { x, p, q, B, C, ander: C / x, c };
+      },
+      // De andere oplossing is geen lengte: x of een zijde is dan niet groter dan 0.
+      ({ x, p, ander }) => ander !== 0 && ander !== x && (ander <= 0 || ander + p <= 0),
+    ),
+    fs = [
+      [1, -x],
+      [1, -ander],
+    ].sort(byFactor),
+    zij = (n) => (n < 0 ? `x - ${-n}` : `x + ${n}`),
+    keer = (n) => (n < 0 ? `- ${-2 * n}x` : `+ ${2 * n}x`),
+    // x staat rechtop. Is de andere rechthoekszijde korter (p < 0), dan is x ook de langste getekende.
+    pts = p < 0 ? { A: [0, 0], B: [3, 0], C: [0, 4] } : { A: [0, 0], B: [4, 0], C: [0, 3] };
+  return {
+    q: T(
+      `In de rechthoekige driehoek zijn de zijden x, ${zij(p)} en ${zij(q)}. Stel met de {{stelling-van-pythagoras|stelling van Pythagoras}} een vergelijking op, schrijf die als x^2 + bx + c = 0 en bereken x. Hoe lang is de schuine zijde?`,
+    ),
+    fig: geo({
+      pts,
+      segs: ['AB', 'BC', 'CA'],
+      rights: [{ at: 'A', p: 'B', q: 'C' }],
+      sides: [
+        { a: 'A', b: 'B', t: zij(p) },
+        { a: 'C', b: 'A', t: 'x' },
+        { a: 'B', b: 'C', t: zij(q), flip: true },
+      ],
+      hide: 'ABC',
+      maxH: 220,
+      desc: `Een rechthoekige driehoek. De rechthoekszijden zijn x en ${zij(p)}, de schuine zijde is ${zij(q)}.`.replaceAll(
+        '-',
+        '−',
+      ),
+    }),
+    fields: [
+      F('b =', B),
+      F('c =', C),
+      { ...F('x =', x), br: true },
+      { ...F('De schuine zijde is', c), br: true },
+    ],
+    compact: true,
+    tussenstappen: TS([[1, B, C]]),
+    hint: T(
+      `Volgens Pythagoras is x^2 + (${zij(p)})^2 = (${zij(q)})^2. Werk de haakjes weg en maak het {{lid|rechterlid}} 0. Een lengte is niet negatief.`,
+    ),
+    steps: [
+      `x^2 + (${zij(p)})^2 = (${zij(q)})^2`,
+      `x^2 + x^2 ${keer(p)} + ${p * p} = x^2 ${keer(q)} + ${q * q}`,
+      `${quad([1, B, C])} = 0`,
+      ...solveSteps(fs),
+      `x = ${ander} valt af, want dan is niet elke zijde langer dan 0. Dus x = ${x}.`,
+      `De schuine zijde is ${x} + ${q} = ${c}.`,
+    ],
+    traps: [
+      {
+        id: 'negatieve-lengte',
+        f: (v) => near(v[2], ander),
+        m: 'Met die x is niet elke zijde langer dan 0. Neem de andere oplossing.',
+      },
+      {
+        id: 'x-in-plaats-van-zijde',
+        f: (v) => near(v[3], x),
+        m: 'Dat is x. De schuine zijde is langer dan x.',
+      },
+    ],
+    // De drie zijden bij x voldoen aan Pythagoras, en met de andere oplossing is een zijde niet
+    // groter dan 0.
+    v: () =>
+      x * x + (x + p) ** 2 === (x + q) ** 2 &&
+      x * x + B * x + C === 0 &&
+      (ander <= 0 || ander + p <= 0) &&
+      ander * ander + B * ander + C === 0 &&
+      x + q === c,
+  };
+}
+
 export default {
   slug: 'kwadratische-vergelijkingen',
   title: 'Kwadratische vergelijkingen',
@@ -466,6 +569,7 @@ export default {
     [80, 'Kwadratische vergelijking met haakjes', s33brackets],
     [81, 'Eerst delen of vermenigvuldigen', s33scale],
     [82, 'Voor welke x is f(x) = c?', s33value],
+    [429, 'Vergelijking met Pythagoras', s33pythagoras, 'uitdaging'],
   ],
   learn: [
     {

@@ -4,7 +4,8 @@
 // rekenketting. Wortels herleiden, zoals √12 = 2√3, staat in Wortels herleiden. Vraaggeneratoren
 // staan bovenaan, de uitleg en de lijst met vraagsoorten onderaan.
 import { ri, pick, coin, nz, near, until, gcd, Q, qv, d, fr } from '../math.js';
-import { F, H } from './shared.js';
+import { F, H, MC } from './shared.js';
+import { geo } from '../figures.js';
 import { T, wortel } from '../typeset.js';
 import { reken, regelsKloppen, valkuilen } from '../kwadraatrekenen.js';
 
@@ -1155,6 +1156,174 @@ function kettingTerug() {
 
 const s395terug = () => (coin() ? kwadraatTerug() : kettingTerug());
 
+// ---------------------------------------------------------------------------------------------------
+// 419 Handig kwadrateren met een opgedeeld vierkant: (t + u)² = t² + 2 · t · u + u².
+
+// Het vierkant met zijde t + u, met een lijn op t. De figuur is niet op schaal, zodat de smalle
+// stroken te lezen zijn.
+function splitsFig(t, u) {
+  const G = 6,
+    K = 1.8,
+    Z = G + K;
+  return geo({
+    pts: {
+      A: [0, 0],
+      B: [G, 0],
+      C: [Z, 0],
+      D: [Z, G],
+      E: [Z, Z],
+      F: [G, Z],
+      H: [0, Z],
+      I: [0, G],
+    },
+    segs: ['AB', 'BC', 'CD', 'DE', 'EF', 'FH', 'HI', 'IA'],
+    dash: ['BF', 'ID'],
+    sides: [
+      { a: 'A', b: 'B', t: `${t}` },
+      { a: 'B', b: 'C', t: `${u}` },
+      { a: 'I', b: 'A', t: `${t}` },
+      { a: 'H', b: 'I', t: `${u}` },
+    ],
+    hide: 'ABCDEFHI',
+    maxH: 240,
+    desc: `Een vierkant met zijden van ${t} + ${u}, met stippellijnen verdeeld in vier stukken: een groot vierkant van ${t} bij ${t}, twee stroken van ${t} bij ${u} en een klein vierkant van ${u} bij ${u}.`,
+  });
+}
+
+function s419splitsen() {
+  const t = ri(2, 6) * 10,
+    u = ri(1, 9),
+    n = t + u,
+    delen = [t * t, t * u, u * u, n * n];
+  return {
+    q: T(
+      `Bereken ${n}^2 handig met de figuur. Bereken eerst de oppervlakte van het grote vierkant, van één strook en van het kleine vierkant.`,
+    ),
+    fig: splitsFig(t, u),
+    fields: [
+      F('groot vierkant:', delen[0]),
+      { ...F('één strook:', delen[1]), br: true },
+      { ...F('klein vierkant:', delen[2]), br: true },
+      { ...F(`${n}² =`, delen[3]), br: true },
+    ],
+    hint: T(
+      'De oppervlakte van een rechthoek is lengte keer breedte. Er zijn twee stroken. Tel alle vier de stukken op.',
+    ),
+    steps: [
+      `Groot vierkant: ${t} * ${t} = ${delen[0]}`,
+      `Eén strook: ${t} * ${u} = ${delen[1]}`,
+      `Klein vierkant: ${u} * ${u} = ${delen[2]}`,
+      `${n}^2 = ${delen[0]} + 2 * ${delen[1]} + ${delen[2]} = ${delen[3]}`,
+    ],
+    traps: valkuilen(delen, [
+      {
+        id: 'strook-een-keer',
+        w: [[3, t * t + t * u + u * u]],
+        m: 'Er zijn twee stroken. Tel ze allebei mee.',
+      },
+      {
+        id: 'stroken-vergeten',
+        w: [[3, t * t + u * u]],
+        m: 'De twee stroken horen ook bij het vierkant. Tel ze mee.',
+      },
+    ]),
+    // Het kwadraat rekent v uit met een macht, en de stukken samen moeten dat ook zijn.
+    v: () => Math.pow(n, 2) === delen[3] && delen[0] + 2 * delen[1] + delen[2] === Math.pow(n, 2),
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------
+// 420 Haakjes zetten bij een gegeven uitkomst.
+
+// Twee vormen: per vorm de manieren om haakjes te zetten.
+const HAAKVORMEN = [
+  (a, b, c) => [
+    `(${a} + ${b}) * ${c}^2`,
+    `${a} + (${b} * ${c})^2`,
+    `(${a} + ${b} * ${c})^2`,
+    `((${a} + ${b}) * ${c})^2`,
+  ],
+  (a, b, c) => [
+    `(${a} * ${b})^2 - ${c}`,
+    `${a} * (${b}^2 - ${c})`,
+    `${a} * (${b} - ${c})^2`,
+    `(${a} * ${b} - ${c})^2`,
+  ],
+];
+const ZONDER = [(a, b, c) => `${a} + ${b} * ${c}^2`, (a, b, c) => `${a} * ${b}^2 - ${c}`];
+
+function s420haakjes() {
+  const vorm = ri(0, 1);
+  const { a, b, c, i } = until(
+    () => ({ a: ri(2, 6), b: ri(3, 6), c: ri(2, 4), i: ri(0, 3) }),
+    ({ a, b, c }) => {
+      const w = [ZONDER[vorm](a, b, c), ...HAAKVORMEN[vorm](a, b, c)].map(reken);
+      return b > c && new Set(w).size === w.length && w.every((x) => x > 0 && x <= 3000);
+    },
+  );
+  const manieren = HAAKVORMEN[vorm](a, b, c),
+    goed = manieren[i],
+    uit = reken(goed),
+    anderen = manieren.filter((_, k) => k !== i),
+    opts = [goed, ...anderen].map((s) => T(s));
+  return {
+    q: T(`Zet haakjes in ${ZONDER[vorm](a, b, c)} zo dat de uitkomst ${uit} is. Welke is goed?`),
+    mc: MC(opts, 0),
+    hint: T(
+      'Reken elke keuze uit. Eerst wat tussen haakjes staat, dan het kwadraat, dan keer, en dan plus en min.',
+    ),
+    steps: [`${goed} = ${uit}`, ...anderen.map((s) => `${s} = ${reken(s)}, niet ${uit}.`)],
+    traps: [
+      {
+        id: 'haakjes-verkeerd',
+        f: (v) => opts.slice(1).includes(v[0]),
+        m: `Reken deze keuze na: de uitkomst is geen ${uit}. Let op de volgorde: haakjes, kwadraat, keer, plus en min.`,
+      },
+    ],
+    // Precies één van de keuzes geeft de gevraagde uitkomst.
+    v: () => [goed, ...anderen].filter((s) => near(reken(s), uit, 1e-9)).length === 1,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------
+// 421 Het kwadraat van een wortel: (√7)² = 7.
+
+const GEEN_KWADRAAT = [2, 3, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23];
+
+function s421wortelKwadraat() {
+  const vorm = pick(['los', 'plus', 'keer', 'min']),
+    a = pick(GEEN_KWADRAAT),
+    b = ri(2, 9),
+    c = pick(GEEN_KWADRAAT.filter((x) => x < a)) ?? 2;
+  // Bij min is het tweede getal kleiner, zodat de uitkomst niet negatief is.
+  const [x, y] = vorm === 'min' && a === 2 ? [7, 3] : [a, c];
+  const [expr, ans, fout] = {
+    los: [`(√${a})^2`, a, a * a],
+    plus: [`(√${a})^2 + ${b}`, a + b, a * a + b],
+    keer: [`${b} * (√${a})^2`, b * a, b * a * a],
+    min: [`(√${x})^2 - (√${y})^2`, x - y, x * x - y * y],
+  }[vorm];
+  return {
+    q: T(`Bereken ${expr}.`),
+    fields: [F(`${expr.replace(/\^2/g, '²').replace(/\*/g, '·')} =`, ans)],
+    hint: T(
+      'De wortel van een getal is het getal waarvan het kwadraat dat getal is. Dus het kwadraat van √7 is 7.',
+    ),
+    steps: ['Een wortel en een kwadraat heffen elkaar op: (√a)^2 = a.', `${expr} = ${ans}`],
+    traps: valkuilen(
+      [ans],
+      [
+        {
+          id: 'getal-gekwadrateerd',
+          w: [[0, fout]],
+          m: 'Het kwadraat hoort bij de wortel. (√a)² is a, en niet a².',
+        },
+      ],
+    ),
+    v: () => near(reken(expr), ans, 1e-9),
+  };
+}
+
 export default {
   slug: 'kwadraten-en-wortels',
   title: 'Kwadraten en wortels',
@@ -1171,6 +1340,9 @@ export default {
     [393, 'Rekenvolgorde met kwadraten', s393volgorde],
     [394, 'Wortels berekenen', s394wortel],
     [395, 'Terugrekenen naar het getal', s395terug],
+    [419, 'Handig kwadrateren met een vierkant', s419splitsen],
+    [420, 'Haakjes zetten bij een uitkomst', s420haakjes],
+    [421, 'Het kwadraat van een wortel', s421wortelKwadraat],
   ],
   learn: [
     {

@@ -6,6 +6,7 @@ import { ri, pick, coin, until, near } from '../math.js';
 import { MC, H } from './shared.js';
 import { T } from '../typeset.js';
 import { contextGraph } from '../grafiekfiguren.js';
+import { geo } from '../figures.js';
 
 const figbox = (svg) => `<div class="figbox">${svg}</div>`;
 const NAMEN = ['Noor', 'Daan', 'Sem', 'Lotte', 'Yara', 'Milan', 'Fenna', 'Ilias', 'Saar', 'Jesse'];
@@ -476,6 +477,148 @@ const UITLEG_SCHETS = contextGraph({
   u: 20,
 });
 
+// --- 428 Een vat vullen met water: welke grafiek hoort bij de vorm? ---
+
+// Een vat in even hoge stukken van onder naar boven, elk met een breedte (1 smal, 2, 3 breed). Bij
+// een vaste kraan duurt een stuk langer naarmate het breder is. Twee stukken naast elkaar in de
+// hoogte zijn nooit even breed, behalve het vat dat overal even breed is.
+const VATEN = [[2]];
+for (const a of [1, 2, 3])
+  for (const b of [1, 2, 3])
+    if (a !== b) {
+      VATEN.push([a, b]);
+      for (const c of [1, 2, 3]) if (c !== b) VATEN.push([a, b, c]);
+    }
+// De punten van de grafiek bij een vat: tijd 0 tot 10, hoogte 0 tot 6.
+function punten(breedtes) {
+  const totaal = breedtes.reduce((s, x) => s + x, 0),
+    P = [[0, 0]];
+  let som = 0;
+  breedtes.forEach((w, i) => {
+    som += w;
+    P.push([(10 * som) / totaal, (6 * (i + 1)) / breedtes.length]);
+  });
+  return P;
+}
+// Hoe de grafiek van vorm verandert, ook voor een schermlezer: alleen de vorm, niet bij welk vat.
+function vormVanSchets(P) {
+  const helling = P.slice(1).map((p, i) => (p[1] - P[i][1]) / (p[0] - P[i][0]));
+  if (helling.every((h) => near(h, helling[0], 0.01))) return 'steeds even steil stijgt';
+  return helling
+    .map((h, i) => {
+      if (!h) return 'daarna horizontaal loopt';
+      if (!i) return 'eerst stijgt';
+      return h > helling[i - 1] ? 'daarna steiler stijgt' : 'daarna minder steil stijgt';
+    })
+    .join(', ');
+}
+function vatFig(breedtes) {
+  const n = breedtes.length,
+    H = n === 3 ? 1.5 : 2,
+    pts = {},
+    segs = [];
+  const zet = (naam, x, y) => (pts[naam] = [x, y]);
+  breedtes.forEach((w, i) => {
+    const b = w * 0.8;
+    zet(`L${i}`, -b / 2, i * H);
+    zet(`M${i}`, -b / 2, (i + 1) * H);
+    zet(`R${i}`, b / 2, i * H);
+    zet(`S${i}`, b / 2, (i + 1) * H);
+    segs.push([`L${i}`, `M${i}`], [`R${i}`, `S${i}`]);
+    if (i) segs.push([`M${i - 1}`, `L${i}`], [`S${i - 1}`, `R${i}`]);
+  });
+  segs.push(['L0', 'R0']);
+  const naam = ['smal', 'middelbreed', 'breed'],
+    desc =
+      n === 1
+        ? 'Een vat dat van boven open is en overal even breed.'
+        : `Een vat dat van boven open is, met ${n} even hoge stukken. Van onder naar boven: ${breedtes.map((w) => naam[w - 1]).join(', ')}.`;
+  return geo({ pts, segs, hide: Object.keys(pts), maxH: 190, desc });
+}
+
+function s428vat() {
+  const breedtes = pick(VATEN),
+    goed = punten(breedtes),
+    // Foute schetsen: de stukken andersom, smal en breed verwisseld, een rechte lijn, andere vaten en
+    // een vlak stuk, waar het water stil zou staan. Elke schets heeft een andere vorm.
+    kandidaten = [
+      punten([...breedtes].reverse()),
+      punten(breedtes.map((w) => 4 - w)),
+      punten([2]),
+      punten([1, 3]),
+      punten([3, 1]),
+    ],
+    vlak = [
+      [0, 0],
+      [4, 3],
+      [6, 3],
+      [10, 6],
+    ],
+    gezien = new Set([vormVanSchets(goed)]),
+    fout = kandidaten
+      .filter((P) => {
+        const v = vormVanSchets(P);
+        return !gezien.has(v) && gezien.add(v);
+      })
+      .slice(0, 2),
+    schets = (P) =>
+      contextGraph({
+        schets: true,
+        x: { naam: 'tijd', van: 0, tot: 10, stap: 1 },
+        y: { naam: 'waterhoogte', van: 0, tot: 7, stap: 1 },
+        grafieken: [{ punten: P }],
+        zeg: 'vorm',
+        u: 14,
+        label: `Schets die ${vormVanSchets(P)}`,
+      }),
+    opts = [goed, ...fout, vlak].map(schets),
+    mc = MC(opts, 0),
+    gelijk = breedtes.length === 1,
+    woord = { 1: 'snel', 2: 'niet snel en niet langzaam', 3: 'langzaam' };
+  return {
+    q: T(
+      'Water uit een kraan loopt met een vaste snelheid in dit vat. Welke globale grafiek van de waterhoogte hoort erbij?',
+    ),
+    fig: vatFig(breedtes),
+    mc,
+    hint: T(
+      'Kijk naar de breedte. Hoe smaller het vat, hoe sneller het water stijgt, en hoe steiler de grafiek. Het water vult het vat van onder naar boven.',
+    ),
+    steps: [
+      ...(gelijk
+        ? ['Het vat is overal even breed. Dan stijgt het water steeds even snel: een rechte lijn.']
+        : breedtes.map((w, i) => `Stuk ${i + 1} van onder: daar stijgt het water ${woord[w]}.`)),
+      H(`<div class="figbox">${opts[0]}</div>`),
+    ],
+    traps: [
+      {
+        id: 'vorm-omgedraaid',
+        f: (v) => opts.slice(1, -1).includes(v[0]),
+        m: gelijk
+          ? 'Het vat is overal even breed, dus het water stijgt steeds even snel.'
+          : 'In een smal stuk stijgt het water snel, in een breed stuk langzaam. Let ook op de volgorde: eerst vult het onderste stuk.',
+      },
+      {
+        id: 'water-staat-stil',
+        f: (v) => v[0] === opts[opts.length - 1],
+        m: 'De kraan blijft open, dus het water blijft stijgen. Een horizontaal stuk kan niet.',
+      },
+    ],
+    // Leest de helling van elk stuk uit de pixels van de goede schets: helling keer breedte is overal
+    // gelijk.
+    v: () => {
+      const P = pixels(mc.opts[mc.a]),
+        keer = breedtes.map((w, i) => ((P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0])) * w);
+      return (
+        P.length === breedtes.length + 1 &&
+        keer.every((k) => near(k / keer[0], 1, 0.02)) &&
+        new Set(mc.opts).size === opts.length &&
+        opts.length >= 3
+      );
+    },
+  };
+}
+
 export default {
   slug: 'globale-grafieken',
   title: 'Globale grafieken',
@@ -487,6 +630,7 @@ export default {
   skills: [
     [228, 'Stijgend, dalend of constant', s32globaal],
     [229, 'Globale grafiek bij een verhaal', s32verhaal],
+    [428, 'Een vat vullen met water', s428vat],
   ],
   learn: [
     {

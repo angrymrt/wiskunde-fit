@@ -87,9 +87,7 @@ export default {
         [
           '3.3',
           'Kwadratische vergelijkingen oplossen',
-          [74, 75, 76, 77, 78, 79, 80, 81, 82, 86],
-          'deels',
-          'Een vergelijking opstellen met de stelling van Pythagoras kun je hier nog niet oefenen.',
+          [74, 75, 76, 77, 78, 79, 80, 81, 82, 86, 429],
         ],
         ['3.4', 'Kwadratische formule met twee factoren tussen haakjes', [85, 89, 93, 94, 98, 99]],
         ['3.5', 'Kwadratische formule waaruit je de top afleest', [84, 87, 104, 90, 91, 92, 95]],
@@ -105,9 +103,9 @@ export default {
         [
           '4.3',
           'Gegevens verwerken in tabellen en diagrammen',
-          [115, 116, 117, 118, 119],
+          [115, 116, 117, 118, 119, 430],
           'deels',
-          'Een lang artikel uitwerken en een samengesteld staafdiagram lezen kun je hier nog niet oefenen.',
+          'Een lang artikel uitwerken kun je hier nog niet oefenen.',
         ],
         [
           '4.4',
@@ -200,9 +198,7 @@ export default {
         [
           '7.4',
           'Ongelijkheden oplossen met behulp van grafieken',
-          [353, 354, 355, 356, 357, 358, 359, 360],
-          'deels',
-          'Drie grafieken in één figuur vergelijken en een tijdsinterval aflezen uit een grafiek kun je hier nog niet oefenen.',
+          [353, 354, 355, 356, 357, 358, 359, 360, 423, 424],
         ],
         [
           '7.5',

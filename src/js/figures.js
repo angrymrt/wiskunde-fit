@@ -657,6 +657,7 @@ function chart({
   h = 160,
   y2,
   grow = false,
+  naast = false, // Staven van meer reeksen naast elkaar in plaats van over elkaar.
   label = KINDS[kind],
 }) {
   const S = series.map((s, i) => ({ ...s, c: s.c || i + 1 })),
@@ -815,8 +816,10 @@ function chart({
         S.forEach((s) => {
           const v = s.values[j],
             y0 = base ? Y(base) : yB,
-            y1 = Y(base + v);
-          o += `<rect class="st c${s.c}" x="${f1(X(j) - bw(v) / 2)}" y="${f1(y1)}" width="${f1(bw(v))}" height="${f1(y0 - y1)}"/>`;
+            y1 = Y(base + v),
+            wide = naast ? (u * 0.8) / S.length : bw(v),
+            x = naast ? X(j) + (S.indexOf(s) - (S.length - 1) / 2) * wide : X(j);
+          o += `<rect class="st c${s.c}" x="${f1(x - wide / 2)}" y="${f1(y1)}" width="${f1(wide)}" height="${f1(y0 - y1)}"/>`;
           if (vals && (!stack || y0 - y1 >= 16))
             o += txt(X(j), stack ? (y0 + y1) / 2 + 5 : y1 - 5, num(v));
           if (stack) base += v;
@@ -846,7 +849,8 @@ function chart({
     const gaps = cats.slice(1).map((c, j) => +c - +cats[j]);
     if (kind === 'lijn' && !at && gaps.every(Number.isFinite) && new Set(gaps).size > 1)
       out.push('De punten staan op gelijke afstand van elkaar.');
-    if (kind === 'staaf') out.push(`De staven: ${list(S[0].values)}.`);
+    if (kind === 'staaf' && !naast) out.push(`De staven: ${list(S[0].values)}.`);
+    if (naast) S.forEach((s) => out.push(`De staven van ${s.name}: ${list(s.values)}.`));
     if (grow) out.push('De staven zijn niet even breed: hoe hoger de staaf, hoe breder.');
     if (stack) {
       out.push(`Elke staaf bestaat van onder naar boven uit ${and(S.map((s) => s.name))}.`);
