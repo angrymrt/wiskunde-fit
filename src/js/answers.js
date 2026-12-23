@@ -282,7 +282,11 @@ function checkAnswer(q, vals) {
   }
   const nums = () => q.fields.map((f, i) => parseNum(vals[i] ?? ''));
   const each = q.teken
-    ? TEKEN.nakijken(q.teken, vals[0] ?? '')
+    ? [
+        ...TEKEN.nakijken(q.teken, vals[0] ?? ''),
+        // Gewone velden achter de tekening, zoals het snijpunt van twee getekende grafieken (#291).
+        ...(q.fields ?? []).slice(1).map((f, i) => checkField(f, vals[i + 1] ?? '')),
+      ]
     : q.line
       ? checkLine(q.line, nums())
       : q.parabola
@@ -296,7 +300,9 @@ function fillState(q, vals = []) {
   const has = (v) => String(v ?? '').trim() !== '';
   if (q.mc) return has(vals[0]) ? 'ingevuld' : 'leeg';
   const n = q.fields.filter((f, i) => has(vals[i])).length;
-  return n === 0 ? 'leeg' : n === q.fields.length ? 'ingevuld' : 'half';
+  // Een ? in een tekening is iets wat nog niet is getekend (zie tekenvragen.js), dus dan is de vraag half.
+  const open = q.fields.some((f, i) => f.teken && String(vals[i] ?? '').includes('?'));
+  return n === 0 ? 'leeg' : n === q.fields.length && !open ? 'ingevuld' : 'half';
 }
 // Geeft de eerste valkuil waar het antwoord in valt, met de gerichte feedback in m.
 // Bij meerkeuze krijgt een valkuil de tekst van de gekozen keuze, zoals [q.mc.opts[2]].

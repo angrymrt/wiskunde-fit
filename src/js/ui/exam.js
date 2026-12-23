@@ -190,7 +190,21 @@ function answerRows({ q, vals, c }) {
   if (q.mc)
     return [[null, filled(vals[0]) ? q.mc.opts[vals[0]] : typed(''), c.each[0], q.mc.opts[q.mc.a]]];
   // Een tekening (#232): een regel per deel, zoals elk punt van een kubus. Zie tekenvragen.js.
-  if (q.teken) return tekenRijen(q.teken, vals[0] ?? '', c.each);
+  if (q.teken) {
+    // Daarna een regel per gewoon veld achter de tekening, zoals het snijpunt (#291).
+    const delen = c.each.length - q.fields.length + 1;
+    return [
+      ...tekenRijen(q.teken, vals[0] ?? '', c.each),
+      ...q.fields
+        .slice(1)
+        .map((f, i) => [
+          f.pre ? T(f.pre) : `Antwoord ${i + 1}`,
+          `${typed(vals[i + 1])}${f.post && filled(vals[i + 1]) ? ' ' + T(f.post) : ''}`,
+          c.each[delen + i],
+          rightField(f, vals[i + 1]),
+        ]),
+    ];
+  }
   // Bij een parabool is het eerste punt de top, of met parabola.eerste een andere naam, zoals Laagste punt.
   if (isDrawing(q))
     return points(q).map((k) => {
@@ -235,7 +249,7 @@ const points = (q) => (q.parabola ? [0, 1, 2] : [0, 1]);
 function resultFig(x) {
   if (!x.q.fig) return '';
   if (x.q.teken)
-    return `<div class="figbox">${tekenResultaat(x.q.teken, x.vals[0] ?? '', x.c.ok)}</div>${x.c.ok || x.q.teken.soort === 'uitslag' ? '' : '<p class="small legend"><span><span class="key mine"></span> Jouw tekening</span><span><span class="key good"></span> De goede tekening, gestippeld</span></p>'}`;
+    return `<div class="figbox">${tekenResultaat(x.q.teken, x.vals[0] ?? '', x.c.ok)}</div>${x.c.ok || x.q.teken.soort === 'uitslag' ? '' : `<p class="small legend">${x.q.teken.soort === 'tweelijnen' ? '<span><span class="key mine"></span> Jouw grafiek A</span><span><span class="key mine2"></span> Jouw grafiek B</span>' : '<span><span class="key mine"></span> Jouw tekening</span>'}<span><span class="key good"></span> De goede tekening, gestippeld</span></p>`}`;
   if (!isDrawing(x.q)) return `<div class="figbox">${x.q.fig}</div>`;
   const pts = points(x.q).map((k) =>
     [2 * k, 2 * k + 1].map((i) => parseNum(String(x.vals[i] ?? ''))),

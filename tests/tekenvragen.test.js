@@ -654,3 +654,78 @@ test('hoek tekenen: de figuur, de beschrijving en het resultaat', () => {
   assert.match(tekenResultaat(HOEK, '130', false), /class="l2 d"/);
   assert.deepEqual(tekenRijen(HOEK, '130', [false])[0].slice(1), ['130°', false, '50°']);
 });
+
+// Twee grafieken in één figuur (#291).
+const { tweelijnen } = SOORTEN;
+const TWEE = {
+  soort: 'tweelijnen',
+  fig: {
+    titel: 'Sparen',
+    x: { naam: 'tijd in weken', van: 0, tot: 6, stap: 1 },
+    y: { naam: 'bedrag in euro', van: 0, tot: 80, stap: 10 },
+  },
+  lijnen: [
+    [10, 10],
+    [30, 5],
+  ],
+  goed: [
+    [
+      [0, 10],
+      [4, 50],
+    ],
+    [
+      [0, 30],
+      [4, 50],
+    ],
+  ],
+};
+
+test('tweelijnen: per grafiek minstens twee punten op de lijn', () => {
+  const S = tweelijnen,
+    na = (st) => S.nakijken(TWEE, S.lees(TWEE, S.schrijf(TWEE, st)));
+  assert.deepEqual(na(TWEE.goed), [true, true]);
+  // Andere punten op dezelfde lijn zijn ook goed, ook het snijpunt bij allebei.
+  assert.deepEqual(
+    na([
+      [
+        [1, 20],
+        [4, 50],
+        [6, 70],
+      ],
+      [
+        [4, 50],
+        [6, 60],
+      ],
+    ]),
+    [true, true],
+  );
+  assert.deepEqual(na([TWEE.goed[1], TWEE.goed[0]]), [false, false]);
+  assert.deepEqual(na([TWEE.goed[0], [[0, 30]]]), [true, false]);
+  assert.deepEqual(na([TWEE.goed[0], [...TWEE.goed[1], [2, 10]]]), [true, false]);
+  // Een grafiek met minder dan twee punten is nog niet af.
+  assert.equal(S.schrijf(TWEE, [TWEE.goed[0], []]), '0,10 4,50;?');
+  assert.equal(S.schrijf(TWEE, [[], []]), '');
+});
+
+test('tweelijnen: na twee punten van grafiek A komt B, en een tik haalt een punt weg', () => {
+  const S = tweelijnen;
+  let r = S.tik(TWEE, [[], []], [0, 10], 0);
+  assert.equal(r.actief, 0);
+  r = S.tik(TWEE, r.st, [4, 50], 0);
+  assert.equal(r.actief, 1);
+  assert.match(r.zin, /Je tekent grafiek B/);
+  r = S.tik(TWEE, r.st, [4, 50], 1);
+  assert.deepEqual(r.st[1], [[4, 50]]);
+  r = S.tik(TWEE, r.st, [4, 50], 1);
+  assert.deepEqual(r.st, [TWEE.goed[0], []]);
+  // Met de hand terug naar A: daar een punt weghalen springt niet door.
+  assert.equal(S.tik(TWEE, r.st, [0, 10], 0).actief, 0);
+  // De teksten voor een schermlezer en de regels in de uitslag noemen de punten.
+  assert.match(S.staat(TWEE, TWEE.goed, 1), /Grafiek A: 0 en 10; 4 en 50 .*Je tekent nu grafiek B/);
+  assert.equal(S.rijen(TWEE, [TWEE.goed[0], []], [true, false]).length, 2);
+  assert.match(S.desc(TWEE), /Sparen/);
+  // Door punten op één lijn loopt de grafiek door tot de rand van het rooster.
+  const m = S.maat(TWEE),
+    svg = S.laag(TWEE, TWEE.goed, {});
+  assert.ok(svg.includes(`${m.X(6)} ${m.Y(70)}`), svg);
+});

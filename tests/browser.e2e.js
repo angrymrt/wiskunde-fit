@@ -19,8 +19,9 @@ import { MAPPINGS } from '../src/js/mappings/index.js';
 import { PAGES } from '../src/js/pages.js';
 import { graph } from '../src/js/figures.js';
 import { contextGraph } from '../src/js/grafiekfiguren.js';
+import { parseSeed } from '../src/js/math.js';
 import { SOORTEN, tekenFig } from '../src/js/tekenvragen.js';
-import { DOMAINS, TOPICS, makeQuestion } from '../src/js/topics/index.js';
+import { DOMAINS, TOPIC, TOPICS, makeQuestion } from '../src/js/topics/index.js';
 import { MC, orFields } from '../src/js/topics/shared.js';
 
 const server = await startServer(fileURLToPath(new URL('../dist', import.meta.url)), 0);
@@ -1292,6 +1293,58 @@ test(
         await p.fill('#pf0', '15');
         assert.match(await controleer(), /Goed gedaan/);
         await p.screenshot({ path: `${shotDir}grafiek-bij-verhaal-${kleur}.png`, fullPage: true });
+        assert.deepEqual(errors, []);
+        await context.close();
+      }
+    } finally {
+      await browser.close();
+    }
+  },
+);
+
+test(
+  'twee grafieken teken je door per grafiek punten te zetten, met het snijpunt eronder (#291)',
+  { timeout: 60_000 },
+  async () => {
+    const skill = TOPIC['grafiek-bij-een-formule'].skills.find((k) => k.id === 432),
+      q = makeQuestion(skill, parseSeed('k3x9q')),
+      t = q.teken,
+      S = SOORTEN.tweelijnen;
+    const browser = await launch();
+    try {
+      await mkdir(shotDir, { recursive: true });
+      for (const kleur of ['light', 'dark']) {
+        const errors = [];
+        const context = await browser.newContext({
+          viewport: { width: 390, height: 1400 },
+          colorScheme: kleur,
+        });
+        const p = await context.newPage();
+        p.on('pageerror', (e) => errors.push(e.message));
+        await p.goto(
+          new URL('/grafiek-bij-een-formule/oefenen?soort=432&seed=k3x9q', siteUrl).href,
+        );
+        await p.waitForSelector('.teken-knoppen button');
+        const tik = async ([x, y]) => {
+          const svg = await p.$('svg[data-teken]');
+          await svg.scrollIntoViewIfNeeded();
+          const box = await svg.boundingBox();
+          const w = await svg.evaluate((s) => s.viewBox.baseVal.width);
+          const m = S.maat(t);
+          await p.mouse.click(box.x + (m.X(x) * box.width) / w, box.y + (m.Y(y) * box.width) / w);
+        };
+        // Na twee punten is grafiek B vanzelf aan de beurt.
+        for (const punt of t.goed[0]) await tik(punt);
+        assert.equal(await p.getAttribute('#ptk-lijn1', 'aria-pressed'), 'true');
+        for (const punt of t.goed[1]) await tik(punt);
+        assert.equal(await p.$eval('#pf0', (e) => e.value), q.fields[0].a);
+        assert.equal(await p.locator('svg[data-teken] .getekend path').count(), 2);
+        await p.fill('#pf1', String(q.fields[1].a));
+        await p.fill('#pf2', String(q.fields[2].a));
+        await p.click('#pform button[type=submit]');
+        assert.match(await p.textContent('.fb'), /Goed gedaan/);
+        assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await p.screenshot({ path: `${shotDir}teken-tweelijnen-${kleur}.png`, fullPage: true });
         assert.deepEqual(errors, []);
         await context.close();
       }
@@ -4972,8 +5025,9 @@ const LIMITS = {
   // Hoofdstuk 7 van havo 3 (#103) voegt 33 vraagsoorten toe (359 in totaal): 14,5 kB, dus de grens ging van 14 naar 15.
   // Met Hoekensom van een driehoek (#400) erbij is het 15,1 kB, dus de grens ging van 15 naar 15,5.
   // Hoofdstuk 6 van havo/vwo 1 (#438) bracht het op 407 vraagsoorten: 15,7 kB, dus de grens ging van 15,5 naar 16.
+  // Met Twee grafieken zelf tekenen (#291) is het 16,0 kB, dus de grens ging van 16 naar 16,5.
   lijst: {
-    sent: 16,
+    sent: 16.5,
     why: 'de pagina met alle vraagsoorten; groeit met elke vraagsoort (H5 havo 3, #101)',
   },
   shell: { sent: 2.5, why: 'een schil of de 404-pagina' },

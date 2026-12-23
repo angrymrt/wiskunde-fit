@@ -2,6 +2,16 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.46.0
+
+### Nieuw
+
+- **Zelf twee grafieken tekenen.** Bij hoofdstuk 3 van havo/vwo 1 en vwo 1 teken je nu twee lijnen in één figuur en lees je af waar ze elkaar snijden.
+
+### Verbeterd
+
+- **Meer oefenen bij vwo 1.** Een vat vullen met water en een formule bij een patroon staan nu ook bij hoofdstuk 3 van vwo 1.
+
 ## 1.45.0
 
 ### Nieuw
