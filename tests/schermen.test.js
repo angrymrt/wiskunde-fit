@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdir } from 'node:fs/promises';
 import { MAPPINGS, behandeldIn, hoofdstukPagina } from '../src/js/mappings/index.js';
-import { cleanProgress, prog } from '../src/js/progress.js';
+import { cleanProgress, kiesSoort, prog } from '../src/js/progress.js';
 import { ALL_IDS } from '../src/js/stof.js';
 import { DOMAINS, TOPICS } from '../src/js/topics/index.js';
 
@@ -606,8 +606,7 @@ test('een onderwerp zegt in welke hoofdstukken het staat, met een link naar elk 
   }
 });
 
-test('bij het oefenen komt eerst een soort met de minste voortgang, niet twee keer achter elkaar (#62)', async () => {
-  const { kiesSoort } = await import(new URL('topic.js', ui));
+test('bij het oefenen komt eerst een soort met de minste voortgang, niet twee keer achter elkaar (#62)', () => {
   const vorig = prog.skills;
   const soorten = [{ id: 901 }, { id: 902 }, { id: 903 }, { id: 904 }];
   const gekozen = (vorige) =>
