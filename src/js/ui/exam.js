@@ -249,7 +249,7 @@ const points = (q) => (q.parabola ? [0, 1, 2] : [0, 1]);
 function resultFig(x) {
   if (!x.q.fig) return '';
   if (x.q.teken)
-    return `<div class="figbox">${tekenResultaat(x.q.teken, x.vals[0] ?? '', x.c.ok)}</div>${x.c.ok || x.q.teken.soort === 'uitslag' ? '' : '<p class="small legend"><span><span class="key mine"></span> Jouw tekening</span><span><span class="key good"></span> De goede tekening, gestippeld</span></p>'}`;
+    return `<div class="figbox">${tekenResultaat(x.q.teken, x.vals[0] ?? '', x.c.ok)}</div>${x.c.ok || x.q.teken.soort === 'uitslag' ? '' : `<p class="small legend">${x.q.teken.soort === 'tweelijnen' ? '<span><span class="key mine"></span> Jouw grafiek A</span><span><span class="key mine2"></span> Jouw grafiek B</span>' : '<span><span class="key mine"></span> Jouw tekening</span>'}<span><span class="key good"></span> De goede tekening, gestippeld</span></p>`}`;
   if (!isDrawing(x.q)) return `<div class="figbox">${x.q.fig}</div>`;
   const pts = points(x.q).map((k) =>
     [2 * k, 2 * k + 1].map((i) => parseNum(String(x.vals[i] ?? ''))),

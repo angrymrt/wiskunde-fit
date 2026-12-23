@@ -2134,6 +2134,10 @@ ol.how {
 .key.good {
   border-top: 3px dashed var(--blue);
 }
+/* De tweede grafiek van een leerling, zoals B bij twee grafieken tekenen (#291). */
+.key.mine2 {
+  border-top-color: var(--green);
+}
 .hintb {
   background: var(--blue-soft);
   padding: 10px 14px;

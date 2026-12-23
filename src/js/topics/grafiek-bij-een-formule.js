@@ -831,7 +831,8 @@ function s35tweeTekenen() {
     op = (ps, l) => ps.length > 1 && ps.every(([px, py]) => near(py, waarde(l, px), 1e-9)),
     f = (l) => `${P.w} = ${rechts(l, P.l)}`,
     reken = (l, x) =>
-      `${P.l} = ${x} geeft ${P.w} = ${l[0]} ${l[1] < 0 ? '-' : '+'} ${Math.abs(l[1])} · ${x} = ${waarde(l, x)}`;
+      // Zonder vast deel staat er net als in de formule geen 0 + voor.
+      `${P.l} = ${x} geeft ${P.w} = ${l[0] ? `${l[0]} ${l[1] < 0 ? '-' : '+'} ` : l[1] < 0 ? '-' : ''}${Math.abs(l[1])} · ${x} = ${waarde(l, x)}`;
   return {
     q: T(
       `${P.intro} Voor ${P.wat} geldt bij A: ${f(A)}, en bij B: ${f(B)}. Hierin is ${P.l} ${P.xl}. Teken beide grafieken in de figuur. Bij welke waarde van ${P.l} is ${P.w} bij A en B gelijk, en hoe groot is ${P.w} dan?`,

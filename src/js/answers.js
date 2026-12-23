@@ -300,7 +300,9 @@ function fillState(q, vals = []) {
   const has = (v) => String(v ?? '').trim() !== '';
   if (q.mc) return has(vals[0]) ? 'ingevuld' : 'leeg';
   const n = q.fields.filter((f, i) => has(vals[i])).length;
-  return n === 0 ? 'leeg' : n === q.fields.length ? 'ingevuld' : 'half';
+  // Een ? in een tekening is iets wat nog niet is getekend (zie tekenvragen.js), dus dan is de vraag half.
+  const open = q.fields.some((f, i) => f.teken && String(vals[i] ?? '').includes('?'));
+  return n === 0 ? 'leeg' : n === q.fields.length && !open ? 'ingevuld' : 'half';
 }
 // Geeft de eerste valkuil waar het antwoord in valt, met de gerichte feedback in m.
 // Bij meerkeuze krijgt een valkuil de tekst van de gekozen keuze, zoals [q.mc.opts[2]].

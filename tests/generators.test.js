@@ -1440,6 +1440,10 @@ test('fillState zegt of een vraag leeg, half of helemaal is ingevuld', () => {
     [mc, ['0'], 'ingevuld'],
   ];
   for (const [q, vals, want] of cases) assert.equal(fillState(q, vals), want, JSON.stringify(vals));
+  // Een tekening met een ? is nog niet af, ook als de velden erachter zijn ingevuld.
+  const tekening = { fields: [{ teken: true }, {}] };
+  assert.equal(fillState(tekening, ['0,1 2,3;?', '4']), 'half');
+  assert.equal(fillState(tekening, ['0,1 2,3;0,2 1,3', '4']), 'ingevuld');
 });
 
 test('T zet wiskunde goed om', () => {
