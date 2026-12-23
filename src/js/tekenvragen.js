@@ -944,13 +944,14 @@ const puntenBasis = puntenSoort({
   maat: grafiekMaat,
   fig: (t) => grafiekMaat(t).g.inner,
   desc: (t) => grafiekMaat(t).g.desc,
-  lijst: (t, ps) => ps.map((p) => grafiekPunt(t, p)).join('; '),
   een: (t, p) => `bij ${grafiekPunt(t, p)}`,
   waar: (t, p) => `bij ${grafiekPunt(t, p)}`,
 });
 const lijstAB = (t, ps) =>
   ps.length
-    ? `${puntenBasis.lijst(t, puntOrde(ps))} (steeds ${t.fig.x.naam} en ${t.fig.y.naam})`
+    ? `${puntOrde(ps)
+        .map((p) => grafiekPunt(t, p))
+        .join('; ')} (steeds ${t.fig.x.naam} en ${t.fig.y.naam})`
     : 'niets getekend';
 const tweelijnen = {
   ...puntenBasis,

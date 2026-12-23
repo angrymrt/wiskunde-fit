@@ -720,6 +720,10 @@ test('tweelijnen: na twee punten van grafiek A komt B, en een tik haalt een punt
   assert.deepEqual(r.st, [TWEE.goed[0], []]);
   // Met de hand terug naar A: daar een punt weghalen springt niet door.
   assert.equal(S.tik(TWEE, r.st, [0, 10], 0).actief, 0);
+  // De teksten voor een schermlezer en de regels in de uitslag noemen de punten.
+  assert.match(S.staat(TWEE, TWEE.goed, 1), /Grafiek A: 0 en 10; 4 en 50 .*Je tekent nu grafiek B/);
+  assert.equal(S.rijen(TWEE, [TWEE.goed[0], []], [true, false]).length, 2);
+  assert.match(S.desc(TWEE), /Sparen/);
   // Door punten op één lijn loopt de grafiek door tot de rand van het rooster.
   const m = S.maat(TWEE),
     svg = S.laag(TWEE, TWEE.goed, {});
