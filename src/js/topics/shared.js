@@ -16,7 +16,7 @@ import {
   dlin,
   roundText,
 } from '../math.js';
-import { dt } from '../typeset.js';
+import { T, dt } from '../typeset.js';
 
 // Letterparen voor een formule met andere letters dan x en y.
 const LV = [
@@ -49,6 +49,11 @@ function reeks(begin, lengte) {
   return ALFABET.slice(b, b + lengte);
 }
 const H = (html) => ({ h: html });
+// T zet een losse letter cursief, als variabele. In een onderwerp met lengtes is m altijd de eenheid meter, dus
+// rechtop. HM is een stap van de uitwerking, en PM een alinea: met een span ervoor toont de uitleg hem als HTML.
+const TM = (s) => T(s).replace(/<span class="v">m<\/span>/g, 'm');
+const HM = (s) => H(TM(s));
+const PM = (s) => `<span></span>${TM(s)}`;
 const F = (pre, a, post = '') => ({ pre, a: qv(a), post });
 const RF = (pre, x, n = 1, post = '') =>
   isNice(x, n) ? { pre, a: x, post } : { pre, a: x, post, round: n };
@@ -754,6 +759,9 @@ export {
   group,
   dots,
   H,
+  TM,
+  HM,
+  PM,
   F,
   RF,
   SF,

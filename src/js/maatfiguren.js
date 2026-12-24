@@ -17,9 +17,43 @@ const HH = 7; // de halve hoogte van een tekst van 14 px
 const lijnSvg = (a, b, cls) =>
   `<line class="${cls}" x1="${r1(a[0])}" y1="${r1(a[1])}" x2="${r1(b[0])}" y2="${r1(b[1])}"/>`;
 
+// Een punt [x, y, r] in een rand komt na een cirkelboog in plaats van een rechte zijde (#454): van het vorige punt
+// naar dit punt, met straal r, hoogstens een halve cirkel. Met r > 0 gaat de boog tegen de klok in, met r < 0 met
+// de klok mee. Bij het eerste punt is het de boog die de rand sluit. cirkel(x, y, r) geeft een hele cirkel.
+const cirkel = (x, y, r) => [
+  [x - r, y, r],
+  [x + r, y, r],
+];
+// De rand als veelhoek: elke boog wordt n korte lijnstukken. Voor de grootte van de figuur, en om een omtrek of
+// oppervlakte na te rekenen zonder π.
+function randPunten(p, n = 60) {
+  return p.flatMap((b, i) => {
+    const a = p[(i + p.length - 1) % p.length],
+      r = Math.abs(b[2] || 0);
+    if (!r) return [[b[0], b[1]]];
+    const [vx, vy] = [b[0] - a[0], b[1] - a[1]],
+      l = Math.hypot(vx, vy),
+      om = Math.sign(b[2]),
+      // Het middelpunt ligt op de middelloodlijn: links van de richting bij een boog tegen de klok in.
+      h = (om * Math.sqrt(Math.max(0, r * r - (l * l) / 4))) / l,
+      m = [(a[0] + b[0]) / 2 - vy * h, (a[1] + b[1]) / 2 + vx * h],
+      van = Math.atan2(a[1] - m[1], a[0] - m[0]),
+      hoek = om * 2 * Math.asin(Math.min(1, l / (2 * r)));
+    return Array.from({ length: n }, (_, k) =>
+      k === n - 1
+        ? [b[0], b[1]]
+        : [
+            m[0] + r * Math.cos(van + (hoek * (k + 1)) / n),
+            m[1] + r * Math.sin(van + (hoek * (k + 1)) / n),
+          ],
+    );
+  });
+}
+
 // Alle maten in een eigen eenheid, met y omhoog. Opties:
-//  - vlakken: [{ p: [[x, y], ...], gaten: [[[x, y], ...]] }], gekleurde veelhoeken met een rand. gaten zijn
-//    veelhoeken die eruit zijn.
+//  - vlakken: [{ p: [[x, y], ...], gaten: [[[x, y], ...]] }], gekleurde figuren met een rand. gaten zijn
+//    figuren die eruit zijn. Een rand mag cirkelbogen hebben, zie hierboven.
+//  - punten: [[x, y]], een stip, zoals bij het middelpunt van een cirkel.
 //  - namen: [{ at: [x, y], t }], de naam van een deel, zoals I of II bij het verdelen.
 //  - lijnen, stippel en hulp: [[p, q]], getrokken lijnen, gestippelde lijnen (zoals bij het verdelen) en dunne
 //    hulplijnen (zoals van een hoek naar een maatlijn).
@@ -35,13 +69,14 @@ function maatFig({
   stippel = [],
   hulp = [],
   maten = [],
+  punten = [],
   rooster = false,
   desc,
   w = 230,
   maxH = 220,
 }) {
   const alle = [
-      ...vlakken.flatMap((v) => v.p),
+      ...vlakken.flatMap((v) => randPunten(v.p)),
       ...[...lijnen, ...stippel].flat(),
       ...maten.flatMap((m) => [m.van, m.tot]),
     ],
@@ -66,11 +101,14 @@ function maatFig({
 
   function opmaak(s) {
     const P = ([x, y]) => [(x - x0) * s, (y1 - y) * s],
+      xy = (p) => P(p).map(r1).join(' '),
+      // In de figuur staat y omlaag, dus tegen de klok in is sweep 0.
+      naarPunt = (p) => {
+        const r = r1(Math.abs(p[2] || 0) * s);
+        return p[2] ? `A${r} ${r} 0 0 ${p[2] > 0 ? 0 : 1} ${xy(p)}` : `L${xy(p)}`;
+      },
       pad = (ps) =>
-        `M${ps
-          .map(P)
-          .map((p) => p.map(r1).join(' '))
-          .join('L')}Z`,
+        `M${xy(ps[0])}${ps.slice(1).map(naarPunt).join('')}${ps[0][2] ? naarPunt(ps[0]) : ''}Z`,
       // Wat in beeld moet: [links, boven, rechts, onder].
       in_ = [0, 0, dx * s, dy * s],
       ruim = (x, y, hw = 0, hh = 0) => {
@@ -94,6 +132,10 @@ function maatFig({
     lijnen.forEach(([p, q]) => (o += lijnSvg(P(p), P(q), 's')));
     stippel.forEach(([p, q]) => (o += lijnSvg(P(p), P(q), 's d')));
     hulp.forEach(([p, q]) => (o += lijnSvg(P(p), P(q), 'hl')));
+    punten.forEach((p) => {
+      const [x, y] = P(p);
+      o += `<circle class="dot" cx="${r1(x)}" cy="${r1(y)}" r="3"/>`;
+    });
     namen.forEach(({ at, t }) => {
       const c = P(at);
       teksten += `<text class="tn" text-anchor="middle" x="${r1(c[0])}" y="${r1(c[1] + 5)}">${esc(t)}</text>`;
@@ -153,4 +195,4 @@ function randZin(p, maat = (i, l) => num(l)) {
   return delen.join('; ');
 }
 
-export { maatFig, randZin };
+export { maatFig, randZin, randPunten, cirkel };

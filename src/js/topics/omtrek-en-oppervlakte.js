@@ -5,8 +5,7 @@
 // Zoals in de methode: het rijtje km², hm² (ha), dam² (are), m², dm², cm², mm² met × 100 en : 100 per stap, en
 // opp. = opp. I + opp. II bij een figuur die je verdeelt. De figuren komen uit maatFig in maatfiguren.js.
 import { ri, pick, coin, until, near, rd, d } from '../math.js';
-import { F, H, group, dots, euro, miss, trap } from './shared.js';
-import { T } from '../typeset.js';
+import { F, H, TM, HM, PM, group, dots, euro, miss, trap } from './shared.js';
 import { maatFig, randZin } from '../maatfiguren.js';
 
 const LENGTE = ['km', 'hm', 'dam', 'm', 'dm', 'cm', 'mm'];
@@ -28,13 +27,8 @@ const IN_MM = [1e6, 1e5, 1e4, 1000, 100, 10, 1];
 // Een getal met een komma, en vanaf 10 000 een spatie per drie cijfers.
 const g = (x) => group(d(x));
 const geld = (x) => group(euro(rd(x, 2)));
-// T zet een losse letter cursief, als variabele. Hier is m altijd de eenheid meter, dus rechtop.
-const TM = (s) => T(s).replace(/<span class="v">m<\/span>/g, 'm');
-const HM = (s) => H(TM(s));
 // In een stap met opp. I en opp. II is I een naam en geen variabele.
 const HS = (s) => H(TM(s).replace(/<span class="v">(II?)<\/span>/g, '$1'));
-// Een alinea met de eenheid meter: met een span ervoor toont de uitleg hem als HTML.
-const PM = (s) => `<span></span>${TM(s)}`;
 // x keer 10^e, zonder de afrondfouten van kommagetallen.
 const tien = (x, e) => rd(e < 0 ? x / 10 ** -e : x * 10 ** e, 9);
 const macht = (n) => g(10 ** Math.abs(n));

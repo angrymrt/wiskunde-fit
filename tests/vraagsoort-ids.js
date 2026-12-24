@@ -436,4 +436,8 @@ export default {
   439: 's439rechthoek',
   440: 's440verdelen',
   441: 's441toepassen',
+  442: 's442omtrek',
+  443: 's443omwentelingen',
+  444: 's444oppervlakte',
+  445: 's445ringen',
 };

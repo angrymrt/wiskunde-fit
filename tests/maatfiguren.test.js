@@ -1,13 +1,23 @@
-// Figuren met maten (#453): maatFig() en randZin() in src/js/maatfiguren.js. De tests kijken bij veel vragen of de
+// Figuren met maten (#453, #454): maatFig(), randZin() en randPunten() in src/js/maatfiguren.js. De tests kijken bij veel vragen of de
 // figuur een geldige SVG is, of hij past op een scherm van 320 px, en of geen maat een andere maat of een lijn raakt.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { maatFig, randZin } from '../src/js/maatfiguren.js';
+import { maatFig, randZin, randPunten, cirkel } from '../src/js/maatfiguren.js';
 import { withSeed } from '../src/js/math.js';
 import onderwerp from '../src/js/topics/omtrek-en-oppervlakte.js';
+import cirkels from '../src/js/topics/rekenen-aan-de-cirkel.js';
 
 const getallen = (s) => s.match(/-?[\d.]+/g).map(Number);
-// Alle lijnstukken, ook die van de veelhoeken.
+// De punten van een pad met L en A. Een boog in een SVG met sweep 0 gaat op het scherm tegen de klok in. Met y omlaag
+// is dat voor randPunten met de klok mee.
+const padPunten = (deel) =>
+  randPunten(
+    [...deel.matchAll(/([MLA])([^MLA]+)/g)].map(([, soort, rest]) => {
+      const n = getallen(rest);
+      return soort === 'A' ? [n[5], n[6], n[4] ? n[0] : -n[0]] : n;
+    }),
+  );
+// Alle lijnstukken, ook die van de veelhoeken en de bogen (als korte lijnstukken).
 const lijnen = (svg) => [
   ...[...svg.matchAll(/<line class="(?!gl)[^"]*" ([^>]*)\/>/g)].map((m) =>
     getallen(m[1].replace(/[xy]\d/g, '')),
@@ -17,8 +27,7 @@ const lijnen = (svg) => [
       .split('Z')
       .filter(Boolean)
       .flatMap((deel) => {
-        const n = getallen(deel),
-          p = n.filter((_, i) => i % 2 === 0).map((x, i) => [x, n[2 * i + 1]]);
+        const p = padPunten(deel);
         return p.map((a, i) => [...a, ...p[(i + 1) % p.length]]);
       }),
   ),
@@ -65,6 +74,54 @@ test('de maten in de figuren van Omtrek en oppervlakte raken niets', () => {
           extra = q.steps.map((s) => s.h).filter((h) => h?.startsWith('<svg'));
         [q.fig, ...extra].forEach((f) => assertLeesbaar(f, `vraag ${id}, seed ${seed}`));
       }
+});
+
+test('de maten in de figuren van Rekenen aan de cirkel raken niets', () => {
+  for (const [id, , maak] of cirkels.skills)
+    for (let seed = 0; seed < 1000; seed++) {
+      const q = withSeed(seed, maak),
+        extra = q.steps.map((s) => s.h).filter((h) => h?.startsWith('<svg'));
+      [q.fig, ...extra]
+        .filter(Boolean)
+        .forEach((f) => assertLeesbaar(f, `vraag ${id}, seed ${seed}`));
+    }
+  for (const { ex, ex2 } of cirkels.learn)
+    for (const { q } of [ex, ex2].filter(Boolean)) {
+      const svg = q.match(/<svg.*<\/svg>/)?.[0];
+      if (svg) assertLeesbaar(svg, 'een voorbeeld');
+    }
+});
+
+test('een cirkel en een halve cirkel worden een boog met de goede kant naar buiten', () => {
+  const grootte = (p) => {
+    const q = randPunten(p, 500),
+      xs = q.map((k) => k[0]),
+      ys = q.map((k) => k[1]);
+    return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)].map(
+      (x) => Math.round(x * 100) / 100,
+    );
+  };
+  assert.deepEqual(grootte(cirkel(1, 2, 3)), [-2, 4, -1, 5]);
+  // Tegen de klok in bolt de boog bovenop naar buiten, en met de klok mee is het een hap eruit.
+  const poort = (r) => [
+    [0, 0],
+    [4, 0],
+    [4, 3],
+    [0, 3, r],
+  ];
+  assert.deepEqual(grootte(poort(2)), [0, 4, 0, 5]);
+  assert.deepEqual(grootte(poort(-2)), [0, 4, 0, 3]);
+  // Een kwartcirkel om (0, 0).
+  for (const [x, y] of randPunten([
+    [0, 0],
+    [2, 0],
+    [0, 2, 2],
+  ]).slice(2))
+    // prettier-ignore
+    assert.ok(Math.abs(Math.hypot(x, y) - 2) < 1e-9);
+  const svg = maatFig({ vlakken: [{ p: cirkel(0, 0, 1) }], desc: 'Een cirkel' });
+  assert.equal(svg.match(/A[\d.]+ /g).length, 4);
+  assertLeesbaar(svg, 'cirkel');
 });
 
 test('een maat staat aan de gekozen kant, ook bij een schuine lijn', () => {

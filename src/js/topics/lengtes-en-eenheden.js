@@ -5,8 +5,7 @@
 // Zoals in de methode: het rijtje km, hm, dam, m, dm, cm, mm met × 10 en : 10 per stap, een berekening als
 // ketting met · en :, en bij een schaal eerst de schaal en daarna de eenheid.
 import { ri, pick, coin, near, rd, d } from '../math.js';
-import { F, H, group, miss, trap } from './shared.js';
-import { T } from '../typeset.js';
+import { F, H, TM, HM, PM, group, miss, trap } from './shared.js';
 
 const EENHEID = ['km', 'hm', 'dam', 'm', 'dm', 'cm', 'mm'];
 // Voluit, voor de tekst achter het veld, een hint en een valkuil: T zet een losse m daar cursief.
@@ -25,9 +24,6 @@ const MM = { km: 1000000, hm: 100000, dam: 10000, m: 1000, dm: 100, cm: 10, mm: 
 
 // Een getal met een komma, en vanaf 10 000 een spatie per drie cijfers.
 const g = (x) => group(d(x));
-// T zet een losse letter cursief, als variabele. Hier is m altijd de eenheid meter, dus rechtop.
-const TM = (s) => T(s).replace(/<span class="v">m<\/span>/g, 'm');
-const HM = (s) => H(TM(s));
 // x keer 10^e, zonder de afrondfouten van kommagetallen.
 const tien = (x, e) => rd(e < 0 ? x / 10 ** -e : x * 10 ** e, 9);
 const macht = (n) => g(10 ** Math.abs(n));
@@ -524,9 +520,6 @@ function s436bepalen() {
     v: () => Number.isInteger(n) && near(rd(c * MM.cm * n, 3), rd(w * MM[EENHEID[j]], 3), 1e-6),
   };
 }
-
-// Een alinea met de eenheid meter: met een span ervoor toont de uitleg hem als HTML.
-const PM = (s) => `<span></span>${TM(s)}`;
 
 export default {
   slug: 'lengtes-en-eenheden',

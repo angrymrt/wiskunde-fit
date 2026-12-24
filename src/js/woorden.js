@@ -559,6 +559,29 @@ export const WOORDEN = {
       'Een andere naam voor een vierkante decameter: zo groot als een vierkant met zijden van 10 meter.',
     onderwerp: 'omtrek-en-oppervlakte',
   },
+  straal: {
+    naam: 'straal',
+    uitleg:
+      'De afstand van het middelpunt van een cirkel tot de cirkel. De straal is de helft van de diameter.',
+    onderwerp: 'cirkel',
+  },
+  diameter: {
+    naam: 'diameter',
+    uitleg:
+      'De afstand van de ene kant van een cirkel naar de overkant, door het middelpunt. De diameter is 2 keer de straal.',
+    onderwerp: 'cirkel',
+  },
+  pi: {
+    naam: 'pi (π)',
+    uitleg:
+      'Een vast getal, ongeveer 3,14159. De omtrek van elke cirkel is π keer zo lang als de diameter. Je rekenmachine heeft er een toets voor.',
+    onderwerp: 'rekenen-aan-de-cirkel',
+  },
+  omwenteling: {
+    naam: 'omwenteling',
+    uitleg: 'Eén keer helemaal ronddraaien. Een wiel rolt dan precies zijn omtrek vooruit.',
+    onderwerp: 'rekenen-aan-de-cirkel',
+  },
   procentpunt: {
     naam: 'procentpunt',
     uitleg:

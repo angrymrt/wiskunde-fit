@@ -1846,6 +1846,22 @@
       "aantal": 1088775,
       "ondergrens": true,
       "exact": false
+    },
+    "442": {
+      "aantal": 22253,
+      "exact": true
+    },
+    "443": {
+      "aantal": 16803,
+      "exact": true
+    },
+    "444": {
+      "aantal": 24072,
+      "exact": true
+    },
+    "445": {
+      "aantal": 30814,
+      "exact": true
     }
   }
 }
