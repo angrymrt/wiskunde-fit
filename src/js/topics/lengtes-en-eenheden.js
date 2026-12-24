@@ -6,33 +6,15 @@
 // ketting met · en :, en bij een schaal eerst de schaal en daarna de eenheid.
 import { ri, pick, coin, near, rd, d } from '../math.js';
 import { F, H, TM, HM, PM, group, miss, trap } from './shared.js';
+import { LENGTE, NAAM, g, tien, macht, som, keer, lengteOm } from '../eenheden.js';
 
-const EENHEID = ['km', 'hm', 'dam', 'm', 'dm', 'cm', 'mm'];
-// Voluit, voor de tekst achter het veld, een hint en een valkuil: T zet een losse m daar cursief.
-const NAAM = [
-  'kilometer',
-  'hectometer',
-  'decameter',
-  'meter',
-  'decimeter',
-  'centimeter',
-  'millimeter',
-];
 const [KM, M, CM] = [0, 3, 5];
 // Hoeveel millimeter elke eenheid is, alleen voor de controle v. De antwoorden zelf tellen stappen.
 const MM = { km: 1000000, hm: 100000, dam: 10000, m: 1000, dm: 100, cm: 10, mm: 1 };
 
-// Een getal met een komma, en vanaf 10 000 een spatie per drie cijfers.
-const g = (x) => group(d(x));
-// x keer 10^e, zonder de afrondfouten van kommagetallen.
-const tien = (x, e) => rd(e < 0 ? x / 10 ** -e : x * 10 ** e, 9);
-const macht = (n) => g(10 ** Math.abs(n));
-const maat = (x, i) => `${g(x)} ${EENHEID[i]}`;
-// Reken x van eenheid i om naar eenheid j, met de berekening erbij: 3,5 km = 3,5 · 1000 m = 3500 m.
+const maat = (x, i) => `${g(x)} ${LENGTE[i]}`;
 const naar = (x, i, j) => tien(x, j - i);
-const omrekenen = (x, i, j) =>
-  `${maat(x, i)} = ${g(x)} ${j > i ? '*' : ':'} ${macht(j - i)} ${EENHEID[j]} = ${maat(naar(x, i, j), j)}`;
-const antwoordIn = (j) => `Geef je antwoord in ${EENHEID[j]}.`;
+const antwoordIn = (j) => `Geef je antwoord in ${LENGTE[j]}.`;
 
 // --- 433 Lengte-eenheden omrekenen ---
 
@@ -101,14 +83,14 @@ function s433omrekenen() {
     ans = naar(x, i, j);
   return {
     q: TM(
-      tekst ? `${tekst} Hoeveel ${EENHEID[j]} is dat?` : `Hoeveel ${EENHEID[j]} is ${maat(x, i)}?`,
+      tekst ? `${tekst} Hoeveel ${LENGTE[j]} is dat?` : `Hoeveel ${LENGTE[j]} is ${maat(x, i)}?`,
     ),
     fields: [F('Antwoord:', ans, NAAM[j])],
     hint: `Zet de eenheden op een rij, van kilometer tot en met millimeter. Tel de stappen van ${NAAM[i]} naar ${NAAM[j]}. Een stap naar een kleinere eenheid is × 10, een stap naar een grotere eenheid is : 10.`,
     steps: [
-      `Het rijtje is ${EENHEID.join(', ')}.`,
-      `Van ${EENHEID[i]} naar ${EENHEID[j]} is ${n} ${n === 1 ? 'stap' : 'stappen'} naar ${kleiner ? 'rechts' : 'links'}. Je ${kleiner ? 'vermenigvuldigt dus met' : 'deelt dus door'} ${macht(n)}.`,
-      omrekenen(x, i, j),
+      `Het rijtje is ${LENGTE.join(', ')}.`,
+      `Van ${LENGTE[i]} naar ${LENGTE[j]} is ${n} ${n === 1 ? 'stap' : 'stappen'} naar ${kleiner ? 'rechts' : 'links'}. Je ${kleiner ? 'vermenigvuldigt dus met' : 'deelt dus door'} ${macht(n)}.`,
+      lengteOm(x, i, j),
     ].map(HM),
     traps: [
       trap(
@@ -141,7 +123,7 @@ function s433omrekenen() {
       ),
     ].filter(Boolean),
     // Controle: beide lengtes zijn evenveel millimeter.
-    v: () => near(rd(x * MM[EENHEID[i]], 3), rd(ans * MM[EENHEID[j]], 3), 1e-6),
+    v: () => near(rd(x * MM[LENGTE[i]], 3), rd(ans * MM[LENGTE[j]], 3), 1e-6),
   };
 }
 
@@ -270,9 +252,9 @@ function s434samen() {
     fields: [F('Antwoord:', ans, NAAM[j])],
     hint: `Reken eerst alle lengtes om naar dezelfde eenheid, bijvoorbeeld ${NAAM[b]}. Daarna kun je ${min ? 'aftrekken' : 'optellen'}. Kijk ook in welke eenheid het antwoord moet.`,
     steps: [
-      ...L.map(([, i], k) => (i === b ? null : omrekenen(x[k], i, b))),
+      ...L.map(([, i], k) => (i === b ? null : lengteOm(x[k], i, b))),
       `${L.map(([, i], k) => maat(x[k], i)).join(` ${teken} `)} = ${inB.map((n) => maat(n, b)).join(` ${teken} `)} = ${maat(totaal, b)}`,
-      j === b ? null : omrekenen(totaal, b, j),
+      j === b ? null : lengteOm(totaal, b, j),
     ]
       .filter(Boolean)
       .map(HM),
@@ -321,8 +303,8 @@ function s434samen() {
     v: () =>
       ans > 0 &&
       near(
-        som(L.map(([, i], k) => Math.round(x[k] * MM[EENHEID[i]]))),
-        Math.round(ans * MM[EENHEID[j]]),
+        som(L.map(([, i], k) => Math.round(x[k] * MM[LENGTE[i]]))),
+        Math.round(ans * MM[LENGTE[j]]),
       ),
   };
 }
@@ -409,7 +391,7 @@ function naarWerkelijkheid(s) {
     steps: [
       `1 cm ${s.plek} is ${g(n)} cm in werkelijkheid.`,
       `${maat(c, CM)} ${s.plek} is ${g(c)} * ${g(n)} = ${maat(cm, CM)} in werkelijkheid.`,
-      omrekenen(cm, CM, j),
+      lengteOm(cm, CM, j),
     ].map(HM),
     traps: [
       trap(
@@ -434,7 +416,7 @@ function naarWerkelijkheid(s) {
       ),
     ].filter(Boolean),
     // Controle: de werkelijke maat is n keer de maat in het model, allebei in millimeters.
-    v: () => near((w * MM[EENHEID[j]]) / (c * MM.cm) / n, 1),
+    v: () => near((w * MM[LENGTE[j]]) / (c * MM.cm) / n, 1),
   };
 }
 
@@ -446,7 +428,7 @@ function naarModel(s) {
     fields: [F('Antwoord:', c, NAAM[CM])],
     hint: `Reken de werkelijke lengte eerst om naar centimeter. Schaal 1 : ${g(n)} betekent: ${g(n)} cm in werkelijkheid is 1 cm ${s.plek}.`,
     steps: [
-      omrekenen(w, j, CM),
+      lengteOm(w, j, CM),
       `${g(n)} cm in werkelijkheid is 1 cm ${s.plek}.`,
       `${maat(cm, CM)} in werkelijkheid is ${g(cm)} : ${g(n)} = ${maat(c, CM)} ${s.plek}.`,
     ].map(HM),
@@ -472,7 +454,7 @@ function naarModel(s) {
         ),
       ),
     ].filter(Boolean),
-    v: () => near((w * MM[EENHEID[j]]) / (c * MM.cm) / n, 1),
+    v: () => near((w * MM[LENGTE[j]]) / (c * MM.cm) / n, 1),
   };
 }
 
@@ -487,7 +469,7 @@ function s436bepalen() {
     fields: [F('Schaal 1 :', n)],
     hint: `Maak eerst de eenheden gelijk: reken de werkelijke lengte om naar centimeter. Bereken daarna hoeveel centimeter in werkelijkheid hoort bij 1 cm ${s.plek}.`,
     steps: [
-      omrekenen(w, j, CM),
+      lengteOm(w, j, CM),
       `${maat(c, CM)} ${s.plek} is ${maat(cm, CM)} in werkelijkheid.`,
       `1 cm ${s.plek} is ${g(cm)} : ${g(c)} = ${maat(n, CM)} in werkelijkheid.`,
       `De schaal is 1 : ${g(n)}.`,
@@ -517,7 +499,7 @@ function s436bepalen() {
       ),
     ].filter(Boolean),
     // Controle: vergroot het model n keer, dan krijg je de werkelijke maat, in millimeters.
-    v: () => Number.isInteger(n) && near(rd(c * MM.cm * n, 3), rd(w * MM[EENHEID[j]], 3), 1e-6),
+    v: () => Number.isInteger(n) && near(rd(c * MM.cm * n, 3), rd(w * MM[LENGTE[j]], 3), 1e-6),
   };
 }
 
@@ -590,7 +572,7 @@ export default {
         steps: [
           `1 cm op de kaart is ${g(40000)} cm in werkelijkheid.`,
           `5,5 cm op de kaart is 5,5 * ${g(40000)} = ${g(220000)} cm in werkelijkheid.`,
-          omrekenen(220000, CM, KM),
+          lengteOm(220000, CM, KM),
         ].map(HM),
       },
       ex2: {
@@ -598,7 +580,7 @@ export default {
           'Van een molen is een model gemaakt op schaal 1 : 60. De echte molen is 27 m hoog. Hoeveel cm hoog is het model?',
         ),
         steps: [
-          omrekenen(27, M, CM),
+          lengteOm(27, M, CM),
           '2700 cm in werkelijkheid is 2700 : 60 = 45 cm in het model.',
         ].map(HM),
       },
@@ -616,7 +598,7 @@ export default {
           'Het model van een vrachtwagen is 32 cm lang. De echte vrachtwagen is 9,6 m lang. Op welke schaal is het model gemaakt?',
         ),
         steps: [
-          omrekenen(9.6, M, CM),
+          lengteOm(9.6, M, CM),
           '1 cm in het model is 960 : 32 = 30 cm in werkelijkheid.',
           'De schaal is 1 : 30.',
         ].map(HM),

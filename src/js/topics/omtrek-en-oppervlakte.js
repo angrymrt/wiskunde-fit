@@ -7,41 +7,16 @@
 import { ri, pick, coin, until, near, rd, d } from '../math.js';
 import { F, H, TM, HM, PM, group, dots, euro, miss, trap } from './shared.js';
 import { maatFig, randZin } from '../maatfiguren.js';
+import { LENGTE, NAAM, g, tien, macht, som, keer } from '../eenheden.js';
 
-const LENGTE = ['km', 'hm', 'dam', 'm', 'dm', 'cm', 'mm'];
-// Voluit, voor de tekst achter het veld, een hint en een valkuil: T zet een losse m daar cursief.
-const NAAM = [
-  'kilometer',
-  'hectometer',
-  'decameter',
-  'meter',
-  'decimeter',
-  'centimeter',
-  'millimeter',
-];
 const VIERKANT = NAAM.map((n) => `vierkante ${n}`);
 const [M, DM, CM, MM] = [3, 4, 5, 6];
 // Hoeveel millimeter elke lengte-eenheid is, alleen voor de controle v.
 const IN_MM = [1e6, 1e5, 1e4, 1000, 100, 10, 1];
 
-// Een getal met een komma, en vanaf 10 000 een spatie per drie cijfers.
-const g = (x) => group(d(x));
 const geld = (x) => group(euro(rd(x, 2)));
 // In een stap met opp. I en opp. II is I een naam en geen variabele.
 const HS = (s) => H(TM(s).replace(/<span class="v">(II?)<\/span>/g, '$1'));
-// x keer 10^e, zonder de afrondfouten van kommagetallen.
-const tien = (x, e) => rd(e < 0 ? x / 10 ** -e : x * 10 ** e, 9);
-const macht = (n) => g(10 ** Math.abs(n));
-const som = (xs) =>
-  rd(
-    xs.reduce((t, x) => t + x, 0),
-    6,
-  );
-const keer = (...xs) =>
-  rd(
-    xs.reduce((t, x) => t * x, 1),
-    6,
-  );
 
 // De oppervlakte van een veelhoek uit de coördinaten van de hoekpunten, en de lengte van de rand. Alleen voor de
 // controles v: de antwoorden zelf komen uit rechthoeken en halve rechthoeken.

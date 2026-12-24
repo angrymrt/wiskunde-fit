@@ -1864,7 +1864,7 @@
       "exact": true
     },
     "446": {
-      "aantal": 293736,
+      "aantal": 293896,
       "ondergrens": true,
       "exact": false
     },
@@ -1874,7 +1874,7 @@
       "exact": false
     },
     "448": {
-      "aantal": 125824,
+      "aantal": 112568,
       "exact": true
     },
     "449": {
@@ -1883,7 +1883,7 @@
       "exact": false
     },
     "450": {
-      "aantal": 1175507,
+      "aantal": 1184597,
       "ondergrens": true,
       "exact": false
     }

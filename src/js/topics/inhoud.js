@@ -5,20 +5,10 @@
 // Zoals in de methode: het rijtje km³ tot en met mm³ met × 1000 en : 1000 per stap, het rijtje l, dl, cl, ml met
 // × 10 en : 10, en 1 l = 1 dm³ en 1 ml = 1 cm³ als verbinding. De oppervlakte van een balk is die van de uitslag.
 import { ri, pick, coin, until, near, rd, d } from '../math.js';
+import { LENGTE, NAAM, g, tien, macht, som, keer, lengteOm } from '../eenheden.js';
 import { F, H, TM, group, dots, miss, trap } from './shared.js';
 import { maatFig } from '../maatfiguren.js';
 
-const LENGTE = ['km', 'hm', 'dam', 'm', 'dm', 'cm', 'mm'];
-// Voluit, voor de tekst achter het veld, een hint en een valkuil: T zet een losse m en l daar cursief.
-const NAAM = [
-  'kilometer',
-  'hectometer',
-  'decameter',
-  'meter',
-  'decimeter',
-  'centimeter',
-  'millimeter',
-];
 const [M, DM, CM, MM] = [3, 4, 5, 6];
 // De eenheden van inhoud: k is de afkorting, p de plek in het rijtje en stap het aantal nullen per stap.
 const KUBIEK = LENGTE.map((e, p) => ({ k: `${e}^3`, naam: `kubieke ${NAAM[p]}`, p, stap: 3 }));
@@ -30,6 +20,9 @@ const LITERS = [
 ].map(([k, naam], p) => ({ k, naam, p, stap: 1 }));
 const [KM3, HM3, DAM3, M3, DM3, CM3, MM3] = KUBIEK;
 const [L, DL, CL, ML] = LITERS;
+// Hectoliter staat niet in het rijtje: hij komt alleen voor in een verhaal, twee stappen links van liter.
+const HECTO = { k: 'hl', naam: 'hectoliter', p: -2, stap: 1 };
+const HECTO_ZIN = '1 hl = 100 l, want hecto betekent honderd.';
 // Hoeveel kubieke millimeter elke eenheid is, alleen voor de controle v. De antwoorden zelf tellen stappen.
 const IN_MM3 = {
   'km^3': 1e18,
@@ -39,6 +32,7 @@ const IN_MM3 = {
   'dm^3': 1e6,
   'cm^3': 1000,
   'mm^3': 1,
+  hl: 1e8,
   l: 1e6,
   dl: 1e5,
   cl: 1e4,
@@ -47,26 +41,11 @@ const IN_MM3 = {
 // Hetzelfde voor een lengte in millimeter.
 const IN_MM = [1e6, 1e5, 1e4, 1000, 100, 10, 1];
 
-// Een getal met een komma, en vanaf 10 000 een spatie per drie cijfers.
-const g = (x) => group(d(x));
 // Ook de l van liter is hier een eenheid en geen variabele, net als I, II en III in de uitslag.
 const TL = (s) => TM(s).replace(/<span class="v">(l|I{1,3})<\/span>/g, '$1');
 const HL = (s) => H(TL(s));
 const PL = (s) => `<span></span>${TL(s)}`;
-// x keer 10^e, zonder de afrondfouten van kommagetallen.
-const tien = (x, e) => rd(e < 0 ? x / 10 ** -e : x * 10 ** e, 9);
-const macht = (n) => g(10 ** Math.abs(n));
 const maat = (x, u) => `${g(x)} ${u.k}`;
-const som = (xs) =>
-  rd(
-    xs.reduce((t, x) => t + x, 0),
-    6,
-  );
-const keer = (...xs) =>
-  rd(
-    xs.reduce((t, x) => t * x, 1),
-    6,
-  );
 // De getallen die je krijgt als je bij het omrekenen een paar nullen te veel of te weinig neemt.
 const nullen = (x, ks) => ks.map((k) => tien(x, k));
 
@@ -103,8 +82,6 @@ function omrekenen(x, a, b) {
         : `1 ${van.k} = 1 ${u.k}, dus ${maat(oud, van)} = ${maat(y, u)}`;
     });
 }
-const lengteOm = (x, i, j) =>
-  `${g(x)} ${LENGTE[i]} = ${g(x)} ${j > i ? '*' : ':'} ${macht(j - i)} ${LENGTE[j]} = ${g(tien(x, j - i))} ${LENGTE[j]}`;
 // Een eenheid in de vraag, met uitleg in een popup bij liter.
 const term = (u) => (u === L ? '{{liter|liter}}' : u.k);
 
@@ -120,6 +97,7 @@ const INHOUDEN = [
   { t: (x) => `Een bergmeer heeft een inhoud van ${x}.`, u: KM3, N: () => ri(12, 95), e: -2, naar: [HM3, DAM3] },
   { t: (x) => `Een hangar heeft een inhoud van ${x}.`, u: DAM3, N: () => ri(12, 95), e: 0, naar: [HM3, M3] },
   { t: (x) => `Een blokje kaas heeft een inhoud van ${x}.`, u: CM3, N: () => ri(11, 95), e: -1, naar: [MM3, ML] },
+  { t: (x) => `In de melktank van een boerderij zit ${x} melk.`, u: HECTO, N: () => ri(12, 95), e: 0, naar: [L, DM3] },
 ]; // prettier-ignore
 
 function kaleInhoud() {
@@ -163,7 +141,8 @@ function s446omrekenen() {
     rijen = [3, 1].filter((k) =>
       route.some((u, i) => i && u.stap === k && route[i - 1].stap === k),
     ),
-    n = Math.abs(a.p - b.p);
+    n = Math.abs(a.p - b.p),
+    hecto = a === HECTO;
   return {
     q: TL(
       tekst
@@ -171,14 +150,17 @@ function s446omrekenen() {
         : `Hoeveel ${term(b)} is ${g(x)} ${term(a)}?`,
     ),
     fields: [F('Antwoord:', ans, b.naam)],
-    hint: mix
-      ? 'Er zijn twee rijtjes: een met kubieke eenheden, met stappen van 1000, en een met liters, met stappen van 10. Je gaat van het ene naar het andere rijtje met 1 liter = 1 kubieke decimeter, of met 1 milliliter = 1 kubieke centimeter.'
-      : a.stap === 3
-        ? `Zet de kubieke eenheden op een rij, van kubieke kilometer tot en met kubieke millimeter. Tel de stappen van ${a.naam} naar ${b.naam}. Bij inhoud is elke stap een factor 1000.`
-        : `Zet de eenheden op een rij: liter, deciliter, centiliter, milliliter. Tel de stappen van ${a.naam} naar ${b.naam}. Elke stap is een factor 10.`,
+    hint: hecto
+      ? `Een hectoliter is 100 liter.${mix ? ' Een liter is 1 kubieke decimeter.' : ''}`
+      : mix
+        ? 'Er zijn twee rijtjes: een met kubieke eenheden, met stappen van 1000, en een met liters, met stappen van 10. Je gaat van het ene naar het andere rijtje met 1 liter = 1 kubieke decimeter, of met 1 milliliter = 1 kubieke centimeter.'
+        : a.stap === 3
+          ? `Zet de kubieke eenheden op een rij, van kubieke kilometer tot en met kubieke millimeter. Tel de stappen van ${a.naam} naar ${b.naam}. Bij inhoud is elke stap een factor 1000.`
+          : `Zet de eenheden op een rij: liter, deciliter, centiliter, milliliter. Tel de stappen van ${a.naam} naar ${b.naam}. Elke stap is een factor 10.`,
     steps: [
-      ...rijen.map((k) => RIJTJES[k]),
+      ...(hecto ? [HECTO_ZIN] : rijen.map((k) => RIJTJES[k])),
       !mix &&
+        !hecto &&
         `Van ${a.k} naar ${b.k} is ${n} ${n === 1 ? 'stap' : 'stappen'} naar ${e > 0 ? 'rechts' : 'links'}. Je ${e > 0 ? 'vermenigvuldigt dus met' : 'deelt dus door'} ${macht(e)}.`,
       ...omrekenen(x, a, b),
     ]
@@ -206,6 +188,7 @@ function s446omrekenen() {
           miss(0, nullen(x, [e / 3, (2 * e) / 3]), ans, 1e-9),
         ),
       !mix &&
+        !hecto &&
         a.stap === 1 &&
         trap(
           'liter-stap-keer-duizend',
@@ -219,6 +202,7 @@ function s446omrekenen() {
           miss(0, nullen(ans, [-3, -2, -1, 1, 2, 3]), ans, 1e-9),
         ),
       !mix &&
+        !hecto &&
         trap(
           'verkeerd-aantal-stappen',
           `Tel de stappen van ${a.naam} naar ${b.naam} nog eens. Elke stap is een factor ${macht(a.stap)}.`,
@@ -434,7 +418,8 @@ const drieTraps = (i, [l, b, h], ans) => [
 function balkMetFiguur() {
   const j = pick([CM, CM, DM, M]),
     liter = j !== M && coin(),
-    half = coin(),
+    // Zonder halve maten bij liter: anders krijgt het antwoord veel decimalen.
+    half = !liter && coin(),
     maten = until(
       () => [ri(4, j === CM ? 40 : 12), ri(3, j === CM ? 30 : 9), ri(2, j === CM ? 30 : 9)].map((x, i) => (half && i ? x + 0.5 : x)), // prettier-ignore
       ([l, b, h]) => b <= l && l <= 5 * h && h <= 2 * l && 4 * b >= l && 3 * b >= h,
@@ -672,7 +657,7 @@ function s449oppervlakte() {
 
 // Een bak met een bodem van l bij b, in cm.
 const BAKKEN = [
-  { wat: 'Een glazen bak voor waterplanten', l: [30, 80], b: [20, 50] },
+  { wat: 'Een koelbak voor flesjes op een feest', l: [40, 80], b: [30, 45] },
   { wat: 'Een voetenbad', l: [36, 48], b: [28, 36] },
   { wat: 'Een spoelbak in een keuken', l: [35, 55], b: [30, 42] },
   { wat: 'Een badje voor eenden', l: [60, 120], b: [20, 40] },
@@ -1000,6 +985,7 @@ export default {
         PL(
           'Voor vloeistoffen gebruik je vaak {{=liter|liter}}. Op een rij: l, dl, cl, ml. Hier is elke stap naar rechts × 10, en elke stap naar links : 10.',
         ),
+        PL('Grote hoeveelheden meet je soms in hectoliter: 1 hl = 100 l.'),
         PL('Van het ene naar het andere rijtje ga je met 1 l = 1 dm^3 of met 1 ml = 1 cm^3.'),
       ],
       ex: {
@@ -1089,12 +1075,12 @@ export default {
       },
       ex2: {
         q: TL(
-          'In een kan zit 2 l siroop. In een flesje gaat 15 cl. Hoeveel flesjes kun je helemaal vullen?',
+          'In een soepketel zit 3 l soep. In een kom gaat 35 cl. Hoeveel kommen kun je helemaal vullen?',
         ),
         steps: [
-          ...omrekenen(2, L, CL),
-          `200 : 15 = ${dots(200 / 15)}, dus 13 flesjes.`,
-          'Het laatste flesje raakt niet vol, dus je rondt naar beneden af.',
+          ...omrekenen(3, L, CL),
+          `300 : 35 = ${dots(300 / 35)}, dus 8 kommen.`,
+          'De laatste kom raakt niet vol, dus je rondt naar beneden af.',
         ].map(HL),
       },
       watch: 'Reken liters eerst om naar kubieke centimeter als de maten in centimeter zijn.',
