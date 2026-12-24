@@ -2,7 +2,7 @@
 
 Dit bestand wordt gemaakt door `scripts/sitemap-md.js` uit `src/js/routes.js` en `src/js/pages.js`. Wijzig het niet met de hand: draai `node scripts/sitemap-md.js`. `npm test` faalt als het niet meer klopt.
 
-204 adressen in totaal, waarvan 119 vooraf gebouwd en in `sitemap.xml`. De rest is een schil met `noindex`.
+205 adressen in totaal, waarvan 120 vooraf gebouwd en in `sitemap.xml`. De rest is een schil met `noindex`.
 
 ## De adresboom
 
@@ -40,7 +40,7 @@ In elk blokje staat de soort pagina dik en daaronder het adres. De pijlen volgen
 | Onderwerp, oefenen | `/<onderwerp>/oefenen` | 80 | nee, noindex | ui/topic.js, ui/question-form.js |
 | Kies uit je boek | `/methode-indeling` | 1 | ja | ui/stof.js |
 | Methode-indeling | `/methode-indeling/<methode-indeling>` | 4 | ja | ui/stof.js |
-| Hoofdstuk | `/methode-indeling/<methode-indeling>/hoofdstuk-<n>` | 21 | ja | ui/stof.js |
+| Hoofdstuk | `/methode-indeling/<methode-indeling>/hoofdstuk-<n>` | 22 | ja | ui/stof.js |
 | Mijn stof | `/mijn-stof, /mijn-stof/oefenen` | 2 | nee, noindex | ui/stof.js |
 | Proeftoets | `/proeftoets, /proeftoets/uitslag, /proeftoets/klaar` | 3 | nee, noindex | ui/exam.js |
 | Informatie | `/over, /privacy, /contact, /cijfers, /zo-maken-we-vragen` | 5 | ja | ui/layout.js, ui/cijfers.js, ui/vragen.js |
@@ -49,7 +49,7 @@ In elk blokje staat de soort pagina dik en daaronder het adres. De pijlen volgen
 Hoofdmenu: Home (/), Mijn stof (/mijn-stof), Proeftoets (/proeftoets). Per menupunt:
 
 - Menu home: 168 pagina’s
-- Menu stof: 28 pagina’s
+- Menu stof: 29 pagina’s
 - Zonder menupunt: 5 pagina’s
 - Menu toets: 3 pagina’s
 
