@@ -427,4 +427,8 @@ export default {
   430: 's43naast',
   431: 's431breuk',
   432: 's35tweeTekenen',
+  433: 's433omrekenen',
+  434: 's434samen',
+  435: 's435schaal',
+  436: 's436bepalen',
 };

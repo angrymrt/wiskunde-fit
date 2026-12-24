@@ -460,7 +460,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     assert.equal(new URL(p.url()).pathname, '/meetkunde');
     // Een domein wacht op de hoofdstukken van de boeken (#206).
     await p.waitForSelector('h1:text-is("Meetkunde")');
-    assert.equal(await p.locator('main a.par').count(), 25);
+    assert.equal(await p.locator('main a.par').count(), 26);
     assert.ok(await p.$('main a[href="/methode-indeling/getal-en-ruimte-13-havo-3"]'));
     await p.screenshot({ path: `${shotDir}domein.png`, fullPage: true });
     // Ook als je meteen op een domein binnenkomt, staan de intro's van de onderwerpen er nadat de pagina
@@ -469,7 +469,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     await koud.goto(`${siteUrl}meetkunde`, { waitUntil: 'networkidle' });
     await koud.waitForFunction(() => window.wiskundefit);
     const notes = await koud.$$eval('main .par-note', (n) => n.map((x) => x.textContent.trim()));
-    assert.equal(notes.length, 25);
+    assert.equal(notes.length, 26);
     assert.ok(
       notes.every((t) => t && !t.includes('undefined')),
       notes.join(' | '),
@@ -5080,7 +5080,9 @@ const LIMITS = {
   // Hoofdstuk 6 van havo/vwo 1 (#438): met Kwadratische formules en Parabolen tekenen en aflezen in de catalogus is het 86,4 kB, dus de grens ging van 86 naar 87.
   // Vraagsoort 431 en het nakijken van de precieze breuk (#391) brachten het in GitHub net boven 35,0 kB verstuurd, dus
   // de grens ging van 35 naar 35,5. Het eerste bezoek groeit met elke vraagsoort door zijn nummer in de catalogus.
-  start: { sent: 35.5, own: 87, why: 'de code bij het eerste bezoek' },
+  // Hoofdstuk 7 van havo/vwo 1 (#272) voegt vijf onderwerpen toe: met Lengtes en eenheden is het 87,1 kB, dus
+  // de grens ging van 87 naar 89.
+  start: { sent: 35.5, own: 89, why: 'de code bij het eerste bezoek' },
   // De tellen voor de pagina Cijfers (src/js/cijfers-data.js). Dit bestand groeit met elke week aan
   // tellen en valt niet onder de code bij het eerste bezoek. Wordt het te groot, dan moet de build de
   // cijfers beperken of in delen splitsen. Nu is het 5,4 kB zelf en 1,0 kB verstuurd (vier dagen

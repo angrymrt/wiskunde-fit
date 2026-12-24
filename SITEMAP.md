@@ -2,7 +2,7 @@
 
 Dit bestand wordt gemaakt door `scripts/sitemap-md.js` uit `src/js/routes.js` en `src/js/pages.js`. Wijzig het niet met de hand: draai `node scripts/sitemap-md.js`. `npm test` faalt als het niet meer klopt.
 
-194 adressen in totaal, waarvan 114 vooraf gebouwd en in `sitemap.xml`. De rest is een schil met `noindex`.
+196 adressen in totaal, waarvan 115 vooraf gebouwd en in `sitemap.xml`. De rest is een schil met `noindex`.
 
 ## De adresboom
 
@@ -13,7 +13,7 @@ flowchart LR
   mapping["<b>Methode-indeling</b><br/>/methode-indeling/‹methode-indeling›"]
   hoofdstuk["<b>Hoofdstuk</b><br/>/methode-indeling/‹methode-indeling›/hoofdstuk-‹n›"]
   domain["<b>Domein (7)</b><br/>/‹domein›"]
-  topic["<b>Onderwerp, uitleg (75)</b><br/>/‹onderwerp›"]
+  topic["<b>Onderwerp, uitleg (76)</b><br/>/‹onderwerp›"]
   topicoefen["<b>Onderwerp, oefenen</b><br/>/‹onderwerp›/oefenen"]
   stof["<b>Mijn stof</b><br/>/mijn-stof"]
   stofoefen["<b>Mijn stof, oefenen</b><br/>/mijn-stof/oefenen"]
@@ -36,8 +36,8 @@ In elk blokje staat de soort pagina dik en daaronder het adres. De pijlen volgen
 | --- | --- | --- | --- | --- |
 | Home | `/` | 1 | ja | ui/home.js |
 | Domein | `/<domein>` | 7 | ja | ui/home.js |
-| Onderwerp, met uitleg | `/<onderwerp>` | 75 | ja | ui/topic.js |
-| Onderwerp, oefenen | `/<onderwerp>/oefenen` | 75 | nee, noindex | ui/topic.js, ui/question-form.js |
+| Onderwerp, met uitleg | `/<onderwerp>` | 76 | ja | ui/topic.js |
+| Onderwerp, oefenen | `/<onderwerp>/oefenen` | 76 | nee, noindex | ui/topic.js, ui/question-form.js |
 | Kies uit je boek | `/methode-indeling` | 1 | ja | ui/stof.js |
 | Methode-indeling | `/methode-indeling/<methode-indeling>` | 4 | ja | ui/stof.js |
 | Hoofdstuk | `/methode-indeling/<methode-indeling>/hoofdstuk-<n>` | 21 | ja | ui/stof.js |
@@ -48,7 +48,7 @@ In elk blokje staat de soort pagina dik en daaronder het adres. De pijlen volgen
 
 Hoofdmenu: Home (/), Mijn stof (/mijn-stof), Proeftoets (/proeftoets). Per menupunt:
 
-- Menu home: 158 pagina’s
+- Menu home: 160 pagina’s
 - Menu stof: 28 pagina’s
 - Zonder menupunt: 5 pagina’s
 - Menu toets: 3 pagina’s
@@ -220,7 +220,7 @@ Per domein de onderwerpen in de volgorde van de site, met het adres van de uitle
 - Ongelijkheden en grafieken: `/ongelijkheden-en-grafieken`
 - Kwadratische ongelijkheden: `/kwadratische-ongelijkheden`
 
-### Meetkunde (`/meetkunde`, 25 onderwerpen)
+### Meetkunde (`/meetkunde`, 26 onderwerpen)
 
 - Ruimtefiguren herkennen: `/ruimtefiguren-herkennen`
 - Vierkant en rechthoek: `/vierkant-en-rechthoek`
@@ -237,6 +237,7 @@ Per domein de onderwerpen in de volgorde van de site, met het adres van de uitle
 - Hoeken meten en tekenen: `/hoeken-meten-en-tekenen`
 - Hoeken berekenen bij snijdende lijnen: `/hoeken-berekenen-bij-snijdende-lijnen`
 - Hoekensom van een driehoek: `/hoekensom-van-een-driehoek`
+- Lengtes en eenheden: `/lengtes-en-eenheden`
 - Stelling van Pythagoras: `/stelling-van-pythagoras`
 - Verhoudingstabellen: `/verhoudingstabellen`
 - Gelijkvormige driehoeken: `/gelijkvormige-driehoeken`
