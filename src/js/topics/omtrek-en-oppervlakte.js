@@ -82,7 +82,7 @@ const ROOSTERS = [
   { wat: 'een mozaïek', z: 1, j: CM },
   { wat: 'een sjabloon', z: 1, j: CM },
   { wat: 'een geitenweide', z: 2, j: M },
-  { wat: 'een skatebaan', z: 5, j: M },
+  { wat: 'een kampeerveld', z: 5, j: M },
   { wat: 'een eilandje in een meer', z: 10, j: M },
 ];
 const lijst = (xs) =>
@@ -388,15 +388,18 @@ const kiesEenheid = (i) =>
         ])
       : [`${LENGTE[i]}^2`, VIERKANT[i]];
 
+// Een eenheid in de vraag, met uitleg in een popup bij hectare en are.
+const term = (k) => (k === 'ha' ? '{{hectare|ha}}' : k === 'are' ? '{{are|are}}' : k);
+
 // Oppervlaktes uit het dagelijks leven: N · 10^e is het getal in eenheid i, naar zegt waar het heen kan.
 const OPPERVLAKTES = [
   { t: (x) => `Een moeras is ${x} groot.`, i: 1, N: () => ri(12, 480), e: 0, naar: [0, 3] },
   { t: (x) => `Een tulpenveld is ${x} groot.`, i: 1, N: () => ri(11, 95), e: -1, naar: [2, 3] },
-  { t: (x) => `Een volkstuin is ${x} groot.`, i: 2, N: () => ri(11, 78), e: -1, naar: [1, 3] },
+  { t: (x) => `Een speeltuin is ${x} groot.`, i: 2, N: () => ri(11, 78), e: -1, naar: [1, 3] },
   { t: (x) => `Een eiland is ${x} groot.`, i: 0, N: () => ri(13, 290), e: -1, naar: [1, 3] },
   { t: (x) => `Een parkeerplaats is ${x} groot.`, i: 3, N: () => ri(21, 98), e: 2, naar: [1, 2] },
   { t: (x) => `Een zolder is ${x} groot.`, i: 3, N: () => ri(125, 480), e: -1, naar: [4, 5] },
-  { t: (x) => `Een dienblad is ${x} groot.`, i: 5, N: () => ri(81, 240), e: 1, naar: [3, 4] },
+  { t: (x) => `Een snijplank is ${x} groot.`, i: 5, N: () => ri(81, 240), e: 1, naar: [3, 4] },
   {
     t: (x) => `Een vleugel van een vlinder is ${x} groot.`,
     i: 6,
@@ -441,7 +444,11 @@ function s438omrekenen() {
       .filter(([k]) => k === 'ha' || k === 'are')
       .map(([k, m]) => `1 ${k} = 1 ${LENGTE[m]}^2`);
   return {
-    q: TM(tekst ? `${tekst(maat)} Hoeveel ${naar} is dat?` : `Hoeveel ${naar} is ${maat}?`),
+    q: TM(
+      tekst
+        ? `${tekst(`${g(x)} ${term(van)}`)} Hoeveel ${term(naar)} is dat?`
+        : `Hoeveel ${term(naar)} is ${g(x)} ${term(van)}?`,
+    ),
     fields: [F('Antwoord:', ans, naarNaam)],
     hint: `Zet de eenheden van oppervlakte op een rij: vierkante kilometer, hectare, are, vierkante meter, vierkante decimeter, vierkante centimeter, vierkante millimeter. Tel de stappen van ${vanNaam} naar ${naarNaam}. Bij oppervlakte is elke stap een factor 100.`,
     steps: [
@@ -493,19 +500,19 @@ const RECHTHOEKEN = [
   { wat: 'Een prikbord', i: DM, k: CM, L: () => ri(17, 29) * 50, B: () => ri(41, 78) * 10 },
   { wat: 'Een badlaken', i: M, k: DM, L: () => ri(14, 21) * 100, B: () => ri(14, 26) * 50 },
 ];
-// Dingen voor als je terugrekent, met de eenheid en de grootste zijde.
+// Dingen voor als je terugrekent, met de eenheid en de kleinste en grootste zijde.
 const TERUG = [
-  { wat: 'een vloerkleed', j: DM, max: 30 },
-  { wat: 'een placemat', j: CM, max: 45 },
-  { wat: 'een moestuin', j: M, max: 24 },
-  { wat: 'een dansvloer', j: M, max: 18 },
-  { wat: 'een raam', j: DM, max: 20 },
+  { wat: 'een vloerkleed', j: DM, min: 10, max: 30 },
+  { wat: 'een placemat', j: CM, min: 25, max: 45 },
+  { wat: 'een kippenren', j: M, min: 2, max: 12 },
+  { wat: 'een dansvloer', j: M, min: 4, max: 18 },
+  { wat: 'een raam', j: DM, min: 4, max: 20 },
 ];
 const VLAKKEN = [
-  { wat: 'een tegel', j: CM, max: 40 },
-  { wat: 'een servet', j: CM, max: 45 },
-  { wat: 'een bloembed', j: M, max: 12 },
-  { wat: 'een tafelblad', j: DM, max: 16 },
+  { wat: 'een tegel', j: CM, min: 10, max: 40 },
+  { wat: 'een servet', j: CM, min: 20, max: 45 },
+  { wat: 'een bloembed', j: M, min: 2, max: 12 },
+  { wat: 'een tafelblad', j: DM, min: 6, max: 16 },
 ];
 const hoofd = (s) => s[0].toUpperCase() + s.slice(1);
 
@@ -552,9 +559,9 @@ function rechthoekMaten() {
 }
 
 function vierkantMaten() {
-  const { wat, j, max } = pick(VLAKKEN),
+  const { wat, j, min, max } = pick(VLAKKEN),
     e = LENGTE[j],
-    z = ri(11, max * 10) / 10,
+    z = ri(min * 10, max * 10) / 10,
     omtrek = rd(4 * z, 6),
     opp = keer(z, z);
   return {
@@ -587,10 +594,10 @@ function vierkantMaten() {
 
 // Terug van de oppervlakte of de omtrek naar een zijde van een rechthoek.
 function rechthoekTerug() {
-  const { wat, j, max } = pick(TERUG),
+  const { wat, j, min, max } = pick(TERUG),
     e = LENGTE[j],
     { l, b } = until(
-      () => ({ l: ri(8, max * 2) / 2, b: ri(5, max * 2 - 1) / 2 }),
+      () => ({ l: ri(min * 2 + 1, max * 2) / 2, b: ri(min * 2, max * 2 - 1) / 2 }),
       (r) => r.b < r.l,
     ),
     omtrek = 2 * (l + b),
@@ -662,10 +669,10 @@ function rechthoekTerug() {
 
 // Terug van de omtrek of de oppervlakte naar de zijde van een vierkant.
 function vierkantTerug() {
-  const { wat, j } = pick(VLAKKEN),
+  const { wat, j, min, max } = pick(VLAKKEN),
     e = LENGTE[j];
   if (coin()) {
-    const z = ri(5, 49) / 2,
+    const z = ri(min * 2, max * 2) / 2,
       omtrek = 4 * z,
       opp = keer(z, z);
     return {
@@ -699,7 +706,7 @@ function vierkantTerug() {
       v: () => near(omtrek, som([z, z, z, z])) && near(opp, veelhoekOpp([[0, 0], [z, 0], [z, z], [0, z]])), // prettier-ignore
     };
   }
-  const z = ri(3, 15),
+  const z = ri(min, max),
     opp = z * z,
     omtrek = 4 * z;
   return {
@@ -797,6 +804,8 @@ function lVorm() {
       [w, h],
       [W - w, t],
     ],
+    rand: (n) =>
+      `De zijden zonder maat zijn ${n(h)} - ${n(t)} = ${n(h - t)} en ${n(W)} - ${n(w)} = ${n(W - w)}.`,
     eerst: (n) => [`Rechthoek I is ${n(w)} bij ${n(h)}.`, `Rechthoek II is ${n(t)} aan de ene kant, en ${n(W)} - ${n(w)} = ${n(W - w)} aan de andere kant.`], // prettier-ignore
     dubbel: w * h + W * t,
   };
@@ -843,6 +852,11 @@ function tVorm() {
       [w, h - t],
       [W, t],
     ],
+    // Twee stukken van de rand staan niet in de figuur en zijn niet apart te berekenen, alleen samen.
+    om: (n) => [
+      'Niet elke zijde kun je apart uitrekenen, maar dat hoeft ook niet. Schuif in gedachten de stukken van de rand die naar binnen liggen recht naar buiten. Dan krijg je precies de rand van de rechthoek om de figuur, en die is even lang.',
+      `omtrek = 2 * ${n(W)} + 2 * ${n(h)}`,
+    ],
     eerst: (n) => [`Rechthoek I is ${n(w)} aan de ene kant, en ${n(h)} - ${n(t)} = ${n(h - t)} aan de andere kant.`, `Rechthoek II is ${n(W)} bij ${n(t)}.`], // prettier-ignore
     dubbel: w * h + W * t,
   };
@@ -877,6 +891,8 @@ function uVorm() {
       [a, h],
       [W - b, h],
     ],
+    rand: (n) =>
+      `De zijden zonder maat zijn: de andere buitenkant, ook ${n(h)}, de andere kant van de inham, ook ${n(t)}, en de bodem van de inham, ${n(W - a - b)}.`,
     eerst: (n) => [`De inham is ${n(t)} aan de ene kant, en ${n(W)} - ${n(a)} - ${n(b)} = ${n(W - a - b)} aan de andere kant.`], // prettier-ignore
   };
 }
@@ -1040,7 +1056,9 @@ function s440verdelen() {
           ]
         : minStappen
       ).map(HS),
-      HM(`omtrek = ${zijden.map(g).join(' + ')} = ${g(omtrek)} ${e}`),
+      ...(v.om
+        ? [HM(v.om(n)[0]), HM(`${v.om(n)[1]} = ${g(omtrek)} ${e}`)]
+        : [HM(v.rand(n)), HM(`omtrek = ${zijden.map(g).join(' + ')} = ${g(omtrek)} ${e}`)]),
     ],
     traps: [
       ...oppTraps(0),
@@ -1264,14 +1282,14 @@ function prijsPerMeter() {
   };
 }
 
-// Een akker in hectare, met een hoeveelheid per hectare.
-const AKKERS = [
-  { t: 'strooit kalk op', per: [6, 18], stap: 50, wat: 'kalk' },
-  { t: 'zaait haver op', per: [5, 8], stap: 25, wat: 'haver' },
-  { t: 'verspreidt compost over', per: [10, 30], stap: 500, wat: 'compost' },
+// Een terrein in hectare, met een aantal per hectare.
+const TERREINEN = [
+  { t: 'plant een nieuw bos op', per: [15, 30], stap: 100, wat: 'boompjes' },
+  { t: 'ontwerpt een zonnepark op', per: [18, 26], stap: 100, wat: 'zonnepanelen' },
+  { t: 'maakt een bloembollenveld van', per: [30, 60], stap: 5000, wat: 'bloembollen' },
 ];
-function akker() {
-  const s = pick(AKKERS),
+function terrein() {
+  const s = pick(TERREINEN),
     naam = pick(NAMEN),
     { l, b } = until(
       () => ({ l: ri(6, 24) * 20, b: ri(5, 15) * 20 }),
@@ -1280,18 +1298,18 @@ function akker() {
     per = ri(...s.per) * s.stap,
     m2 = l * b,
     ha = m2 / 10000,
-    kg = keer(ha, per);
+    aantal = keer(ha, per);
   return {
     q: TM(
-      `${naam} ${s.t} een akker van ${l} m bij ${b} m. Per hectare is er ${g(per)} kg nodig. Hoeveel hectare is de akker, en hoeveel kilogram ${s.wat} is er nodig?`,
+      `${naam} ${s.t} een terrein van ${l} m bij ${b} m. Per {{hectare|hectare}} komen er ${g(per)} ${s.wat}. Hoeveel {{hectare|hectare}} is het terrein, en hoeveel ${s.wat} zijn er nodig?`,
     ),
-    fields: [F('Oppervlakte:', ha, 'hectare'), F('Nodig:', kg, 'kilogram')],
+    fields: [F('Oppervlakte:', ha, 'hectare'), F('Nodig:', aantal, s.wat)],
     hint: 'Bereken eerst de oppervlakte in vierkante meter. Een hectare is een vierkante hectometer. Van vierkante meter naar hectare is dus twee stappen.',
     steps: [
       `De oppervlakte is ${l} * ${b} = ${g(m2)} m^2.`,
       `1 ha = 1 hm^2 = ${g(10000)} m^2`,
       `${g(m2)} m^2 = ${g(m2)} : ${g(10000)} ha = ${g(ha)} ha`,
-      `Er is ${g(ha)} * ${g(per)} = ${g(kg)} kg ${s.wat} nodig.`,
+      `Er zijn ${g(ha)} * ${g(per)} = ${g(aantal)} ${s.wat} nodig.`,
     ].map(HM),
     traps: [
       trap(
@@ -1306,16 +1324,16 @@ function akker() {
       ),
       trap(
         'gedeeld-in-plaats-van-keer',
-        `Voor één hectare is ${g(per)} kilogram nodig. Voor de hele akker doe je dat keer het aantal hectare.`,
-        miss(1, [per / ha], kg, 0.0051),
+        `Op één hectare komen er ${g(per)} ${s.wat}. Voor het hele terrein doe je dat keer het aantal hectare.`,
+        miss(1, [per / ha], aantal, 0.0051),
       ),
     ].filter(Boolean),
     // Controle: een hectare is een vierkant van 100 m bij 100 m.
-    v: () => near(ha, (l / 100) * (b / 100)) && near(kg * 10000, per * m2, 1e-3),
+    v: () => near(ha, (l / 100) * (b / 100)) && near(aantal * 10000, per * m2, 1e-3),
   };
 }
 
-const s441toepassen = () => pick([verpakkingen, verpakkingen, tegels, prijsPerMeter, akker])();
+const s441toepassen = () => pick([verpakkingen, verpakkingen, tegels, prijsPerMeter, terrein])();
 
 export default {
   slug: 'omtrek-en-oppervlakte',
