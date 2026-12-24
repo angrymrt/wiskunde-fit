@@ -1823,6 +1823,29 @@
     "436": {
       "aantal": 3272,
       "exact": true
+    },
+    "437": {
+      "aantal": 840696,
+      "ondergrens": true,
+      "exact": false
+    },
+    "438": {
+      "aantal": 207586,
+      "ondergrens": true,
+      "exact": false
+    },
+    "439": {
+      "aantal": 18038,
+      "exact": true
+    },
+    "440": {
+      "aantal": 1079232,
+      "exact": true
+    },
+    "441": {
+      "aantal": 1078094,
+      "ondergrens": true,
+      "exact": false
     }
   }
 }

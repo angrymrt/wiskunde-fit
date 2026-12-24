@@ -431,4 +431,9 @@ export default {
   434: 's434samen',
   435: 's435schaal',
   436: 's436bepalen',
+  437: 's437rooster',
+  438: 's438omrekenen',
+  439: 's439rechthoek',
+  440: 's440verdelen',
+  441: 's441toepassen',
 };

@@ -536,6 +536,29 @@ export const WOORDEN = {
       'Hoeveel keer zo klein een model of kaart is. Bij schaal 1 : 30 is 1 cm in het model 30 cm in werkelijkheid.',
     onderwerp: 'lengtes-en-eenheden',
   },
+  omtrek: {
+    naam: 'omtrek',
+    uitleg: 'De lengte van de hele rand van een figuur, dus alle zijden bij elkaar opgeteld.',
+    onderwerp: 'omtrek-en-oppervlakte',
+  },
+  oppervlakte: {
+    naam: 'oppervlakte',
+    uitleg:
+      'Hoe groot het vlak binnen de rand van een figuur is. Je meet het in bijvoorbeeld vierkante meters.',
+    onderwerp: 'omtrek-en-oppervlakte',
+  },
+  hectare: {
+    naam: 'hectare',
+    uitleg:
+      'Een andere naam voor een vierkante hectometer: zo groot als een vierkant met zijden van 100 meter.',
+    onderwerp: 'omtrek-en-oppervlakte',
+  },
+  are: {
+    naam: 'are',
+    uitleg:
+      'Een andere naam voor een vierkante decameter: zo groot als een vierkant met zijden van 10 meter.',
+    onderwerp: 'omtrek-en-oppervlakte',
+  },
   procentpunt: {
     naam: 'procentpunt',
     uitleg:

@@ -62,6 +62,7 @@ import hoekenMeten from './hoeken-meten-en-tekenen.js';
 import hoekenBerekenen from './hoeken-berekenen-bij-snijdende-lijnen.js';
 import hoekensom from './hoekensom-van-een-driehoek.js';
 import lengteEenheden from './lengtes-en-eenheden.js';
+import omtrekOppervlakte from './omtrek-en-oppervlakte.js';
 import rekenvolgorde from './rekenvolgorde.js';
 import breuken from './breuken.js';
 import rekenenMetBreuken from './rekenen-met-breuken.js';
@@ -206,6 +207,7 @@ const DOMAINS = [
       hoekenBerekenen,
       hoekensom,
       lengteEenheden,
+      omtrekOppervlakte,
       pythagoras,
       verhoudingen,
       gelijkvormig,
@@ -281,6 +283,7 @@ const PREREQUISITES = new Map([
   [hoekenBerekenen, [soortenHoeken]],
   [hoekensom, [hoekenBerekenen]],
   [lengteEenheden, [decimaleGetallen]],
+  [omtrekOppervlakte, [lengteEenheden, vierkantRechthoek]],
   [breuken, [rekenvolgorde]],
   [rekenenMetBreuken, [breuken]],
   [negatief, [rekenvolgorde]],
