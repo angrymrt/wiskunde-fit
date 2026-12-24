@@ -255,7 +255,7 @@ export default {
           'Rekenen aan de cirkel',
           [442, 443, 444, 445],
           'deels',
-          'Onderzoeksopdrachten, zoals over tandwielen of de versnellingen van een fiets, kun je hier niet doen.',
+          'Rekenen met snelheid en tijd, waarbij je eerst zelf de afstand uitrekent, kun je hier niet oefenen.',
         ],
         ['7.4', 'Inhoud berekenen', [446, 447, 448, 449, 450, 455]],
         [

@@ -971,7 +971,7 @@ const NATTE_VLAKKEN = [
 // Grote terreinen, in hele meters. Daar vraagt de site kubieke meters.
 const TERREINEN = [
   { op: 'een skatebaan', kort: 'de skatebaan', l: [24, 60], b: [12, 30] },
-  { op: 'een wei met ezels', kort: 'de wei', l: [40, 95], b: [25, 60] },
+  { op: 'het parkeerterrein van een bouwmarkt', kort: 'het parkeerterrein', l: [32, 75], b: [18, 42] },
   { op: 'het binnenplein van een kasteel', kort: 'het plein', l: [30, 70], b: [20, 45] },
 ];
 const BUIEN = ['Tijdens een onweersbui', 'In één nacht', 'Op een herfstdag'];

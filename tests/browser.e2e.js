@@ -5027,7 +5027,7 @@ const LIMITS = {
   // Met Hoekensom van een driehoek (#400) erbij is het 15,1 kB, dus de grens ging van 15 naar 15,5.
   // Hoofdstuk 6 van havo/vwo 1 (#438) bracht het op 407 vraagsoorten: 15,7 kB, dus de grens ging van 15,5 naar 16.
   // Met Twee grafieken zelf tekenen (#291) is het 16,0 kB, dus de grens ging van 16 naar 16,5.
-  // Hoofdstuk 7 van havo/vwo 1 (#272) bracht het op 447 vraagsoorten: net boven 16,5 kB, dus de grens ging van 16,5 naar 17.
+  // Hoofdstuk 7 van havo/vwo 1 (#272) bracht het op 448 vraagsoorten: net boven 16,5 kB, dus de grens ging van 16,5 naar 17.
   lijst: {
     sent: 17,
     why: 'de pagina met alle vraagsoorten; groeit met elke vraagsoort (H5 havo 3, #101)',
