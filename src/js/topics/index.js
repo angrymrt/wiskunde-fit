@@ -65,6 +65,7 @@ import lengteEenheden from './lengtes-en-eenheden.js';
 import omtrekOppervlakte from './omtrek-en-oppervlakte.js';
 import rekenenCirkel from './rekenen-aan-de-cirkel.js';
 import inhoud from './inhoud.js';
+import aanzichten from './aanzichten.js';
 import rekenvolgorde from './rekenvolgorde.js';
 import breuken from './breuken.js';
 import rekenenMetBreuken from './rekenen-met-breuken.js';
@@ -212,6 +213,7 @@ const DOMAINS = [
       omtrekOppervlakte,
       rekenenCirkel,
       inhoud,
+      aanzichten,
       pythagoras,
       verhoudingen,
       gelijkvormig,
@@ -290,6 +292,7 @@ const PREREQUISITES = new Map([
   [omtrekOppervlakte, [lengteEenheden, vierkantRechthoek]],
   [rekenenCirkel, [omtrekOppervlakte, cirkel]],
   [inhoud, [omtrekOppervlakte, kubusBalk]],
+  [aanzichten, [lengteEenheden, blokjes]],
   [breuken, [rekenvolgorde]],
   [rekenenMetBreuken, [breuken]],
   [negatief, [rekenvolgorde]],

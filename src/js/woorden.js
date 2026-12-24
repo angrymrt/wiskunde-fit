@@ -599,6 +599,29 @@ export const WOORDEN = {
     uitleg: 'De oppervlakte van alle zijvlakken samen. Dat is ook de oppervlakte van de uitslag.',
     onderwerp: 'inhoud',
   },
+  aanzicht: {
+    naam: 'aanzicht',
+    uitleg:
+      'Een tekening van wat je ziet als je recht van één kant kijkt. Van voren heet dat het vooraanzicht.',
+    onderwerp: 'aanzichten',
+  },
+  bovenaanzicht: {
+    naam: 'bovenaanzicht',
+    uitleg: 'Wat je ziet als je recht van boven kijkt. Je ziet dan niet hoe hoog iets is.',
+    onderwerp: 'aanzichten',
+  },
+  zijaanzicht: {
+    naam: 'zijaanzicht',
+    uitleg:
+      'Wat je ziet als je recht van opzij kijkt. Bij het rechter zijaanzicht sta je rechts, bij het linker zijaanzicht links.',
+    onderwerp: 'aanzichten',
+  },
+  hoogtegetal: {
+    naam: 'hoogtegetal',
+    uitleg:
+      'Een getal in een vierkantje van het bovenaanzicht. Het zegt hoeveel blokjes daar op elkaar staan.',
+    onderwerp: 'aanzichten',
+  },
   procentpunt: {
     naam: 'procentpunt',
     uitleg:

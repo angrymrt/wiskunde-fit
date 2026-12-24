@@ -7,6 +7,7 @@ import { withSeed } from '../src/js/math.js';
 import onderwerp from '../src/js/topics/omtrek-en-oppervlakte.js';
 import cirkels from '../src/js/topics/rekenen-aan-de-cirkel.js';
 import inhoud from '../src/js/topics/inhoud.js';
+import aanzichten from '../src/js/topics/aanzichten.js';
 
 const getallen = (s) => s.match(/-?[\d.]+/g).map(Number);
 // De punten van een pad met L en A. Een boog in een SVG met sweep 0 gaat op het scherm tegen de klok in. Met y omlaag
@@ -77,7 +78,7 @@ test('de maten in de figuren van Omtrek en oppervlakte raken niets', () => {
       }
 });
 
-for (const o of [cirkels, inhoud])
+for (const o of [cirkels, inhoud, aanzichten])
   test(`de maten in de figuren van ${o.title} raken niets`, () => {
     for (const [id, , maak] of o.skills)
       for (let seed = 0; seed < 1000; seed++) {
