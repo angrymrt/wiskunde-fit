@@ -50,7 +50,7 @@ const OMREKENEN = [
     naar: [3, 4, 6],
   },
   {
-    t: (x) => `Een skeelerroute is ${x} lang.`,
+    t: (x) => `Een busrit is ${x} lang.`,
     i: 0,
     N: () => ri(21, 189),
     e: -1,
@@ -338,7 +338,7 @@ const MODELLEN = [
   { de: 'de', wat: 'zeilboot', maat: 'lang', ns: [20, 25, 40, 50], cm: [600, 1500] },
   { de: 'de', wat: 'vuurtoren', maat: 'hoog', ns: [100, 150, 200], cm: [2000, 6000] },
   { de: 'de', wat: 'hangbrug', maat: 'lang', ns: [200, 250, 500], cm: [5000, 14000] },
-  { de: 'het', wat: 'vliegtuig', maat: 'lang', ns: [72, 100, 144], cm: [2000, 7000] },
+  { de: 'de', wat: 'walvis', maat: 'lang', ns: [40, 50, 80], cm: [900, 2400] },
   { de: 'de', wat: 'tram', maat: 'lang', ns: [45, 50, 87], cm: [1800, 4000] },
   { de: 'de', wat: 'boomhut', maat: 'hoog', ns: [8, 10, 20], cm: [240, 480] },
   { de: 'de', wat: 'achtbaan', maat: 'hoog', ns: [75, 100, 150], cm: [2000, 5000] },
@@ -373,13 +373,13 @@ function situatie() {
       w,
       j: M,
       plek: 'in het model',
-      begin: `Van een ${s.wat} is een model gemaakt op schaal 1 : ${g(n)}.`,
+      begin: `Van een ${s.wat} is een model gemaakt op {{schaal-model|schaal}} 1 : ${g(n)}.`,
       klein: `Het model is ${maat(c, CM)} ${s.maat}.`,
       groot: `${echt} ${s.wat} is ${maat(w, M)} ${s.maat}.`,
       naarGroot: `Hoe ${s.maat} is ${s.de} ${s.wat} in werkelijkheid?`,
       naarKlein: `Hoe ${s.maat} is het model?`,
       kaal: `Van een ${s.wat} is een model gemaakt.`,
-      schaal: 'Op welke schaal is het model gemaakt?',
+      schaal: 'Op welke {{schaal-model|schaal}} is het model gemaakt?',
     };
   }
   const s = pick(KAARTEN),
@@ -392,14 +392,14 @@ function situatie() {
     w,
     j: s.j,
     plek: `op de ${s.op}`,
-    begin: `Een ${s.op} heeft schaal 1 : ${g(n)}.`,
+    begin: `Een ${s.op} heeft {{schaal-model|schaal}} 1 : ${g(n)}.`,
     klein: `Op de ${s.op} is ${s.wat} ${maat(c, CM)} lang.`,
     groot: `In werkelijkheid is ${s.wat} ${maat(w, s.j)} lang.`,
     naarGroot: 'Hoe lang is dat in werkelijkheid?',
     naarKlein: `Hoe lang is dat op de ${s.op}?`,
     kaal: '',
     dat: `In werkelijkheid is dat ${maat(w, s.j)}.`,
-    schaal: `Wat is de schaal van de ${s.op}?`,
+    schaal: `Wat is de {{schaal-model|schaal}} van de ${s.op}?`,
   };
 }
 
@@ -587,7 +587,7 @@ export default {
     {
       t: 'Rekenen met schaal',
       p: [
-        'Een model of een kaart is een verkleining. De schaal zegt hoeveel keer zo klein. Bij schaal 1 : 30 is 1 cm in het model 30 cm in werkelijkheid.',
+        'Een model of een kaart is een verkleining. De {{=schaal-model|schaal}} zegt hoeveel keer zo klein. Bij schaal 1 : 30 is 1 cm in het model 30 cm in werkelijkheid.',
         'Van het model naar de werkelijkheid vermenigvuldig je. Van de werkelijkheid naar het model deel je.',
       ],
       ex: {

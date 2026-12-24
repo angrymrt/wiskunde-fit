@@ -530,6 +530,12 @@ export const WOORDEN = {
       'De stapgrootte tussen de getallen op een as. Als de getallen steeds met 10 omhooggaan, is de schaal 10.',
     onderwerp: 'misleidende-statistiek',
   },
+  'schaal-model': {
+    naam: 'schaal',
+    uitleg:
+      'Hoeveel keer zo klein een model of kaart is. Bij schaal 1 : 30 is 1 cm in het model 30 cm in werkelijkheid.',
+    onderwerp: 'lengtes-en-eenheden',
+  },
   procentpunt: {
     naam: 'procentpunt',
     uitleg:
