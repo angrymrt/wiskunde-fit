@@ -113,11 +113,11 @@ const DINGEN = [
   { t: (x) => `Een trampoline heeft een {{diameter|diameter}} van ${x}.`, i: 'm', N: [24, 46], e: -1, naar: ['dm', 'cm'] }, // prettier-ignore
   { t: (x) => `Een frisbee heeft een {{diameter|diameter}} van ${x}.`, i: 'cm', N: [205, 285], e: -1, naar: ['dm', 'mm'] }, // prettier-ignore
   { t: (x) => `Een knoop van een jas heeft een {{diameter|diameter}} van ${x}.`, i: 'mm', N: [14, 36], e: 0, naar: ['cm'] }, // prettier-ignore
-  { t: (x) => `Een rotonde heeft een {{diameter|diameter}} van ${x}.`, i: 'm', N: [23, 64], e: 0, naar: ['dm'] }, // prettier-ignore
-  { t: (x) => `Het deksel van een regenton heeft een {{diameter|diameter}} van ${x}.`, i: 'cm', N: [43, 79], e: 0, naar: ['m', 'dm'] }, // prettier-ignore
-  { t: (x) => `Een opzetzwembad is rond en heeft een {{straal|straal}} van ${x}.`, i: 'm', N: [13, 34], e: -1, naar: ['dm', 'cm'], straal: true }, // prettier-ignore
+  { t: (x) => `Een graancirkel heeft een {{diameter|diameter}} van ${x}.`, i: 'm', N: [23, 64], e: 0, naar: ['dm'] }, // prettier-ignore
+  { t: (x) => `Een ronde gong heeft een {{diameter|diameter}} van ${x}.`, i: 'cm', N: [43, 79], e: 0, naar: ['m', 'dm'] }, // prettier-ignore
+  { t: (x) => `Een joert is een ronde tent. De vloer heeft een {{straal|straal}} van ${x}.`, i: 'm', N: [13, 34], e: -1, naar: ['dm', 'cm'], straal: true }, // prettier-ignore
   { t: (x) => `Een pannenkoek is rond en heeft een {{straal|straal}} van ${x}.`, i: 'cm', N: [81, 149], e: -1, naar: ['dm', 'mm'], straal: true }, // prettier-ignore
-  { t: (x) => `Een ronde eettafel heeft een {{straal|straal}} van ${x}.`, i: 'cm', N: [46, 88], e: 0, naar: ['m', 'dm'], straal: true }, // prettier-ignore
+  { t: (x) => `Een rond vloerkleed heeft een {{straal|straal}} van ${x}.`, i: 'cm', N: [46, 88], e: 0, naar: ['m', 'dm'], straal: true }, // prettier-ignore
   { t: (x) => `Een landingsplaats voor helikopters is rond en heeft een {{straal|straal}} van ${x}.`, i: 'm', N: [7, 17], e: 0, naar: ['dm'], straal: true }, // prettier-ignore
 ];
 
@@ -279,7 +279,7 @@ function hoeVaak() {
 // Iets dat N keer ronddraait. De maat x is de diameter of de straal, en de afstand komt in eenheid j.
 const DRAAIERS = [
   { t: (x, N) => `Een verfroller heeft een {{diameter|diameter}} van ${x}. De roller maakt ${N} {{omwenteling|omwentelingen}} over een muur. Hoeveel meter muur is dat?`, i: 'cm', x: () => ri(45, 79) / 10, N: [6, 19], j: 'm' }, // prettier-ignore
-  { t: (x, N) => `Een reuzenrad heeft een {{diameter|diameter}} van ${x}. Een bakje aan de rand gaat ${N} keer rond. Hoeveel kilometer legt het bakje af?`, i: 'm', x: () => ri(28, 66), N: [5, 14], j: 'km' }, // prettier-ignore
+  { t: (x, N) => `De wieken van een windturbine zijn ${x} lang. Ze gaan ${N} keer rond. Hoeveel kilometer legt de punt van een wiek af?`, i: 'm', x: () => ri(35, 68), N: [5, 14], j: 'km', straal: true }, // prettier-ignore
   { t: (x, N) => `Een houten zwaan in een draaimolen staat ${x} van het midden. De zwaan gaat ${N} keer rond. Hoeveel meter legt de zwaan af?`, i: 'm', x: () => ri(21, 48) / 10, N: [12, 35], j: 'm', straal: true }, // prettier-ignore
   { t: (x, N) => `De punt van een grote wijzer zit ${x} van het midden van de klok. De wijzer gaat ${N} keer rond. Hoeveel meter legt de punt af?`, i: 'cm', x: () => ri(11, 38), N: [5, 24], j: 'm', straal: true }, // prettier-ignore
   { t: (x, N) => `Het wiel van een eenwieler heeft een {{diameter|diameter}} van ${x}. Het wiel maakt ${N} {{omwenteling|omwentelingen}}. Hoeveel meter rijdt de eenwieler?`, i: 'cm', x: () => ri(41, 66), N: [15, 90], j: 'm' }, // prettier-ignore
@@ -350,9 +350,9 @@ function hoeVer() {
 
 // Een rand op afstand b om een cirkel. De diameter groeit met 2 keer b.
 const RONDOM = [
-  { t: (x, b) => `Een ronde eendenvijver heeft een {{diameter|diameter}} van ${x}. Om de vijver staat een hek, overal ${b} van de rand. Hoe lang is het hek?`, wat: 'het hek', i: 'm', x: () => ri(9, 36), b: () => ri(2, 9) / 2 }, // prettier-ignore
+  { t: (x, b) => `Een ronde vuurplaats heeft een {{diameter|diameter}} van ${x}. Om het vuur zitten kinderen in een kring, overal ${b} van de rand. Hoe lang is de kring?`, wat: 'de kring', i: 'm', x: () => ri(12, 32) / 10, b: () => ri(2, 6) / 2 }, // prettier-ignore
   { t: (x, b) => `Een rond podium heeft een {{straal|straal}} van ${x}. Om het podium hangt een lint, overal ${b} van de rand. Hoe lang is het lint?`, wat: 'het lint', i: 'm', x: () => ri(5, 14) / 2, b: () => ri(2, 6) / 2, straal: true }, // prettier-ignore
-  { t: (x, b) => `Een ronde fontein heeft een {{straal|straal}} van ${x}. Je loopt één keer om de fontein, steeds op ${b} van de rand. Hoeveel meter loop je?`, wat: 'je rondje', i: 'm', x: () => ri(4, 17), b: () => ri(1, 4), straal: true }, // prettier-ignore
+  { t: (x, b) => `De stam van een oude boom is rond en heeft een {{straal|straal}} van ${x}. Om de stam is een ronde bank gebouwd, die overal ${b} breed is. Hoe lang is de buitenrand van de bank?`, wat: 'de bank', i: 'cm', x: () => ri(28, 75), b: () => ri(35, 50), straal: true }, // prettier-ignore
   { t: (x, b) => `Een ronde taart heeft een {{diameter|diameter}} van ${x}. De taart staat op een ronde schaal, die overal ${b} buiten de taart uitsteekt. Bereken de {{omtrek|omtrek}} van de schaal.`, wat: 'de schaal', i: 'cm', x: () => ri(18, 32), b: () => ri(3, 12) / 2 }, // prettier-ignore
 ];
 function rondom() {
@@ -482,7 +482,7 @@ function oppervlakteCirkel() {
 const PER_METER = [
   { t: (x, k) => `Een rond bloemperk heeft een {{diameter|diameter}} van ${x}. Per m^2 is er ${k} gram bloemenzaad nodig. Hoeveel gram is er nodig?`, i: 'm', x: () => ri(24, 88) / 10, k: () => ri(3, 12) * 5, pre: 'Zaad:', post: 'gram', n: 0 }, // prettier-ignore
   { t: (x, k) => `Een ronde vloer in een speeltuin heeft een {{straal|straal}} van ${x}. Een laag rubber kost ${k} euro per m^2. Hoeveel euro kost de hele vloer?`, i: 'm', x: () => ri(21, 58) / 10, k: () => ri(28, 65), pre: 'Kosten:', post: 'euro', n: 0, straal: true }, // prettier-ignore
-  { t: (x, k) => `Een rond tafelzeil heeft een {{diameter|diameter}} van ${x}. Het zeil kost ${k} euro per m^2. Hoeveel euro kost dit zeil?`, i: 'cm', x: () => ri(22, 38) * 5, k: () => ri(9, 24), pre: 'Kosten:', post: 'euro', n: 2 }, // prettier-ignore
+  { t: (x, k) => `Een ronde mat van kurk heeft een {{diameter|diameter}} van ${x}. Het kurk kost ${k} euro per m^2. Hoeveel euro kost het kurk voor deze mat?`, i: 'cm', x: () => ri(22, 38) * 5, k: () => ri(9, 24), pre: 'Kosten:', post: 'euro', n: 2 }, // prettier-ignore
   { t: (x, k) => `Een sproeier op een grasveld sproeit naar alle kanten ${x} ver. Op elke m^2 komt ${k} liter water. Hoeveel liter water is dat samen?`, i: 'm', x: () => ri(31, 95) / 10, k: () => ri(3, 15), pre: 'Water:', post: 'liter', n: 0, straal: true }, // prettier-ignore
 ];
 function perMeter() {
@@ -571,7 +571,13 @@ function ringFig(r, R, geg) {
   });
 }
 const RINGEN = [
-  { t: 'Om een ronde vijver ligt een pad.', gat: 'de vijver', wat: 'het pad', e: 'm', f: 0.5 },
+  {
+    t: 'Om een ronde dansvloer ligt een strook met stoelen.',
+    gat: 'de dansvloer',
+    wat: 'de strook',
+    e: 'm',
+    f: 0.5,
+  },
   { t: 'Om een ronde zandbak ligt een houten rand.', gat: 'de zandbak', wat: 'de rand', e: 'dm', f: 1 }, // prettier-ignore
   { t: 'Een rubberen ring heeft een rond gat.', gat: 'het gat', wat: 'de ring', e: 'mm', f: 1 },
   { t: 'Om een ronde spiegel zit een lijst.', gat: 'de spiegel', wat: 'de lijst', e: 'cm', f: 2 },
@@ -678,8 +684,8 @@ const stadion = () => {
     [b, l] = [2 * r, ri(4, 10)],
     totaal = coin();
   return {
-    groot: ['een vijver', 'een rolschoenbaan'],
-    klein: ['een dienblad', 'een vloermat'],
+    groot: ['een speelplein', 'een bloemenveld'],
+    klein: ['een placemat', 'een vloermat'],
     p: [[0, 0], [l, 0], [l, b, r], [0, b], [0, 0, r]], // prettier-ignore
     maten: [
       totaal
@@ -697,7 +703,7 @@ const stadion = () => {
     ],
     stippel: [[[0, 0], [0, b]], [[l, 0], [l, b]]], // prettier-ignore
     zin: (m) => `Een rechthoek met aan twee tegenoverliggende zijden een halve cirkel. ${totaal ? `De hele figuur is ${m(l + b)} lang` : `De rechte zijden zijn ${m(l)} lang`}. De figuur is ${m(b)} breed, en dat is ook de diameter van de halve cirkels.`, // prettier-ignore
-    eerst: totaal && ((m) => `De hele lengte is ${m(l + b)}. Daar gaan twee stralen af, dus de rechthoek is ${m(l + b)} - 2 * ${m(r)} = ${m(l)} lang.`), // prettier-ignore
+    eerst: totaal && ((m, e) => `De hele lengte is ${m(l + b)} ${e}. Daar gaan twee stralen af, dus de rechthoek is ${m(l + b)} - 2 * ${m(r)} = ${m(l)} ${e} lang.`), // prettier-ignore
     rechthoek: [l, b],
     r,
     deel: 1,
@@ -711,7 +717,7 @@ const hap = () => {
     [x, y] = [ri(1, 4), ri(1, 4)],
     [w, h] = [x + b + y, r + ri(2, 5)];
   return {
-    groot: ['een terras', 'een grasveld'],
+    groot: ['een terras', 'een schoolplein'],
     klein: ['een wastafelblad', 'een stuk karton'],
     p: [[0, 0], [w, 0], [w, h], [x + b, h], [x, h, -r], [0, h]], // prettier-ignore
     maten: [
@@ -727,7 +733,7 @@ const hap = () => {
     min: true,
     zijden: [w, h, x, y, h],
     // x en y staan niet in de figuur, maar samen zijn ze de zijde min de diameter.
-    zijdenTekst: (m) => [`De zijde met de halve cirkel heeft nog ${m(w)} - ${m(b)} = ${m(x + y)} aan rechte stukken.`, [w, h, h, x + y]], // prettier-ignore
+    zijdenTekst: (m, e) => [`De zijde met de halve cirkel heeft nog ${m(w)} - ${m(b)} = ${m(x + y)} ${e} aan rechte stukken.`, [w, h, h, x + y]], // prettier-ignore
     lijn: [b],
   };
 };
@@ -744,7 +750,7 @@ const staart = () => {
     r,
     deel: 1 / 4,
     zijden: [a + r, a, r],
-    zijdenTekst: (m) => [`De langste zijde is ${m(a)} + ${m(r)} = ${m(a + r)}.`, [a + r, a, r]], // prettier-ignore
+    zijdenTekst: (m, e) => [`De langste zijde is ${m(a)} + ${m(r)} = ${m(a + r)} ${e}.`, [a + r, a, r]], // prettier-ignore
     lijn: [r],
   };
 };
@@ -764,7 +770,7 @@ const kwart = () => {
 const half = () => {
   const r = ri(5, 25) / 2;
   return {
-    groot: ['een podium', 'een zwembad'],
+    groot: ['een podium', 'een bloembed'],
     klein: ['een deurmat', 'een dakraam'],
     p: [[r, 0], [-r, 0, r]], // prettier-ignore
     maten: [{ van: [-r, 0], tot: [r, 0], naar: [0, -1] }],
@@ -830,7 +836,7 @@ function metBogen() {
       RF('Oppervlakte:', opp, n, vierkant(e)),
       { ...RF('Omtrek:', omtrek, n, naam(e)), br: true },
     ],
-    [restZin, zijden] = v.zijdenTekst ? v.zijdenTekst(m) : [null, v.zijden],
+    [restZin, zijden] = v.zijdenTekst ? v.zijdenTekst(m, e) : [null, v.zijden],
     verschil = v.min ? '-' : '+',
     totOpp = v.rechthoek
       ? [
@@ -859,7 +865,7 @@ function metBogen() {
           ]
         : []),
       ...[
-        v.eerst && v.eerst(m),
+        v.eerst && v.eerst(m, e),
         v.deel === 1 / 4
           ? `De straal is ${g(r)} ${e}, en de diameter is 2 * ${g(r)} = ${g(D)} ${e}.`
           : `De diameter is ${g(D)} ${e}, dus de straal is ${g(D)} : 2 = ${g(r)} ${e}.`,
@@ -978,7 +984,7 @@ export default {
       p: [
         'Draait een wiel één keer helemaal rond, dan heet dat een {{=omwenteling|omwenteling}}. Het wiel rolt dan precies zijn omtrek vooruit.',
         'De afstand is dus het aantal omwentelingen keer de omtrek. Andersom deel je de afstand door de omtrek. Zorg dat ze dezelfde eenheid hebben.',
-        'Ligt er iets op een vaste afstand om een cirkel heen, zoals een hek om een vijver, dan komt die afstand er aan beide kanten bij. De diameter wordt dus twee keer die afstand groter.',
+        'Ligt er iets op een vaste afstand om een cirkel heen, zoals een bank om een boom, dan komt die afstand er aan beide kanten bij. De diameter wordt dus twee keer die afstand groter.',
       ],
       ex: {
         q: TM(
@@ -992,10 +998,10 @@ export default {
       },
       ex2: {
         q: TM(
-          'Een ronde kuil heeft een diameter van 8 m. Er staat een hek omheen, overal 3 m van de rand. Hoe lang is het hek? Rond af op 1 decimaal.',
+          'Een ronde draaimolen heeft een diameter van 8 m. Er is een touw omheen gespannen, overal 3 m van de rand. Hoe lang is het touw? Rond af op 1 decimaal.',
         ),
         steps: [
-          'De diameter van het hek is 8 + 2 * 3 = 14 m.',
+          'De diameter van de cirkel van het touw is 8 + 2 * 3 = 14 m.',
           `omtrek = π * 14 = ${eind(PI * 14, 1, 'm')}`,
         ].map(HM),
       },
