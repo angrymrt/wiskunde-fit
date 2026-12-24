@@ -816,8 +816,8 @@ export default {
     {
       t: 'Middelpunt, straal en diameter',
       p: [
-        'Een cirkel bestaat uit alle punten die dezelfde afstand hebben tot één punt: het middelpunt. Die afstand heet de straal.',
-        'Een diameter (of middellijn) is een lijnstuk van de cirkel door het middelpunt naar de overkant. Een diameter is 2 keer zo lang als de straal.',
+        'Een cirkel bestaat uit alle punten die dezelfde afstand hebben tot één punt: het middelpunt. Die afstand heet de {{=straal|straal}}.',
+        'Een {{=diameter|diameter}} (of middellijn) is een lijnstuk van de cirkel door het middelpunt naar de overkant. Een diameter is 2 keer zo lang als de straal.',
         'Een stuk van de cirkel zelf heet een cirkelboog.',
         T(
           'Je beschrijft een cirkel met het middelpunt en de straal, zoals: cirkel met middelpunt M en straal 3 cm. Of met een diameter, zoals: cirkel met diameter AB.',

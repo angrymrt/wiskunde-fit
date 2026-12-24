@@ -530,6 +530,98 @@ export const WOORDEN = {
       'De stapgrootte tussen de getallen op een as. Als de getallen steeds met 10 omhooggaan, is de schaal 10.',
     onderwerp: 'misleidende-statistiek',
   },
+  'schaal-model': {
+    naam: 'schaal',
+    uitleg:
+      'Hoeveel keer zo klein een model of kaart is. Bij schaal 1 : 30 is 1 cm in het model 30 cm in werkelijkheid.',
+    onderwerp: 'lengtes-en-eenheden',
+  },
+  omtrek: {
+    naam: 'omtrek',
+    uitleg: 'De lengte van de hele rand van een figuur, dus alle zijden bij elkaar opgeteld.',
+    onderwerp: 'omtrek-en-oppervlakte',
+  },
+  oppervlakte: {
+    naam: 'oppervlakte',
+    uitleg:
+      'Hoe groot het vlak binnen de rand van een figuur is. Je meet het in bijvoorbeeld vierkante meters.',
+    onderwerp: 'omtrek-en-oppervlakte',
+  },
+  hectare: {
+    naam: 'hectare',
+    uitleg:
+      'Een andere naam voor een vierkante hectometer: zo groot als een vierkant met zijden van 100 meter.',
+    onderwerp: 'omtrek-en-oppervlakte',
+  },
+  are: {
+    naam: 'are',
+    uitleg:
+      'Een andere naam voor een vierkante decameter: zo groot als een vierkant met zijden van 10 meter.',
+    onderwerp: 'omtrek-en-oppervlakte',
+  },
+  straal: {
+    naam: 'straal',
+    uitleg:
+      'De afstand van het middelpunt van een cirkel tot de cirkel. De straal is de helft van de diameter.',
+    onderwerp: 'cirkel',
+  },
+  diameter: {
+    naam: 'diameter',
+    uitleg:
+      'De afstand van de ene kant van een cirkel naar de overkant, door het middelpunt. De diameter is 2 keer de straal.',
+    onderwerp: 'cirkel',
+  },
+  pi: {
+    naam: 'pi (π)',
+    uitleg:
+      'Een vast getal, ongeveer 3,14159. De omtrek van elke cirkel is π keer zo lang als de diameter. Je rekenmachine heeft er een toets voor.',
+    onderwerp: 'rekenen-aan-de-cirkel',
+  },
+  omwenteling: {
+    naam: 'omwenteling',
+    uitleg: 'Eén keer helemaal ronddraaien. Een wiel rolt dan precies zijn omtrek vooruit.',
+    onderwerp: 'rekenen-aan-de-cirkel',
+  },
+  inhoud: {
+    naam: 'inhoud',
+    uitleg:
+      'Hoeveel ruimte er in een ruimtefiguur zit. Je meet het in bijvoorbeeld kubieke centimeters of in liters.',
+    onderwerp: 'inhoud',
+  },
+  liter: {
+    naam: 'liter',
+    uitleg:
+      'Een eenheid van inhoud, vooral voor vloeistoffen. 1 liter is precies 1 kubieke decimeter: een kubus van 1 decimeter bij 1 decimeter bij 1 decimeter.',
+    onderwerp: 'inhoud',
+  },
+  'oppervlakte-balk': {
+    naam: 'oppervlakte van een balk',
+    uitleg: 'De oppervlakte van alle zijvlakken samen. Dat is ook de oppervlakte van de uitslag.',
+    onderwerp: 'inhoud',
+  },
+  aanzicht: {
+    naam: 'aanzicht',
+    uitleg:
+      'Een tekening van wat je ziet als je recht van één kant kijkt. Van voren heet dat het vooraanzicht.',
+    onderwerp: 'aanzichten',
+  },
+  bovenaanzicht: {
+    naam: 'bovenaanzicht',
+    uitleg: 'Wat je ziet als je recht van boven kijkt. Je ziet dan niet hoe hoog iets is.',
+    onderwerp: 'aanzichten',
+  },
+  zijaanzicht: {
+    naam: 'zijaanzicht',
+    uitleg:
+      'Wat je ziet als je recht van opzij kijkt. Bij het rechter zijaanzicht sta je rechts, bij het linker zijaanzicht links.',
+    onderwerp: 'aanzichten',
+  },
+  hoogtegetal: {
+    naam: 'hoogtegetal',
+    uitleg:
+      'Een getal in een vierkantje van het bovenaanzicht. Het zegt hoeveel blokjes daar op elkaar staan.',
+    onderwerp: 'aanzichten',
+  },
   procentpunt: {
     naam: 'procentpunt',
     uitleg:

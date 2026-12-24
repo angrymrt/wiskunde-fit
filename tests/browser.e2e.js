@@ -460,7 +460,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     assert.equal(new URL(p.url()).pathname, '/meetkunde');
     // Een domein wacht op de hoofdstukken van de boeken (#206).
     await p.waitForSelector('h1:text-is("Meetkunde")');
-    assert.equal(await p.locator('main a.par').count(), 25);
+    assert.equal(await p.locator('main a.par').count(), 30);
     assert.ok(await p.$('main a[href="/methode-indeling/getal-en-ruimte-13-havo-3"]'));
     await p.screenshot({ path: `${shotDir}domein.png`, fullPage: true });
     // Ook als je meteen op een domein binnenkomt, staan de intro's van de onderwerpen er nadat de pagina
@@ -469,7 +469,7 @@ test('kruimelpad, menu en meldingen wijzen de weg', { timeout: 120_000 }, async 
     await koud.goto(`${siteUrl}meetkunde`, { waitUntil: 'networkidle' });
     await koud.waitForFunction(() => window.wiskundefit);
     const notes = await koud.$$eval('main .par-note', (n) => n.map((x) => x.textContent.trim()));
-    assert.equal(notes.length, 25);
+    assert.equal(notes.length, 30);
     assert.ok(
       notes.every((t) => t && !t.includes('undefined')),
       notes.join(' | '),
@@ -5014,7 +5014,8 @@ const LIMITS = {
   // Hoofdstuk 5 van havo/vwo 1 (#398) voegt vraagsoorten toe: Cijfers is 11,1 kB met 365 vraagsoorten, dus de grens ging van 11 naar 11,5.
   // Hoofdstuk 6 van havo/vwo 1 (#437) bracht het op 397 vraagsoorten: Cijfers is 11,7 kB, dus de grens ging van 11,5 naar 12.
   // De niet-gedekte stof (#446) bracht het op 423 vraagsoorten: Cijfers is 12,1 kB, dus de grens ging van 12 naar 12,5.
-  page: { sent: 12.5, why: 'een vooraf gebouwde pagina' },
+  // Met Aanzichten (#456) zijn het 447 vraagsoorten: Cijfers is 12,6 kB, dus de grens ging van 12,5 naar 13.
+  page: { sent: 13, why: 'een vooraf gebouwde pagina' },
   // Alleen Zo maken we de vragen: alle 184 vraagsoorten en drie roosters staan erin (10,1 kB, dus de grens ging van 10 naar 10,5).
   // Rekenen met breuken (#244) voegde er zes toe (nu 200 vraagsoorten): 10,6 kB, dus de grens ging van 10,5 naar 11.
   // De puzzels (#262) voegden er vijf toe (nu 220 vraagsoorten): 11,1 kB, dus de grens ging van 11 naar 11,5.
@@ -5026,8 +5027,9 @@ const LIMITS = {
   // Met Hoekensom van een driehoek (#400) erbij is het 15,1 kB, dus de grens ging van 15 naar 15,5.
   // Hoofdstuk 6 van havo/vwo 1 (#438) bracht het op 407 vraagsoorten: 15,7 kB, dus de grens ging van 15,5 naar 16.
   // Met Twee grafieken zelf tekenen (#291) is het 16,0 kB, dus de grens ging van 16 naar 16,5.
+  // Hoofdstuk 7 van havo/vwo 1 (#272) bracht het op 448 vraagsoorten: net boven 16,5 kB, dus de grens ging van 16,5 naar 17.
   lijst: {
-    sent: 16.5,
+    sent: 17,
     why: 'de pagina met alle vraagsoorten; groeit met elke vraagsoort (H5 havo 3, #101)',
   },
   shell: { sent: 2.5, why: 'een schil of de 404-pagina' },
@@ -5080,7 +5082,9 @@ const LIMITS = {
   // Hoofdstuk 6 van havo/vwo 1 (#438): met Kwadratische formules en Parabolen tekenen en aflezen in de catalogus is het 86,4 kB, dus de grens ging van 86 naar 87.
   // Vraagsoort 431 en het nakijken van de precieze breuk (#391) brachten het in GitHub net boven 35,0 kB verstuurd, dus
   // de grens ging van 35 naar 35,5. Het eerste bezoek groeit met elke vraagsoort door zijn nummer in de catalogus.
-  start: { sent: 35.5, own: 87, why: 'de code bij het eerste bezoek' },
+  // Hoofdstuk 7 van havo/vwo 1 (#272) voegt vijf onderwerpen toe: met Lengtes en eenheden is het 87,1 kB, dus
+  // de grens ging van 87 naar 89.
+  start: { sent: 35.5, own: 89, why: 'de code bij het eerste bezoek' },
   // De tellen voor de pagina Cijfers (src/js/cijfers-data.js). Dit bestand groeit met elke week aan
   // tellen en valt niet onder de code bij het eerste bezoek. Wordt het te groot, dan moet de build de
   // cijfers beperken of in delen splitsen. Nu is het 5,4 kB zelf en 1,0 kB verstuurd (vier dagen
@@ -5093,7 +5097,8 @@ const LIMITS = {
   // Hoofdstuk 5 van havo/vwo 1 (#400) bracht het met vraagsoort 384 op 24,0 kB: de grens ging van 24 naar 25 kB.
   // Hoofdstuk 6 van havo/vwo 1 (#437) bracht het verstuurd net boven 7 kB (7,01 kB verstuurd, 24,75 kB zelf): die grens ging van 7 naar 7,5 kB.
   // Met vraagsoort 405 tot en met 414 (#438) is het 25,05 kB zelf: de grens ging van 25 naar 26 kB.
-  scherm: { sent: 7.5, own: 26, why: 'een scherm in een eigen bestand' },
+  // Rekenen aan de cirkel (#454) bracht het op 438 vraagsoorten en net boven 26 kB zelf: die grens ging van 26 naar 27 kB.
+  scherm: { sent: 7.5, own: 27, why: 'een scherm in een eigen bestand' },
   // Goniometrie in de ruimte (#374) is met een punt op een ribbe en genummerde hoeken het grootste onderwerp: 14,3 kB verstuurd, dus de grens ging van 14 naar 15 kB.
   topic: { sent: 15, own: 40, why: 'de code van een onderwerp' },
   // De figuren voor ruimtefiguren (src/js/ruimtefiguren.js en ruimte.js, #232) worden door vier onderwerpen gedeeld en

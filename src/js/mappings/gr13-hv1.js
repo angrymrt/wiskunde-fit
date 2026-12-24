@@ -1,5 +1,5 @@
 // Getal & Ruimte, 13e editie, havo/vwo 1. De koppelingen komen uit de titels en de generatoren.
-// Hoofdstuk 1 en 2 zijn gemaakt met de foto's van het boek erbij, hoofdstuk 3 tot en met 6 met een samenvatting van de werkwijze (#283, #269, #270, #271).
+// Hoofdstuk 1 en 2 zijn gemaakt met de foto's van het boek erbij, hoofdstuk 3 tot en met 7 met een samenvatting van de werkwijze (#283, #269, #270, #271, #272).
 // Een paragraaf die niet helemaal is gedekt of nog niet met het boek is vergeleken, staat op deels.
 export default {
   id: 'gr13-hv1',
@@ -8,7 +8,7 @@ export default {
   edition: 13,
   level: 'havo/vwo',
   year: 1,
-  note: 'Hoofdstuk 1 tot en met 6 zijn gemaakt met dit boek erbij. De andere vragen zijn gemaakt voor havo 3 en nog niet (helemaal) met dit boek vergeleken.',
+  note: 'Hoofdstuk 1 tot en met 7 zijn gemaakt met dit boek erbij. De andere vragen zijn gemaakt voor havo 3 en nog niet (helemaal) met dit boek vergeleken.',
   // De leerboeken komen uit de webshop van Noordhoff, de FLEX-boeken uit de bestandsnamen bij Noordhoff.
   books: [
     {
@@ -236,11 +236,35 @@ export default {
       part: 'deel 2',
       description: 'Lengte, oppervlakte en inhoud',
       paragraphs: [
-        ['7.1', 'Lengtes en eenheden'],
-        ['7.2', 'Oppervlakte berekenen'],
-        ['7.3', 'Rekenen aan de cirkel'],
-        ['7.4', 'Inhoud berekenen'],
-        ['7.5', 'Een ruimtefiguur van verschillende kanten bekijken'],
+        [
+          '7.1',
+          'Lengtes en eenheden',
+          [433, 434, 435, 436],
+          'deels',
+          'Met een liniaal meten op een kaart of in een tekening kun je hier niet oefenen. De maten staan er al bij.',
+        ],
+        [
+          '7.2',
+          'Oppervlakte berekenen',
+          [437, 438, 439, 440, 441],
+          'deels',
+          'De oppervlakte van een grillig gebied schatten kun je hier niet oefenen.',
+        ],
+        [
+          '7.3',
+          'Rekenen aan de cirkel',
+          [442, 443, 444, 445],
+          'deels',
+          'Rekenen met snelheid en tijd, waarbij je eerst zelf de afstand uitrekent, kun je hier niet oefenen.',
+        ],
+        ['7.4', 'Inhoud berekenen', [446, 447, 448, 449, 450, 455]],
+        [
+          '7.5',
+          'Een ruimtefiguur van verschillende kanten bekijken',
+          [451, 452, 453, 454],
+          'deels',
+          'Zelf een aanzicht tekenen en met een liniaal in een aanzicht meten kun je hier niet oefenen.',
+        ],
       ],
     },
     {
