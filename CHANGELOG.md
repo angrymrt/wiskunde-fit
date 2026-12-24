@@ -10,7 +10,7 @@ De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een gesl
   - Lengtes en eenheden: omrekenen, optellen en aftrekken, en rekenen met schaal.
   - Omtrek en oppervlakte: op roosterpapier, met rechthoeken en met figuren die je in stukken verdeelt.
   - Rekenen aan de cirkel: omtrek, oppervlakte, omwentelingen, ringen en figuren met halve cirkels.
-  - Inhoud: eenheden omrekenen, de inhoud en oppervlakte van een balk, en water en verpakkingen.
+  - Inhoud: eenheden omrekenen, de inhoud en oppervlakte van een balk, en rekenen met water, verpakkingen en regen.
   - Aanzichten: het goede aanzicht kiezen, rekenen met hoogtegetallen en werkelijke maten uit een tekening.
 
 ## 1.46.0

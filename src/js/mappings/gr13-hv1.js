@@ -257,13 +257,7 @@ export default {
           'deels',
           'Onderzoeksopdrachten, zoals over tandwielen of de versnellingen van een fiets, kun je hier niet doen.',
         ],
-        [
-          '7.4',
-          'Inhoud berekenen',
-          [446, 447, 448, 449, 450],
-          'deels',
-          'Rekenen met neerslag, in mm regen of in liter per vierkante meter, kun je hier nog niet oefenen.',
-        ],
+        ['7.4', 'Inhoud berekenen', [446, 447, 448, 449, 450, 455]],
         [
           '7.5',
           'Een ruimtefiguur van verschillende kanten bekijken',

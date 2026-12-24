@@ -1,6 +1,6 @@
 // Onderwerp: Inhoud (#455). Inhoudseenheden omrekenen, ook tussen kubieke eenheden en liters, inhouden optellen,
-// de inhoud en de oppervlakte van een balk, en rekenen met waterhoogte en vullen. Vraaggeneratoren staan bovenaan,
-// de uitleg en de lijst met vraagsoorten onderaan.
+// de inhoud en de oppervlakte van een balk, en rekenen met waterhoogte, vullen en neerslag. Vraaggeneratoren staan
+// bovenaan, de uitleg en de lijst met vraagsoorten onderaan.
 //
 // Zoals in de methode: het rijtje km³ tot en met mm³ met × 1000 en : 1000 per stap, het rijtje l, dl, cl, ml met
 // × 10 en : 10, en 1 l = 1 dm³ en 1 ml = 1 cm³ als verbinding. De oppervlakte van een balk is die van de uitslag.
@@ -957,11 +957,329 @@ function wanddikte() {
 
 const s450vullen = () => pick([waterhoogte, waterhoogte, stijging, vullen, vullen, wanddikte])();
 
+// --- 455 Rekenen met neerslag ---
+
+// Waar de regen op valt: op is de hele naam, kort hoe het daarna heet, en l en b zijn de kleinste en de grootste
+// maat, in halve meters.
+const NATTE_VLAKKEN = [
+  { op: 'het platte dak van een foodtruck', kort: 'het dak', l: [8, 14], b: [4, 5] },
+  { op: 'het zeil boven een podium', kort: 'het zeil', l: [12, 28], b: [8, 18] },
+  { op: 'het platte dak van een kippenhok', kort: 'het dak', l: [4, 10], b: [3, 6] },
+  { op: 'het dek van een vlot', kort: 'het dek', l: [6, 16], b: [4, 10] },
+  { op: 'het platte dak van een bushokje', kort: 'het dak', l: [6, 12], b: [3, 5] },
+];
+// Grote terreinen, in hele meters. Daar vraagt de site kubieke meters.
+const TERREINEN = [
+  { op: 'een skatebaan', kort: 'de skatebaan', l: [24, 60], b: [12, 30] },
+  { op: 'een wei met ezels', kort: 'de wei', l: [40, 95], b: [25, 60] },
+  { op: 'het binnenplein van een kasteel', kort: 'het plein', l: [30, 70], b: [20, 45] },
+];
+const BUIEN = ['Tijdens een onweersbui', 'In één nacht', 'Op een herfstdag'];
+// De regen in tienden van een millimeter: een heel getal, of een getal met één decimaal.
+const regen = () => (coin() ? ri(4, 38) * 10 : ri(21, 385));
+
+const PER_M2 = '1 mm regen is 1 l water op elke m^2, want 1 m^2 = 100 dm^2 en 1 mm = 0,01 dm, en 100 * 0,01 = 1 dm^3 = 1 l.'; // prettier-ignore
+const MM_HINT =
+  '1 millimeter regen betekent dat er op elke vierkante meter 1 liter water valt. Bereken eerst hoeveel vierkante meter het is.';
+const MM_FOUT =
+  'Kijk nog eens naar het omrekenen: 1 millimeter regen op 1 vierkante meter is precies 1 liter. Reken dus met de oppervlakte in vierkante meter.';
+const vlakStap = (l, b, A) => `oppervlakte = ${g(l)} * ${g(b)} = ${g(A)} m^2`;
+// Een vlak uit de lijst met regen erop. In een vraag heeft het aantal liter hoogstens één decimaal.
+const kiesRegen = (s, klopt = () => true) =>
+  until(
+    () => {
+      const l = ri(...s.l) / 2,
+        b = ri(...s.b) / 2,
+        mm = regen() / 10,
+        A = keer(l, b);
+      return { l, b, mm, A, liter: keer(A, mm) };
+    },
+    (r) => r.b <= r.l && near(r.liter, rd(r.liter, 1)) && klopt(r),
+  );
+// Controle: het water is een balk van l bij b en zo hoog als de regen, in kubieke millimeters.
+const regenLiter = (l, b, mm) => (l * 1000 * (b * 1000) * mm) / IN_MM3.l;
+
+function regenNaarLiter() {
+  const s = pick(NATTE_VLAKKEN),
+    { l, b, mm, A, liter } = kiesRegen(s),
+    perM2 = pick([false, false, true]);
+  return {
+    q: TL(
+      `${pick(BUIEN)} valt er ${perM2 ? `${g(mm)} l regen per m^2` : `${g(mm)} mm regen`} op ${s.op}. ${s.kort.replace('het', 'Het')} is een rechthoek van ${g(l)} m bij ${g(b)} m. Hoeveel ${term(L)} water valt er op ${s.kort}?`,
+    ),
+    fields: [F('Water:', liter, 'liter')],
+    hint: perM2
+      ? 'Je weet hoeveel liter er op elke vierkante meter valt. Bereken eerst hoeveel vierkante meter het is.'
+      : MM_HINT,
+    steps: [
+      vlakStap(l, b, A),
+      ...(perM2 ? [] : [PER_M2]),
+      `Er valt ${g(A)} * ${g(mm)} = ${g(liter)} l water op ${s.kort}.`,
+    ].map(HL),
+    traps: [
+      trap(
+        'regen-vergeten',
+        'Dit is de oppervlakte in vierkante meter. Doe die nog keer het aantal liter per vierkante meter.',
+        miss(0, [A], liter, 1e-9),
+      ),
+      trap(
+        'een-zijde-gebruikt',
+        'Je hebt maar één maat van de rechthoek gebruikt. Bereken eerst de oppervlakte: lengte keer breedte.',
+        miss(0, [keer(l, mm), keer(b, mm)], liter, 1e-9),
+      ),
+      trap(
+        'omtrek-gebruikt',
+        'Je hebt de maten van de rechthoek opgeteld. Regen valt op de hele oppervlakte, dus je doet lengte keer breedte.',
+        miss(0, [keer(l + b, mm), keer(2, l + b, mm)], liter, 1e-9),
+      ),
+      trap(
+        'gedeeld-in-plaats-van-keer',
+        'Je hebt gedeeld. Op elke vierkante meter valt evenveel water, dus je moet vermenigvuldigen.',
+        miss(0, [A / mm, mm / A], liter, 0.0051),
+      ),
+      trap(
+        'neerslag-verkeerd-omgerekend',
+        perM2
+          ? 'Je hoeft hier niets om te rekenen: de regen is al in liter per vierkante meter.'
+          : MM_FOUT,
+        miss(0, nullen(liter, [-3, -2, -1, 1, 2, 3]), liter, 1e-9),
+      ),
+    ].filter(Boolean),
+    v: () => near(regenLiter(l, b, mm), liter, 1e-6),
+  };
+}
+
+function regenNaarKuub() {
+  const s = pick(TERREINEN),
+    { l, b, mm } = until(
+      () => ({ l: ri(...s.l), b: ri(...s.b), mm: ri(4, 38) }),
+      (r) => r.b <= r.l && (r.l * r.b * r.mm) % 10 === 0,
+    ),
+    A = l * b,
+    liter = A * mm,
+    ans = tien(liter, -3);
+  return {
+    q: TL(
+      `${pick(BUIEN)} valt er ${mm} mm regen op ${s.op}. ${s.kort.replace(/^./, (c) => c.toUpperCase())} is een rechthoek van ${l} m bij ${b} m. Hoeveel m^3 water valt er op ${s.kort}?`,
+    ),
+    fields: [F('Water:', ans, 'kubieke meter')],
+    hint: `${MM_HINT} Reken daarna de liters om: 1 kubieke meter is 1000 liter.`,
+    steps: [
+      vlakStap(l, b, A),
+      PER_M2,
+      `Er valt ${g(A)} * ${mm} = ${g(liter)} l water op ${s.kort}.`,
+      ...omrekenen(liter, L, M3),
+    ].map(HL),
+    traps: [
+      trap(
+        'antwoord-in-andere-eenheid',
+        'Dit is het aantal liter. Reken het nog om naar kubieke meter: 1 kubieke meter is 1000 liter.',
+        miss(0, [liter], ans, 1e-9),
+      ),
+      trap(
+        'regen-vergeten',
+        'Dit is de oppervlakte in vierkante meter. Doe die nog keer de hoogte van de regen.',
+        miss(0, [A], ans, 1e-9),
+      ),
+      trap(
+        'een-zijde-gebruikt',
+        'Je hebt maar één maat van de rechthoek gebruikt. Bereken eerst de oppervlakte: lengte keer breedte.',
+        miss(0, [l * mm, b * mm, tien(l * mm, -3), tien(b * mm, -3)], ans, 1e-9),
+      ),
+      trap(
+        'neerslag-verkeerd-omgerekend',
+        'Kijk nog eens naar het omrekenen: 1 millimeter regen op 1 vierkante meter is 1 liter, en 1000 liter is 1 kubieke meter.',
+        miss(0, nullen(ans, [-3, -2, -1, 1, 2]), ans, 1e-9),
+      ),
+    ].filter(Boolean),
+    v: () => near(regenLiter(l, b, mm) / 1000, ans, 1e-6),
+  };
+}
+
+function literNaarRegen() {
+  const s = pick(NATTE_VLAKKEN),
+    { l, b, mm, A, liter } = kiesRegen(s);
+  return {
+    q: TL(
+      `${pick(BUIEN)} valt er ${g(liter)} ${term(L)} regen op ${s.op}. ${s.kort.replace('het', 'Het')} is een rechthoek van ${g(l)} m bij ${g(b)} m. Hoeveel mm regen is er gevallen?`,
+    ),
+    fields: [F('Regen:', mm, 'millimeter')],
+    hint: 'Bereken eerst hoeveel vierkante meter het is. Reken dan uit hoeveel liter er op 1 vierkante meter valt. Elke liter op een vierkante meter is 1 millimeter regen.',
+    steps: [
+      vlakStap(l, b, A),
+      `Op elke m^2 valt ${g(liter)} : ${g(A)} = ${g(mm)} l.`,
+      PER_M2,
+      `Er is dus ${g(mm)} mm regen gevallen.`,
+    ].map(HL),
+    traps: [
+      trap(
+        'keer-in-plaats-van-gedeeld',
+        'Je hebt vermenigvuldigd. Je weet al hoeveel liter er in totaal valt, dus voor 1 vierkante meter moet je delen.',
+        miss(0, [keer(liter, A)], mm, 1e-9),
+      ),
+      trap(
+        'omgekeerd-gedeeld',
+        'Je hebt andersom gedeeld. Deel het aantal liter door de oppervlakte.',
+        miss(0, [A / liter], mm, 0.0051),
+      ),
+      trap(
+        'een-zijde-gebruikt',
+        'Je hebt maar door één maat van de rechthoek gedeeld. Deel door de oppervlakte, dus door lengte keer breedte.',
+        miss(0, [liter / l, liter / b], mm, 0.0051),
+      ),
+      trap(
+        'omtrek-gebruikt',
+        'Je hebt de maten van de rechthoek opgeteld. Regen valt op de hele oppervlakte, dus je deelt door lengte keer breedte.',
+        miss(0, [liter / (l + b), liter / (2 * (l + b))], mm, 0.0051),
+      ),
+      trap(
+        'neerslag-verkeerd-omgerekend',
+        MM_FOUT,
+        miss(0, nullen(mm, [-3, -2, -1, 1, 2, 3]), mm, 1e-9),
+      ),
+    ].filter(Boolean),
+    v: () => near(regenLiter(l, b, mm), liter, 1e-6),
+  };
+}
+
+// Al het water van een dak loopt in een ton waar al iets in zit. De ton is precies vol na mm regen.
+const DAKJES = NATTE_VLAKKEN.filter((s) => s.kort === 'het dak');
+const TONNEN = [120, 150, 180, 200, 250, 300, 350, 400, 500];
+function tonVullen() {
+  const s = pick(DAKJES),
+    ton = pick(TONNEN),
+    { l, b, mm, A, liter } = kiesRegen(
+      s,
+      (r) => Number.isInteger(r.liter) && r.liter >= 30 && r.liter <= ton - 10,
+    ),
+    al = ton - liter;
+  return {
+    q: TL(
+      `Het regenwater van ${s.op} loopt in een ton. Het dak is een rechthoek van ${g(l)} m bij ${g(b)} m. In de ton past ${ton} ${term(L)} en er zit al ${al} ${term(L)} in. Hoeveel mm regen moet er vallen tot de ton precies vol is?`,
+    ),
+    fields: [F('Regen:', mm, 'millimeter')],
+    hint: 'Bereken eerst hoeveel liter er nog bij kan in de ton. Verdeel die liters over de vierkante meters van het dak. Elke liter op een vierkante meter is 1 millimeter regen.',
+    steps: [
+      `Er kan nog ${ton} - ${al} = ${g(liter)} l bij.`,
+      vlakStap(l, b, A),
+      `Op elke m^2 moet ${g(liter)} : ${g(A)} = ${g(mm)} l vallen.`,
+      PER_M2,
+      `Er moet dus ${g(mm)} mm regen vallen.`,
+    ].map(HL),
+    traps: [
+      trap(
+        'water-in-de-ton-vergeten',
+        'Er zit al water in de ton. Bereken eerst hoeveel liter er nog bij kan.',
+        miss(0, [ton / A], mm, 0.0051),
+      ),
+      trap(
+        'verkeerde-hoeveelheid-gedeeld',
+        'Je hebt gerekend met het water dat al in de ton zit. Het gaat om het water dat er nog bij kan.',
+        miss(0, [al / A], mm, 0.0051),
+      ),
+      trap(
+        'alleen-de-liters',
+        'Dit is het aantal liter dat er nog bij kan. Deel dat nog door de oppervlakte van het dak.',
+        miss(0, [liter], mm, 1e-9),
+      ),
+      trap(
+        'keer-in-plaats-van-gedeeld',
+        'Je hebt vermenigvuldigd. Je weet al hoeveel liter er in totaal bij moet, dus voor 1 vierkante meter moet je delen.',
+        miss(0, [keer(liter, A)], mm, 1e-9),
+      ),
+      trap(
+        'een-zijde-gebruikt',
+        'Je hebt maar door één maat van het dak gedeeld. Deel door de oppervlakte, dus door lengte keer breedte.',
+        miss(0, [liter / l, liter / b], mm, 0.0051),
+      ),
+      trap(
+        'neerslag-verkeerd-omgerekend',
+        MM_FOUT,
+        miss(0, nullen(mm, [-3, -2, -1, 1, 2, 3]), mm, 1e-9),
+      ),
+    ].filter(Boolean),
+    // Controle: het water dat al in de ton zit en de regen samen zijn precies de hele ton.
+    v: () => near(al + regenLiter(l, b, mm), ton, 1e-6),
+  };
+}
+
+// Al het water van een dak loopt in een lege bak met een bodem van p bij q cm. Hoe hoog staat het?
+function bakVullen() {
+  const s = pick(DAKJES),
+    r = until(
+      () => ({
+        l: ri(...s.l) / 2,
+        b: ri(...s.b) / 2,
+        mm: ri(4, 38),
+        p: ri(8, 15) * 10,
+        q: ri(5, 10) * 10,
+      }),
+      ({ l, b, mm, p, q }) => {
+        const h = (l * b * mm * 1000) / (p * q);
+        return b <= l && q <= p && h >= 5 && h <= 60 && near(h, rd(h, 1));
+      },
+    ),
+    { l, b, mm, p, q } = r,
+    A = keer(l, b),
+    liter = keer(A, mm),
+    bodem = p * q,
+    V = tien(liter, 3),
+    h = rd(V / bodem, 1);
+  return {
+    q: TL(
+      `Er valt ${mm} mm regen op ${s.op}. Het dak is een rechthoek van ${g(l)} m bij ${g(b)} m. Al het water loopt in een lege bak in de vorm van een balk. De bodem van de bak is van binnen ${p} cm bij ${q} cm. Hoeveel cm hoog staat het water in de bak?`,
+    ),
+    fields: [F('Hoogte:', h, 'centimeter')],
+    hint: 'Bereken eerst hoeveel liter water er op het dak valt: 1 millimeter regen is 1 liter op elke vierkante meter. Reken dat om naar kubieke centimeter en deel door de oppervlakte van de bodem van de bak.',
+    steps: [
+      `oppervlakte dak = ${g(l)} * ${g(b)} = ${g(A)} m^2`,
+      PER_M2,
+      `Er valt ${g(A)} * ${mm} = ${g(liter)} l water op het dak.`,
+      ...omrekenen(liter, L, DM3),
+      ...omrekenen(liter, DM3, CM3),
+      `oppervlakte bodem = ${p} * ${q} = ${g(bodem)} cm^2`,
+      `hoogte = ${g(V)} : ${g(bodem)} = ${g(h)} cm`,
+    ].map(HL),
+    traps: [
+      trap(
+        'alleen-de-liters',
+        'Dit is het aantal liter water. Reken nog uit hoe hoog dat water in de bak staat.',
+        miss(0, [liter], h, 1e-9),
+      ),
+      trap(
+        'hoogte-van-de-regen',
+        'De regen komt van het hele dak, en de bak is veel kleiner. Het water staat in de bak dus hoger dan de regen op het dak.',
+        miss(0, [mm, mm / 10], h, 1e-9),
+      ),
+      trap(
+        'liter-niet-omgerekend',
+        'Reken de liters eerst om naar kubieke centimeter: 1 liter is 1000 kubieke centimeter. Daarna deel je door de oppervlakte van de bodem.',
+        miss(0, [liter / bodem], h, 1e-4),
+      ),
+      trap(
+        'door-een-zijde-gedeeld',
+        'Je hebt maar door één maat van de bodem gedeeld. Deel door de oppervlakte van de bodem, dus door lengte keer breedte.',
+        miss(0, [V / p, V / q], h, 0.0051),
+      ),
+      trap(
+        'neerslag-verkeerd-omgerekend',
+        'Kijk nog eens naar het omrekenen: 1 millimeter regen op 1 vierkante meter is 1 liter, en 1 liter is 1000 kubieke centimeter.',
+        miss(0, nullen(h, [-2, -1, 1, 2]), h, 1e-9),
+      ),
+    ].filter(Boolean),
+    // Controle: het dak is zoveel keer zo groot als de bodem, en zoveel keer zo hoog staat het water.
+    v: () => near(((l * b * 1e4) / (p * q)) * (mm / 10), h, 1e-6),
+  };
+}
+
+const s455neerslag = () =>
+  pick([regenNaarLiter, regenNaarLiter, regenNaarKuub, literNaarRegen, literNaarRegen, tonVullen, bakVullen])(); // prettier-ignore
+
 export default {
   slug: 'inhoud',
   title: 'Inhoud',
   intro:
-    'De inhoud van een ruimtefiguur is hoeveel ruimte erin zit. Hier reken je inhouden om, zoals kubieke meter naar liter, en bereken je de inhoud en de oppervlakte van een balk. Ook reken je uit hoe hoog water in een bak staat en hoe vaak je iets kunt vullen.',
+    'De inhoud van een ruimtefiguur is hoeveel ruimte erin zit. Hier reken je inhouden om, zoals kubieke meter naar liter, en bereken je de inhoud en de oppervlakte van een balk. Ook reken je uit hoe hoog water in een bak staat, hoe vaak je iets kunt vullen en hoeveel liter regen er op een dak valt.',
   description:
     'Inhoud van een balk berekenen, m³, dm³ en cm³ omrekenen naar liter, en de oppervlakte van een balk. Gratis oefenen met uitleg en hints.',
   videos: {},
@@ -971,6 +1289,7 @@ export default {
     [448, 'Inhoud van een balk', s448balk],
     [449, 'Oppervlakte van een balk', s449oppervlakte],
     [450, 'Rekenen met inhoud', s450vullen],
+    [455, 'Rekenen met neerslag', s455neerslag],
   ],
   learn: [
     {
@@ -1084,6 +1403,37 @@ export default {
         ].map(HL),
       },
       watch: 'Reken liters eerst om naar kubieke centimeter als de maten in centimeter zijn.',
+    },
+    {
+      t: 'Rekenen met neerslag',
+      p: [
+        'Neerslag, zoals regen, meet je in millimeter. Dat is hoe hoog het water zou staan als niets wegloopt.',
+        PL(PER_M2),
+        PL('Van mm naar liter: doe de oppervlakte in m^2 keer het aantal mm.'),
+        PL('Van liter naar mm: deel het aantal liter door de oppervlakte in m^2.'),
+      ],
+      ex: {
+        q: TL(
+          'Op een tennistafel van 2,5 m bij 1,5 m valt 8 mm regen. Hoeveel liter water valt er op de tafel?',
+        ),
+        steps: [
+          'oppervlakte = 2,5 * 1,5 = 3,75 m^2',
+          '8 mm regen is 8 l op elke m^2.',
+          'Er valt 3,75 * 8 = 30 l water op de tafel.',
+        ].map(HL),
+      },
+      ex2: {
+        q: TL(
+          'Op een zonnescherm van 4 m bij 3 m is 54 l regen gevallen. Hoeveel mm regen is dat?',
+        ),
+        steps: [
+          'oppervlakte = 4 * 3 = 12 m^2',
+          'Op elke m^2 valt 54 : 12 = 4,5 l.',
+          'Er is dus 4,5 mm regen gevallen.',
+        ].map(HL),
+      },
+      watch:
+        'Reken met de oppervlakte in vierkante meter. Alleen dan is 1 millimeter regen 1 liter.',
     },
   ],
 };

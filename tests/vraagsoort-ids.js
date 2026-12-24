@@ -449,4 +449,5 @@ export default {
   452: 's452hoogtegetallen',
   453: 's453veranderen',
   454: 's454werkelijk',
+  455: 's455neerslag',
 };
