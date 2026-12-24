@@ -56,6 +56,9 @@ const VOORKANT_LINKS =
 
 // --- 451 Welk aanzicht hoort erbij? ---
 
+// Wat de leerling van een keuze ziet: de figuur zonder de beschrijving.
+const tekening = (f) => f.replace(/ aria-label="[^"]*"/, '');
+
 // De foute keuzes: [id van de valkuil, figuur, bericht].
 function fouteKolommen(h, kant) {
   const goed = kant === 'voor' ? vanVoren(h) : vanRechts(h),
@@ -151,10 +154,13 @@ function s451kiezen() {
             3,
           )
         : kolommenFig(ks, 3, 3),
-    // Elke figuur één keer: twee fouten kunnen dezelfde figuur geven. Eerst de echte leerlingfouten, dan de figuren
-    // met één verschil. Van elke soort fout komt er zo hoogstens één, tenzij er te weinig zijn.
+    // Elke tekening één keer: twee fouten kunnen dezelfde vierkantjes geven, ook met een andere beschrijving. Eerst
+    // de echte leerlingfouten, dan de figuren met één verschil. Van elke soort fout komt er zo hoogstens één, tenzij
+    // er te weinig zijn.
     fout = (kant === 'boven' ? fouteVloeren(h) : fouteKolommen(h, kant)).filter(
-      ([, f], i, alle) => f !== goed && alle.findIndex((a) => a[1] === f) === i,
+      ([, f], i, alle) =>
+        tekening(f) !== tekening(goed) &&
+        alle.findIndex((a) => tekening(a[1]) === tekening(f)) === i,
     ),
     vast = fout.filter(([id]) => !/verkeerd|vergeten/.test(id)),
     klein = shuffle(fout.filter((f) => !vast.includes(f))),
@@ -204,7 +210,8 @@ function s451kiezen() {
         (goed.match(/class="sf"/g) || []).length === bedekt.size &&
         (kant === 'boven' || zelfdeSet(bedekt, uitKolommen(ks))) &&
         keuzes.length === 3 &&
-        keuzes.every((k) => k[1] !== goed)
+        // Geen twee van de vier tekeningen zien er hetzelfde uit.
+        new Set([goed, ...keuzes.map((k) => k[1])].map(tekening)).size === 4
       );
     },
   };
@@ -581,11 +588,11 @@ const IN_MM = { [M]: 1000, [DM]: 100, [CM]: 10, [MM]: 1 };
 // millimeter, en ns zijn de schalen waarbij het ding een gewone grootte heeft. Met 1 : 10 zou het antwoord soms
 // hetzelfde getal zijn als in de tekening.
 const DINGEN = [
-  { een: 'een springschans voor steppen', ding: 'de schans', schuin: 'de schuine plank', muur: null, ns: [20, 25, 30, 40], klein: false },
-  { een: 'een standaard met een zonnepaneel', ding: 'de standaard', schuin: 'het zonnepaneel', muur: null, ns: [25, 30, 40], klein: false },
-  { een: 'een kweekbak met een schuine glasplaat', ding: 'de kweekbak', schuin: 'de glasplaat', muur: [12, 20], ns: [20, 25, 30], klein: false },
-  { een: 'een schuilhok voor egels', ding: 'het schuilhok', schuin: 'het schuine dak', muur: [12, 20], ns: [12, 15], klein: true },
-  { een: 'een berging voor afvalcontainers', ding: 'de berging', schuin: 'het schuine dak', muur: [18, 25], ns: [40, 50], klein: false },
+  { een: 'een springschans voor steppen', ding: 'de schans', schuin: 'de schuine plank', muur: null, ns: [16, 18, 24, 32], klein: false },
+  { een: 'een standaard met een zonnepaneel', ding: 'de standaard', schuin: 'het zonnepaneel', muur: null, ns: [24, 35, 45], klein: false },
+  { een: 'een kweekbak met een schuine glasplaat', ding: 'de kweekbak', schuin: 'de glasplaat', muur: [12, 20], ns: [18, 22, 24], klein: false },
+  { een: 'een schuilhok voor egels', ding: 'het schuilhok', schuin: 'het schuine dak', muur: [12, 20], ns: [14, 16], klein: true },
+  { een: 'een klimblok in een sporthal', ding: 'het klimblok', schuin: 'de schuine klimwand', muur: [18, 25], ns: [35, 45], klein: false },
 ]; // prettier-ignore
 // Het schuine vlak van opzij, in millimeter: [diep, omhoog, schuin]. Dat zijn rechthoekige driehoeken met hele zijden,
 // zodat de maten in de tekening precies kloppen.
@@ -753,12 +760,14 @@ function s454werkelijk() {
 
 // --- Uitleg ---
 
+// Het bouwwerk van de eerste twee voorbeelden. Elke stapel en elke lege plek is te zien (allesZichtbaar).
 const VOORBEELD = [
-  [1, 0, 2],
-  [3, 1, 0],
+  [1, 0, 1],
+  [3, 2, 0],
 ];
 const HOK = { breed: 30, diep: 24, omhoog: 10, schuin: 26, muur: 15 };
 
+export { VOORBEELD };
 export default {
   slug: 'aanzichten',
   title: 'Aanzichten',
@@ -787,8 +796,8 @@ export default {
         q: `${TM('Hoe hoog zijn de kolommen in het vooraanzicht?')}${bouwFig(VOORBEELD, { u: 26 })}`,
         steps: [
           'Links staat een stapel van 1 met daarachter een stapel van 3. Je ziet hoogte 3.',
-          'In het midden staat alleen achteraan een stapel, van 1. Je ziet hoogte 1.',
-          'Rechts staat alleen vooraan een stapel, van 2. Je ziet hoogte 2.',
+          'In het midden staat alleen achteraan een stapel, van 2. Je ziet hoogte 2.',
+          'Rechts staat alleen vooraan een stapel, van 1. Je ziet hoogte 1.',
           H(kolommenFig(vanVoren(VOORBEELD), 3, 3)),
         ],
       },
@@ -807,8 +816,8 @@ export default {
         q: `${TM('Hoeveel blokjes zijn het? En hoe hoog zijn de kolommen in het rechter zijaanzicht?')}${hoogteFig(VOORBEELD, { u: 32 })}`,
         steps: [
           `Aantal blokjes: ${VOORBEELD.flat().filter(Boolean).join(' + ')} = ${totaal(VOORBEELD)}.`,
-          'Rechter zijaanzicht: de voorste rij is links. Het grootste getal daar is 2.',
-          'In de achterste rij is het grootste getal 3. De hoogtes zijn dus 2 en 3.',
+          'Rechter zijaanzicht: de voorste rij is links. Het grootste getal daar is 1.',
+          'In de achterste rij is het grootste getal 3. De hoogtes zijn dus 1 en 3.',
         ],
       },
       watch: 'Tel voor een aanzicht de getallen achter elkaar niet op. Neem het grootste getal.',
@@ -841,16 +850,16 @@ export default {
       t: 'Werkelijke maten uit een aanzicht',
       p: [
         PM(
-          'Een tekening met aanzichten heeft vaak een {{schaal-model|schaal}}. Bij schaal 1 : 20 is alles in werkelijkheid 20 keer zo groot. Je rekent dus: werkelijke maat = maat in het aanzicht * 20. Reken daarna de eenheid om.',
+          'Een tekening met aanzichten heeft vaak een {{schaal-model|schaal}}. Bij schaal 1 : 18 is alles in werkelijkheid 18 keer zo groot. Je rekent dus: werkelijke maat = maat in het aanzicht * 18. Reken daarna de eenheid om.',
         ),
         'Een schuine lijn heeft alleen zijn ware lengte in het aanzicht waarin je er recht tegenaan kijkt. In de andere aanzichten lijkt hij korter.',
       ],
       ex: {
-        q: `${TM('Dit is een voederhok op schaal 1 : 20, met de maten in cm. Hoe lang is het schuine dak in werkelijkheid? Geef je antwoord in m.')}${aanzichtenFig({ ...HOK, eenheid: 'centimeter', toon: (mm) => g(mm / 10), w: 214 })}`,
+        q: `${TM('Dit is een voederhok op schaal 1 : 18, met de maten in cm. Hoe lang is het schuine dak in werkelijkheid? Geef je antwoord in m.')}${aanzichtenFig({ ...HOK, eenheid: 'centimeter', toon: (mm) => g(mm / 10), w: 214 })}`,
         steps: [
           'Het dak heeft alleen in het zijaanzicht zijn ware lengte: 2,6 cm.',
-          '2,6 * 20 = 52 cm',
-          lengteOm(52, CM, M),
+          '2,6 * 18 = 46,8 cm',
+          lengteOm(46.8, CM, M),
         ].map(HM),
       },
       watch:

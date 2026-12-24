@@ -4,9 +4,28 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { allesZichtbaar, bouwFig, hoogteFig, kolommenFig } from '../src/js/blokfiguren.js';
 import { withSeed } from '../src/js/math.js';
-import aanzichten from '../src/js/topics/aanzichten.js';
+import aanzichten, { VOORBEELD } from '../src/js/topics/aanzichten.js';
 
 const label = (svg) => svg.match(/aria-label="([^"]*)"/)[1];
+
+test('in het voorbeeld van de uitleg is elke stapel en elke lege plek te zien', () => {
+  assert.ok(allesZichtbaar(VOORBEELD));
+  // Het bouwwerk in de uitleg is dat voorbeeld, en geen ander.
+  const bouwwerken = aanzichten.learn.flatMap(
+    (l) => l.ex.q.match(/<svg[^>]*aria-label="Bouwwerk[\s\S]*?<\/svg>/g) || [],
+  );
+  assert.deepEqual(bouwwerken, [bouwFig(VOORBEELD, { u: 26 })]);
+});
+
+test('de vier keuzes bij 451 zien er allemaal anders uit', () => {
+  const [, , maak] = aanzichten.skills.find(([id]) => id === 451);
+  // Seed 55 gaf een vooraanzicht dat er precies zo uitzag als het goede bovenaanzicht.
+  for (let seed = 0; seed < 3000; seed++) {
+    const { mc } = withSeed(seed, maak),
+      tekeningen = mc.opts.map((f) => f.replace(/ aria-label="[^"]*"/, ''));
+    assert.equal(new Set(tekeningen).size, 4, `seed ${seed}`);
+  }
+});
 
 test('allesZichtbaar keurt een bouwwerk met een verborgen plek af', () => {
   // Een trap die naar achteren oploopt, verbergt niets.
