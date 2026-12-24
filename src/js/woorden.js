@@ -582,6 +582,23 @@ export const WOORDEN = {
     uitleg: 'Eén keer helemaal ronddraaien. Een wiel rolt dan precies zijn omtrek vooruit.',
     onderwerp: 'rekenen-aan-de-cirkel',
   },
+  inhoud: {
+    naam: 'inhoud',
+    uitleg:
+      'Hoeveel ruimte er in een ruimtefiguur zit. Je meet het in bijvoorbeeld kubieke centimeters of in liters.',
+    onderwerp: 'inhoud',
+  },
+  liter: {
+    naam: 'liter',
+    uitleg:
+      'Een eenheid van inhoud, vooral voor vloeistoffen. 1 liter is precies 1 kubieke decimeter: een kubus van 1 decimeter bij 1 decimeter bij 1 decimeter.',
+    onderwerp: 'inhoud',
+  },
+  'oppervlakte-balk': {
+    naam: 'oppervlakte van een balk',
+    uitleg: 'De oppervlakte van alle zijvlakken samen. Dat is ook de oppervlakte van de uitslag.',
+    onderwerp: 'inhoud',
+  },
   procentpunt: {
     naam: 'procentpunt',
     uitleg:

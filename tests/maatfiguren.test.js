@@ -6,6 +6,7 @@ import { maatFig, randZin, randPunten, cirkel } from '../src/js/maatfiguren.js';
 import { withSeed } from '../src/js/math.js';
 import onderwerp from '../src/js/topics/omtrek-en-oppervlakte.js';
 import cirkels from '../src/js/topics/rekenen-aan-de-cirkel.js';
+import inhoud from '../src/js/topics/inhoud.js';
 
 const getallen = (s) => s.match(/-?[\d.]+/g).map(Number);
 // De punten van een pad met L en A. Een boog in een SVG met sweep 0 gaat op het scherm tegen de klok in. Met y omlaag
@@ -76,21 +77,23 @@ test('de maten in de figuren van Omtrek en oppervlakte raken niets', () => {
       }
 });
 
-test('de maten in de figuren van Rekenen aan de cirkel raken niets', () => {
-  for (const [id, , maak] of cirkels.skills)
-    for (let seed = 0; seed < 1000; seed++) {
-      const q = withSeed(seed, maak),
-        extra = q.steps.map((s) => s.h).filter((h) => h?.startsWith('<svg'));
-      [q.fig, ...extra]
-        .filter(Boolean)
-        .forEach((f) => assertLeesbaar(f, `vraag ${id}, seed ${seed}`));
-    }
-  for (const { ex, ex2 } of cirkels.learn)
-    for (const { q } of [ex, ex2].filter(Boolean)) {
-      const svg = q.match(/<svg.*<\/svg>/)?.[0];
-      if (svg) assertLeesbaar(svg, 'een voorbeeld');
-    }
-});
+for (const o of [cirkels, inhoud])
+  test(`de maten in de figuren van ${o.title} raken niets`, () => {
+    for (const [id, , maak] of o.skills)
+      for (let seed = 0; seed < 1000; seed++) {
+        const q = withSeed(seed, maak),
+          extra = q.steps.map((s) => s.h).filter((h) => h?.startsWith('<svg'));
+        [q.fig, ...extra]
+          .filter(Boolean)
+          .forEach((f) => assertLeesbaar(f, `vraag ${id}, seed ${seed}`));
+      }
+    for (const { ex, ex2 } of o.learn)
+      for (const { q, steps } of [ex, ex2].filter(Boolean))
+        for (const h of [q, ...steps.map((s) => s.h || '')]) {
+          const svg = h.match(/<svg.*<\/svg>/)?.[0];
+          if (svg) assertLeesbaar(svg, 'een voorbeeld');
+        }
+  });
 
 test('een cirkel en een halve cirkel worden een boog met de goede kant naar buiten', () => {
   const grootte = (p) => {

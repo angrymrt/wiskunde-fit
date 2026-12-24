@@ -440,4 +440,9 @@ export default {
   443: 's443omwentelingen',
   444: 's444oppervlakte',
   445: 's445ringen',
+  446: 's446omrekenen',
+  447: 's447optellen',
+  448: 's448balk',
+  449: 's449oppervlakte',
+  450: 's450vullen',
 };
