@@ -5018,8 +5018,8 @@ const LIMITS = {
   // Hoofdstuk 6 van havo/vwo 1 (#437) bracht het op 397 vraagsoorten: Cijfers is 11,7 kB, dus de grens ging van 11,5 naar 12.
   // De niet-gedekte stof (#446) bracht het op 423 vraagsoorten: Cijfers is 12,1 kB, dus de grens ging van 12 naar 12,5.
   // Met Aanzichten (#456) zijn het 447 vraagsoorten: Cijfers is 12,6 kB, dus de grens ging van 12,5 naar 13.
-  // Hoofdstuk 8 van havo 3 (#104): de pagina Cijfers is 13,0 kB en net boven de grens, dus die ging van 13 naar 14.
-  page: { sent: 14, why: 'een vooraf gebouwde pagina' },
+  // Hoofdstuk 8 van havo 3 (#104): de pagina Cijfers is 13,0 kB en net boven de grens, dus die ging van 13 naar 13,5.
+  page: { sent: 13.5, why: 'een vooraf gebouwde pagina' },
   // Alleen Zo maken we de vragen: alle 184 vraagsoorten en drie roosters staan erin (10,1 kB, dus de grens ging van 10 naar 10,5).
   // Rekenen met breuken (#244) voegde er zes toe (nu 200 vraagsoorten): 10,6 kB, dus de grens ging van 10,5 naar 11.
   // De puzzels (#262) voegden er vijf toe (nu 220 vraagsoorten): 11,1 kB, dus de grens ging van 11 naar 11,5.
