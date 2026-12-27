@@ -21,6 +21,7 @@ import topSnijpunten from './top-en-snijpunten-van-een-parabool.js';
 import parabolenEnLijnen from './snijpunten-van-een-parabool-en-een-lijn.js';
 import verschuiven from './parabolen-verschuiven.js';
 import groei from './exponentiele-groei.js';
+import periodiek from './periodieke-verbanden.js';
 import vergelijkingen from './lineaire-vergelijkingen.js';
 import ongelijkheden from './lineaire-ongelijkheden.js';
 import tweeVariabelen from './vergelijkingen-met-twee-variabelen.js';
@@ -166,6 +167,7 @@ const DOMAINS = [
       parabolenEnLijnen,
       verschuiven,
       groei,
+      periodiek,
     ],
   },
   {
@@ -257,6 +259,7 @@ const PREREQUISITES = new Map([
   [parabolenEnLijnen, [topSnijpunten, kwVergelijkingen, snijpunten]],
   [verschuiven, [topSnijpunten]],
   [groei, [procenten, rekenen, opstellen]],
+  [periodiek, [grafiekenLezen]],
   [ongelijkheden, [vergelijkingen, snijpunten]],
   [tweeVariabelen, [lijnen]],
   [kwVergelijkingen, [ontbinden, vergelijkingen]],

@@ -762,6 +762,29 @@ export const WOORDEN = {
       'Een rechthoek binnen in een balk of kubus, door twee ribben die schuin tegenover elkaar liggen, zoals ACGE in balk ABCD.EFGH. Er liggen twee ruimtediagonalen in.',
     onderwerp: 'goniometrie-in-de-ruimte',
   },
+  periodiek: {
+    naam: 'periodiek verband',
+    uitleg: 'Een verband waarbij de grafiek zich steeds op dezelfde manier herhaalt.',
+    onderwerp: 'periodieke-verbanden',
+  },
+  periode: {
+    naam: 'periode',
+    uitleg:
+      'De kortste tijd waarna een periodieke grafiek zich herhaalt, bijvoorbeeld van een top tot de volgende top.',
+    onderwerp: 'periodieke-verbanden',
+  },
+  evenwichtsstand: {
+    naam: 'evenwichtsstand',
+    uitleg:
+      'De stand precies midden tussen de hoogste en de laagste stand van een periodieke grafiek.',
+    onderwerp: 'periodieke-verbanden',
+  },
+  amplitude: {
+    naam: 'amplitude',
+    uitleg:
+      'Het verschil tussen de hoogste stand en de evenwichtsstand van een periodieke grafiek.',
+    onderwerp: 'periodieke-verbanden',
+  },
 };
 
 // De lijst "Woorden in dit onderwerp" onder de uitleg, als HTML. De build zet hem in de vooraf
