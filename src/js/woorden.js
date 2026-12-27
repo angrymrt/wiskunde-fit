@@ -785,6 +785,23 @@ export const WOORDEN = {
       'Het verschil tussen de hoogste stand en de evenwichtsstand van een periodieke grafiek.',
     onderwerp: 'periodieke-verbanden',
   },
+  machtsverband: {
+    naam: 'machtsverband',
+    uitleg: 'Een verband met een formule als y = ax² of y = ax³, waarbij a niet 0 is.',
+    onderwerp: 'machtsverbanden',
+  },
+  'punt-van-symmetrie': {
+    naam: 'punt van symmetrie',
+    uitleg:
+      'Een punt waar je een figuur een halve slag om kunt draaien, zodat je weer dezelfde figuur krijgt. Bij de grafiek van y = ax³ is dat O.',
+    onderwerp: 'machtsverbanden',
+  },
+  derdemachtswortel: {
+    naam: 'derdemachtswortel',
+    uitleg:
+      'De derdemachtswortel van een getal is het getal dat tot de derde macht dat getal geeft. Zo is de derdemachtswortel van 343 gelijk aan 7, want 7³ = 343. Hij bestaat ook van een negatief getal.',
+    onderwerp: 'machtsverbanden',
+  },
 };
 
 // De lijst "Woorden in dit onderwerp" onder de uitleg, als HTML. De build zet hem in de vooraf

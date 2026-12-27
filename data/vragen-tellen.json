@@ -1966,6 +1966,24 @@
     "467": {
       "aantal": 57240,
       "exact": true
+    },
+    "468": {
+      "aantal": 1200,
+      "exact": true
+    },
+    "469": {
+      "aantal": 6497,
+      "ondergrens": true,
+      "exact": false
+    },
+    "470": {
+      "aantal": 1595928,
+      "ondergrens": true,
+      "exact": false
+    },
+    "471": {
+      "aantal": 12404,
+      "exact": true
     }
   }
 }

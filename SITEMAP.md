@@ -2,7 +2,7 @@
 
 Dit bestand wordt gemaakt door `scripts/sitemap-md.js` uit `src/js/routes.js` en `src/js/pages.js`. Wijzig het niet met de hand: draai `node scripts/sitemap-md.js`. `npm test` faalt als het niet meer klopt.
 
-209 adressen in totaal, waarvan 122 vooraf gebouwd en in `sitemap.xml`. De rest is een schil met `noindex`.
+211 adressen in totaal, waarvan 123 vooraf gebouwd en in `sitemap.xml`. De rest is een schil met `noindex`.
 
 ## De adresboom
 
@@ -13,7 +13,7 @@ flowchart LR
   mapping["<b>Methode-indeling</b><br/>/methode-indeling/‹methode-indeling›"]
   hoofdstuk["<b>Hoofdstuk</b><br/>/methode-indeling/‹methode-indeling›/hoofdstuk-‹n›"]
   domain["<b>Domein (7)</b><br/>/‹domein›"]
-  topic["<b>Onderwerp, uitleg (82)</b><br/>/‹onderwerp›"]
+  topic["<b>Onderwerp, uitleg (83)</b><br/>/‹onderwerp›"]
   topicoefen["<b>Onderwerp, oefenen</b><br/>/‹onderwerp›/oefenen"]
   stof["<b>Mijn stof</b><br/>/mijn-stof"]
   stofoefen["<b>Mijn stof, oefenen</b><br/>/mijn-stof/oefenen"]
@@ -36,8 +36,8 @@ In elk blokje staat de soort pagina dik en daaronder het adres. De pijlen volgen
 | --- | --- | --- | --- | --- |
 | Home | `/` | 1 | ja | ui/home.js |
 | Domein | `/<domein>` | 7 | ja | ui/home.js |
-| Onderwerp, met uitleg | `/<onderwerp>` | 82 | ja | ui/topic.js |
-| Onderwerp, oefenen | `/<onderwerp>/oefenen` | 82 | nee, noindex | ui/topic.js, ui/question-form.js |
+| Onderwerp, met uitleg | `/<onderwerp>` | 83 | ja | ui/topic.js |
+| Onderwerp, oefenen | `/<onderwerp>/oefenen` | 83 | nee, noindex | ui/topic.js, ui/question-form.js |
 | Kies uit je boek | `/methode-indeling` | 1 | ja | ui/stof.js |
 | Methode-indeling | `/methode-indeling/<methode-indeling>` | 4 | ja | ui/stof.js |
 | Hoofdstuk | `/methode-indeling/<methode-indeling>/hoofdstuk-<n>` | 22 | ja | ui/stof.js |
@@ -48,7 +48,7 @@ In elk blokje staat de soort pagina dik en daaronder het adres. De pijlen volgen
 
 Hoofdmenu: Home (/), Mijn stof (/mijn-stof), Proeftoets (/proeftoets). Per menupunt:
 
-- Menu home: 172 pagina’s
+- Menu home: 174 pagina’s
 - Menu stof: 29 pagina’s
 - Zonder menupunt: 5 pagina’s
 - Menu toets: 3 pagina’s
@@ -190,7 +190,7 @@ Per domein de onderwerpen in de volgorde van de site, met het adres van de uitle
 - Breuken met letters: `/breuken-met-letters`
 - Wortels herleiden: `/wortels-herleiden`
 
-### Formules en grafieken (`/formules-en-grafieken`, 18 onderwerpen)
+### Formules en grafieken (`/formules-en-grafieken`, 19 onderwerpen)
 
 - Coördinaten en assenstelsels: `/coordinaten-en-assenstelsels`
 - Grafieken lezen en tekenen: `/grafieken-lezen-en-tekenen`
@@ -210,6 +210,7 @@ Per domein de onderwerpen in de volgorde van de site, met het adres van de uitle
 - Parabolen verschuiven: `/parabolen-verschuiven`
 - Exponentiële groei: `/exponentiele-groei`
 - Periodieke verbanden: `/periodieke-verbanden`
+- Machtsverbanden: `/machtsverbanden`
 
 ### Vergelijkingen en ongelijkheden (`/vergelijkingen-en-ongelijkheden`, 8 onderwerpen)
 

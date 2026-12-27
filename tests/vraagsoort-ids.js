@@ -462,4 +462,8 @@ export default {
   465: 's465stand',
   466: 's466verder',
   467: 's467vaak',
+  468: 's468grafiek',
+  469: 's469machten',
+  470: 's470oplossen',
+  471: 's471kubus',
 };
