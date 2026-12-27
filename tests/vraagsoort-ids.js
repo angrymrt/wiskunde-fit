@@ -450,4 +450,12 @@ export default {
   453: 's453veranderen',
   454: 's454werkelijk',
   455: 's455neerslag',
+  456: 's456formule',
+  457: 's457waarde',
+  458: 's458toename',
+  459: 's459grens',
+  460: 's460procent',
+  461: 's461overMeer',
+  462: 's462soort',
+  463: 's463tabelformule',
 };

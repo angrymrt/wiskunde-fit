@@ -20,6 +20,7 @@ import kwadratisch from './kwadratische-functies.js';
 import topSnijpunten from './top-en-snijpunten-van-een-parabool.js';
 import parabolenEnLijnen from './snijpunten-van-een-parabool-en-een-lijn.js';
 import verschuiven from './parabolen-verschuiven.js';
+import groei from './exponentiele-groei.js';
 import vergelijkingen from './lineaire-vergelijkingen.js';
 import ongelijkheden from './lineaire-ongelijkheden.js';
 import tweeVariabelen from './vergelijkingen-met-twee-variabelen.js';
@@ -143,7 +144,7 @@ const DOMAINS = [
     slug: 'formules-en-grafieken',
     name: 'Formules en grafieken',
     intro:
-      'Een formule zegt hoe twee hoeveelheden samenhangen, en een grafiek laat dat zien. Hier lees je grafieken bij een verhaal af, reken je met formules, ook met een kwadraat, teken je rechte lijnen en parabolen en stel je zelf een formule op. Ook bereken je waar twee lijnen elkaar snijden, en werk je met parabolen: de top, de snijpunten met de assen en met een lijn, en verschuiven.',
+      'Een formule zegt hoe twee hoeveelheden samenhangen, en een grafiek laat dat zien. Hier lees je grafieken bij een verhaal af, reken je met formules, ook met een kwadraat, teken je rechte lijnen en parabolen en stel je zelf een formule op. Ook bereken je waar twee lijnen elkaar snijden, en werk je met parabolen: de top, de snijpunten met de assen en met een lijn, en verschuiven. Bij exponentiële groei reken je met een hoeveelheid die steeds met hetzelfde getal wordt vermenigvuldigd.',
     description:
       'Formules en grafieken oefenen: lineaire formules, snijpunten, de top van een parabool en verschuiven. Gratis met uitleg, hints en uitwerkingen.',
     color: 'blue',
@@ -164,6 +165,7 @@ const DOMAINS = [
       topSnijpunten,
       parabolenEnLijnen,
       verschuiven,
+      groei,
     ],
   },
   {
@@ -254,6 +256,7 @@ const PREREQUISITES = new Map([
   [topSnijpunten, [kwadratisch, kwVergelijkingen]],
   [parabolenEnLijnen, [topSnijpunten, kwVergelijkingen, snijpunten]],
   [verschuiven, [topSnijpunten]],
+  [groei, [procenten, rekenen, opstellen]],
   [ongelijkheden, [vergelijkingen, snijpunten]],
   [tweeVariabelen, [lijnen]],
   [kwVergelijkingen, [ontbinden, vergelijkingen]],

@@ -6,30 +6,8 @@
 // ontbrekend getal bij een verhaal, zoals een recept, staat daar al als Verhaalsom.
 import { graph } from '../figures.js';
 import { ri, pick, coin, shuffle, until, gcd, near, d, ap } from '../math.js';
-import { F, H, MC, euro, miss, trap } from './shared.js';
-import { T, esc } from '../typeset.js';
-
-// Een verhoudingstabel zoals in de methode: vooraan de namen van de rijen, en tussen twee kolommen
-// boven en onder een pijl met × of :. rijen is een lijst van [naam, ...vakjes]; zonder namen is de
-// naam ''. boven[i] en onder[i] staan tussen kolom i + 1 en i + 2, zoals '× 4', of '' zonder pijl.
-// Elke kolom bestaat uit twee halve kolommen, zodat een pijl van het midden van de ene kolom naar
-// het midden van de volgende loopt. Een schermlezer leest de pijl als "bovenste rij, van kolom 1 naar kolom 2: × 4".
-function vtp(rijen, boven = [], onder = []) {
-  const n = rijen[0].length - 1,
-    namen = rijen.some((r) => r[0]),
-    kop = namen ? '<td></td>' : '',
-    pijl = (p, i, kant) =>
-      p
-        ? `<span class="pijl"><span class="sr">${kant} van kolom ${i + 1} naar kolom ${i + 2}: </span>${esc(p)}</span>`
-        : '',
-    pijlen = (ps, kant) =>
-      ps.some(Boolean)
-        ? `<tr class="p">${kop}<td></td>${Array.from({ length: n - 1 }, (_, i) => `<td colspan="2">${pijl(ps[i], i, kant)}</td>`).join('')}<td></td></tr>`
-        : '',
-    rij = ([naam, ...vakjes]) =>
-      `<tr>${namen ? `<th scope="row">${T(naam)}</th>` : ''}${vakjes.map((c) => `<td class="k" colspan="2">${T(String(c))}</td>`).join('')}</tr>`;
-  return `<div class="scroll" tabindex="0"><table class="vtp">${pijlen(boven, 'bovenste rij,')}${rijen.map(rij).join('')}${pijlen(onder, 'onderste rij,')}</table></div>`;
-}
+import { F, H, MC, euro, miss, trap, vtp } from './shared.js';
+import { T } from '../typeset.js';
 
 // Of de getallen in v dezelfde verhouding hebben als die in w, allemaal groter dan 0.
 const zelfdeVerhouding = (v, w) =>

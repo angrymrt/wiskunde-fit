@@ -727,6 +727,29 @@ export const WOORDEN = {
       'De drie hoeken van een driehoek zijn samen 180°. Weet je twee hoeken, dan reken je zo de derde uit.',
     onderwerp: 'hoekensom-van-een-driehoek',
   },
+  'exponentiele-groei': {
+    naam: 'exponentiële groei',
+    uitleg:
+      'Groei waarbij je de hoeveelheid per tijdseenheid steeds met hetzelfde getal vermenigvuldigt. Is dat getal kleiner dan 1, dan neemt de hoeveelheid af.',
+    onderwerp: 'exponentiele-groei',
+  },
+  groeifactor: {
+    naam: 'groeifactor',
+    uitleg:
+      'Het getal waarmee je bij exponentiële groei per tijdseenheid vermenigvuldigt. In N = 60 · 1,3ᵗ is de groeifactor 1,3.',
+    onderwerp: 'exponentiele-groei',
+  },
+  beginhoeveelheid: {
+    naam: 'beginhoeveelheid',
+    uitleg: 'De hoeveelheid op het moment t = 0. In N = 60 · 1,3ᵗ is de beginhoeveelheid 60.',
+    onderwerp: 'exponentiele-groei',
+  },
+  'lineaire-groei': {
+    naam: 'lineaire groei',
+    uitleg:
+      'Groei waarbij er per tijdseenheid steeds evenveel bij komt, of steeds evenveel af gaat.',
+    onderwerp: 'exponentiele-groei',
+  },
   ruimtediagonaal: {
     naam: 'ruimtediagonaal',
     uitleg:
