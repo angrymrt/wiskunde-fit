@@ -221,7 +221,7 @@ test('een hoofdstuk heeft een pagina als je er iets uit kunt oefenen (#25)', () 
       assert.ok(titleFor(view).startsWith(`Hoofdstuk ${c.number}: ${c.description} oefenen`));
       titels.add(titleFor(view));
     }
-  assert.equal(titels.size, 21, 'elke titel is anders');
+  assert.equal(titels.size, 22, 'elke titel is anders');
   // Een hoofdstuk zonder pagina toont de 404, en dan ook de titel van de 404.
   assert.match(
     titleFor({ name: 'hoofdstuk', id: 'gr13-havo3', number: '8' }),

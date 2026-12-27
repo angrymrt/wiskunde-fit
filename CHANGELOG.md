@@ -2,6 +2,17 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.47.0
+
+### Nieuw
+
+- **Lengte, oppervlakte en inhoud.** Hoofdstuk 7 van havo/vwo 1 (Getal & Ruimte, 13e editie) staat erbij, met vijf nieuwe onderwerpen:
+  - Lengtes en eenheden: omrekenen, optellen en aftrekken, en rekenen met schaal.
+  - Omtrek en oppervlakte: op roosterpapier, met rechthoeken en met figuren die je in stukken verdeelt.
+  - Rekenen aan de cirkel: omtrek, oppervlakte, omwentelingen, ringen en figuren met halve cirkels.
+  - Inhoud: eenheden omrekenen, de inhoud en oppervlakte van een balk, en rekenen met water, verpakkingen en regen.
+  - Aanzichten: het goede aanzicht kiezen, rekenen met hoogtegetallen en werkelijke maten uit een tekening.
+
 ## 1.46.0
 
 ### Nieuw

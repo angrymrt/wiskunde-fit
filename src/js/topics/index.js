@@ -61,6 +61,11 @@ import soortenHoeken from './soorten-hoeken-en-graden.js';
 import hoekenMeten from './hoeken-meten-en-tekenen.js';
 import hoekenBerekenen from './hoeken-berekenen-bij-snijdende-lijnen.js';
 import hoekensom from './hoekensom-van-een-driehoek.js';
+import lengteEenheden from './lengtes-en-eenheden.js';
+import omtrekOppervlakte from './omtrek-en-oppervlakte.js';
+import rekenenCirkel from './rekenen-aan-de-cirkel.js';
+import inhoud from './inhoud.js';
+import aanzichten from './aanzichten.js';
 import rekenvolgorde from './rekenvolgorde.js';
 import breuken from './breuken.js';
 import rekenenMetBreuken from './rekenen-met-breuken.js';
@@ -204,6 +209,11 @@ const DOMAINS = [
       hoekenMeten,
       hoekenBerekenen,
       hoekensom,
+      lengteEenheden,
+      omtrekOppervlakte,
+      rekenenCirkel,
+      inhoud,
+      aanzichten,
       pythagoras,
       verhoudingen,
       gelijkvormig,
@@ -278,6 +288,11 @@ const PREREQUISITES = new Map([
   [hoekenMeten, [soortenHoeken]],
   [hoekenBerekenen, [soortenHoeken]],
   [hoekensom, [hoekenBerekenen]],
+  [lengteEenheden, [decimaleGetallen]],
+  [omtrekOppervlakte, [lengteEenheden, vierkantRechthoek]],
+  [rekenenCirkel, [omtrekOppervlakte, cirkel]],
+  [inhoud, [omtrekOppervlakte, kubusBalk]],
+  [aanzichten, [lengteEenheden, blokjes]],
   [breuken, [rekenvolgorde]],
   [rekenenMetBreuken, [breuken]],
   [negatief, [rekenvolgorde]],

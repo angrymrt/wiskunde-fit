@@ -4,15 +4,11 @@
 // getallen met een komma, ≈ bij een afgeronde uitkomst en grote getallen met een spatie per drie
 // cijfers.
 import { ri, pick, coin, near, rd, isNice, d, until } from '../math.js';
-import { F, RF, H, euro, group, dots, miss, trap, vast } from './shared.js';
+import { F, RF, H, TM, HM, PM, euro, group, dots, miss, trap, vast } from './shared.js';
 import { T } from '../typeset.js';
 
 // Een getal met een komma, en vanaf 10 000 een spatie per drie cijfers.
 const g = (x) => group(d(x));
-// T zet een losse letter cursief, als variabele. Hier is m altijd de eenheid meter, dus rechtop.
-const TM = (s) => T(s).replace(/<span class="v">m<\/span>/g, 'm');
-// Een stap van de uitwerking met de eenheid meter.
-const HM = (s) => H(TM(s));
 // De zin bij een vraag over geld die je moet afronden.
 const centen = (fs) => (fs.some((f) => f.round != null) ? ' Rond af op centen.' : '');
 // Een aantal dat niet heel is, maar wel bij de deling hoort: de leerling heeft niet afgerond.
@@ -909,9 +905,6 @@ function s277stappen() {
     hint: 'Schrijf bij elke stap op wat je uitrekent. Rond pas aan het eind af. Een bedrag rond je af op centen, en een aantal op een heel getal dat in het verhaal past.',
   };
 }
-
-// Een alinea met de eenheid meter: met een span ervoor toont de uitleg hem als HTML.
-const PM = (s) => `<span></span>${TM(s)}`;
 
 export default {
   slug: 'rekenen-in-situaties',
