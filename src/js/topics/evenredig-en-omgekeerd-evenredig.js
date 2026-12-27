@@ -2,12 +2,14 @@
 // Verhoudingen vereenvoudigen, een verhoudingstabel invullen met × en : (zoals in havo/vwo 1, met
 // pijlen boven en onder de tabel en zonder kruislings vermenigvuldigen), een verhouding met drie
 // getallen, evenredig of omgekeerd evenredig herkennen en uitrekenen, en de grafiek bij een
-// evenredig verband. Kruislings vermenigvuldigen staat in Verhoudingstabellen (havo 3). Een
+// evenredig verband. Voor havo 3 ook de formule y = a / x bij omgekeerd evenredig: opstellen en ermee
+// rekenen. Kruislings vermenigvuldigen staat in Verhoudingstabellen (havo 3). Een
 // ontbrekend getal bij een verhaal, zoals een recept, staat daar al als Verhaalsom.
 import { graph } from '../figures.js';
-import { ri, pick, coin, shuffle, until, gcd, near, d, ap } from '../math.js';
+import { ri, pick, coin, shuffle, until, gcd, near, d, ap, isNice } from '../math.js';
 import { F, H, MC, euro, miss, trap, vtp } from './shared.js';
 import { T } from '../typeset.js';
+import { UF, U, invullen, metUitdrukking } from '../uitdrukking.js';
 
 // Of de getallen in v dezelfde verhouding hebben als die in w, allemaal groter dan 0.
 const zelfdeVerhouding = (v, w) =>
@@ -826,6 +828,338 @@ function s287omgekeerd() {
   };
 }
 
+// --- 472 De formule bij omgekeerd evenredig opstellen ---
+
+// Eigen verhalen bij y = C / x. x en y zijn de letters, t zegt wat ze betekenen, paar noemt twee waarden
+// die bij elkaar horen. xr en yr zijn de kleinste en de grootste waarde die in het verhaal past.
+const FORMULES = [
+  {
+    x: 'n',
+    y: 'b',
+    t: 'Een koor deelt de huur van een zaal eerlijk. Hierbij is n het aantal zangers en b het bedrag in euro dat ieder betaalt.',
+    paar: (x, y) => `Met ${x} zangers betaalt ieder ${y} euro.`,
+    xr: [6, 40],
+    yr: [3, 25],
+    C: [120, 144, 180, 240, 300, 360],
+  },
+  {
+    x: 'p',
+    y: 't',
+    t: 'Een drukkerij drukt een stapel posters met printers die allemaal even snel zijn. Hierbij is p het aantal printers en t de tijd in minuten.',
+    paar: (x, y) => `Met ${x} printers duurt het ${y} minuten.`,
+    xr: [2, 12],
+    yr: [6, 90],
+    C: [60, 72, 96, 120, 144, 180, 240],
+  },
+  {
+    x: 'v',
+    y: 't',
+    t: 'Een veerboot vaart steeds dezelfde route. Hierbij is v de snelheid in km per uur en t de tijd in uren.',
+    paar: (x, y) => `Met een snelheid van ${x} km per uur duurt de tocht ${y} uur.`,
+    xr: [10, 40],
+    yr: [2, 12],
+    C: [60, 80, 120, 160, 180, 200, 240],
+  },
+  {
+    x: 'a',
+    y: 'b',
+    t: 'Een tuinder maakt rechthoekige bloembedden die allemaal dezelfde oppervlakte hebben. Hierbij is a de lengte in meter en b de breedte in meter.',
+    paar: (x, y) => `Bij een lengte van ${x} meter is de breedte ${y} meter.`,
+    xr: [10, 30],
+    yr: [2, 9],
+    C: [48, 60, 72, 80, 90, 120],
+  },
+  {
+    x: 's',
+    y: 't',
+    t: 'Je downloadt een game. Hierbij is s de snelheid in megabyte per seconde en t de tijd in seconden.',
+    paar: (x, y) => `Bij ${x} megabyte per seconde duurt het downloaden ${y} seconden.`,
+    xr: [5, 100],
+    yr: [20, 600],
+    C: [1200, 1800, 2400, 3000, 3600, 4800, 6000],
+  },
+  {
+    x: 'w',
+    y: 't',
+    t: 'Je vult een opblaasbad met een tuinslang. Hierbij is w het aantal liter water per minuut en t de tijd in minuten.',
+    paar: (x, y) => `Bij ${x} liter per minuut is het bad in ${y} minuten vol.`,
+    xr: [5, 25],
+    yr: [8, 80],
+    C: [180, 200, 240, 300, 360, 400, 480],
+  },
+  {
+    x: 'n',
+    y: 'k',
+    t: 'Je knipt een rol lint helemaal op in gelijke stukken. Hierbij is n het aantal stukken en k de lengte van één stuk in cm.',
+    paar: (x, y) => `Bij ${x} stukken is elk stuk ${y} cm lang.`,
+    xr: [4, 40],
+    yr: [5, 100],
+    C: [240, 360, 400, 480, 600, 720],
+  },
+];
+const LETTERPAREN = [
+  ['x', 'y'],
+  ['x', 'y'],
+  ['p', 'q'],
+  ['r', 's'],
+  ['m', 'k'],
+  ['g', 'h'],
+];
+// De waarden van x die bij C in het verhaal passen, met een hele y erbij.
+const passend = ({ xr, yr }, C) =>
+  Array.from({ length: xr[1] - xr[0] + 1 }, (_, i) => xr[0] + i).filter(
+    (x) => C % x === 0 && C / x >= yr[0] && C / x <= yr[1],
+  );
+// De regel uit de werkwijze: xy = 8 · 5 = 40, dus y = 40/x.
+const productRegel = (x, y, x1, y1, C) =>
+  H(`${U(`${x}${y} = ${d(x1)} · ${d(y1)} = ${C}`)}${T(`, dus ${y} = {${C}/${x}}.`)}`);
+
+function s472opstellen() {
+  const soort = pick(['verhaal', 'verhaal', 'paar', 'tabel']);
+  let x, y, C, paren, vraag;
+  if (soort === 'verhaal') {
+    const s = pick(FORMULES);
+    ({ x, y } = s);
+    C = pick(s.C);
+    const x1 = pick(passend(s, C));
+    paren = [[x1, C / x1]];
+    vraag = T(`${s.t} ${s.paar(x1, C / x1)} Stel de formule voor ${y} op.`);
+  } else {
+    [x, y] = pick(LETTERPAREN);
+    if (soort === 'paar') {
+      const [x1, y1] = until(
+        () => [ri(2, 15), ri(4, 40) / 2],
+        ([a, b]) => Number.isInteger(a * b) && a !== b,
+      );
+      C = x1 * y1;
+      paren = [[x1, y1]];
+      vraag = T(
+        `${y} is {{omgekeerd-evenredig|omgekeerd evenredig}} met ${x}. Bij ${x} = ${x1} hoort ${y} = ${d(y1)}. Stel de formule voor ${y} op.`,
+      );
+    } else {
+      C = pick([24, 30, 36, 40, 48, 60, 72, 80, 90, 120]);
+      paren = shuffle(DELERS(C).filter((a) => a >= 2))
+        .slice(0, 3)
+        .sort((a, b) => a - b)
+        .map((a) => [a, C / a]);
+      vraag =
+        T(
+          `De tabel hoort bij een {{omgekeerd-evenredig|omgekeerd evenredig}} verband. Stel de formule voor ${y} op.`,
+        ) +
+        vtp([
+          [x, ...paren.map((p) => p[0])],
+          [y, ...paren.map((p) => p[1])],
+        ]);
+    }
+  }
+  const [x1, y1] = paren[0],
+    fields = [UF(`${y} =`, `${C}/${x}`, { letters: x, links: y })];
+  return metUitdrukking({
+    q: vraag,
+    fields,
+    hint: `Bij omgekeerd evenredig is het product van ${x} en ${y} steeds hetzelfde. Bereken dat product met twee waarden die bij elkaar horen.`,
+    steps: [
+      T(`Het product van ${x} en ${y} is steeds hetzelfde.`),
+      productRegel(x, y, x1, y1, C),
+      `Controle: ${x} = ${x1} geeft ${y} = {${C}/${x1}} = ${d(y1)}.`,
+    ].map((s, i) => (i ? s : H(s))),
+    traps: [
+      {
+        id: 'omgekeerd-als-evenredig',
+        als: `${d(y1)}/${x1} * ${x}`,
+        m: `Dit is de formule van een evenredig verband: daar wordt ${y} groter als ${x} groter wordt. Hier is het product van ${x} en ${y} steeds hetzelfde.`,
+      },
+      {
+        id: 'waarde-als-product',
+        als: paren.flatMap(([a, b]) => [`${d(b)}/${x}`, `${a}/${x}`]),
+        m: `Je hebt een gegeven waarde gebruikt. Boven de streep komt het product van ${x} en ${y}.`,
+      },
+      {
+        id: 'keer-in-plaats-van-delen',
+        als: `${C}${x}`,
+        m: `Het product klopt, maar je moet het delen door ${x}, niet keer ${x} doen.`,
+      },
+      {
+        id: 'breuk-omgedraaid',
+        als: `${x}/${C}`,
+        m: `Je hebt de breuk omgedraaid. Het product staat boven de streep en ${x} eronder.`,
+      },
+      {
+        id: 'alleen-het-product',
+        als: `${C}`,
+        m: `Dit is het product van ${x} en ${y}. Voor ${y} deel je dat nog door ${x}.`,
+      },
+      {
+        id: 'gedeeld-in-plaats-van-keer',
+        als: [`${d(y1)}/(${x1}${x})`, `${x1}/(${d(y1)}${x})`],
+        m: `Je hebt de twee waarden op elkaar gedeeld. Vermenigvuldig ze: het product van ${x} en ${y} is steeds hetzelfde.`,
+      },
+    ],
+    // Controle: vul de gegeven waarden in de formule in, en kijk of y halveert als x verdubbelt.
+    v: () =>
+      paren.every(
+        ([a, b]) =>
+          near(invullen(fields[0].a, { [x]: a }), b, 1e-9) &&
+          near(invullen(fields[0].a, { [x]: 2 * a }), b / 2, 1e-9),
+      ),
+  });
+}
+
+// --- 473 Rekenen met de formule bij omgekeerd evenredig ---
+
+// Een formule y = C / x, met een verhaal of zonder. xs zijn waarden van x met een mooie y.
+function omgFormule() {
+  if (coin()) {
+    const s = pick(FORMULES),
+      C = pick(s.C);
+    return { x: s.x, y: s.y, C, xs: passend(s, C), t: `${s.t} ` };
+  }
+  const [x, y] = pick(LETTERPAREN),
+    C = pick([18, 24, 30, 36, 42, 45, 48, 54, 60, 72, 75, 84, 90, 96, 120, 150]);
+  return {
+    x,
+    y,
+    C,
+    xs: Array.from({ length: 24 }, (_, i) => i + 2).filter((a) => isNice(C / a, 1) && C / a >= 1.5),
+    t: '',
+  };
+}
+
+function invullenEnTerug() {
+  const { x, y, C, xs, t } = omgFormule(),
+    // Niet twee keer dezelfde deling, dus y2 is niet x1.
+    [x1, x2] = until(
+      () => [pick(xs), pick(xs)],
+      ([a, b]) => a !== b && !near(a * b, C),
+    ),
+    y1 = C / x1,
+    y2 = C / x2,
+    fields = [
+      F(`${x} = ${x1} geeft ${y} =`, y1),
+      { ...F(`${y} = ${d(y2)} geeft ${x} =`, x2), br: true },
+    ],
+    fout = (id, m, f) => trap(id, m, miss(0, [f(x1)], y1, 0.0051), miss(1, [f(y2)], x2, 0.0051));
+  return {
+    q: T(
+      `${t}De formule is ${y} = {${C}/${x}}. Bereken ${y} bij ${x} = ${x1}, en bereken ${x} bij ${y} = ${d(y2)}.`,
+    ),
+    fields,
+    hint: `Vul eerst ${x1} in voor ${x}. Het product van ${x} en ${y} is steeds ${C}, dus je vindt ${x} door ${C} te delen door ${y}.`,
+    steps: [
+      `${x} = ${x1} geeft ${y} = {${C}/${x1}} = ${d(y1)}`,
+      H(`${U(`${x}${y} = ${C}`)}${T(`, dus ${x} = {${C}/${y}}`)}`),
+      `${y} = ${d(y2)} geeft ${x} = {${C}/${d(y2)}} = ${x2}`,
+    ],
+    traps: [
+      fout(
+        'keer-in-plaats-van-delen',
+        `Je hebt vermenigvuldigd met ${C}. De streep betekent delen: deel ${C} door het getal dat je weet.`,
+        (g) => C * g,
+      ),
+      fout(
+        'breuk-omgedraaid',
+        `Je hebt andersom gedeeld. Deel ${C} door het getal dat je weet.`,
+        (g) => g / C,
+      ),
+      fout(
+        'min-in-plaats-van-delen',
+        `Je hebt afgetrokken. De streep betekent delen: deel ${C} door het getal dat je weet.`,
+        (g) => C - g,
+      ),
+    ].filter(Boolean),
+    // Controle: het product van elk antwoord met de gegeven waarde is het getal uit de formule.
+    v: () => near(x1 * fields[0].a, C, 1e-9) && near(y2 * fields[1].a, C, 1e-9),
+  };
+}
+
+// x wordt k keer zo groot, of gedeeld door k. Met een getal voor y, of als meerkeuze bij de formule.
+function keerZoGroot() {
+  const k = ri(2, 6),
+    groter = coin(),
+    maak = groter ? 'keer' : 'gedeeld';
+  const wordt = (l, op) =>
+    op === 'keer' ? `${l} wordt ${k} keer zo groot` : `${l} wordt gedeeld door ${k}`;
+  const regel = (x, y) => [
+    `Bij omgekeerd evenredig blijft het product van ${x} en ${y} hetzelfde.`,
+    `${wordt(x, maak)}, dus ${wordt(y, groter ? 'gedeeld' : 'keer')}.`,
+  ];
+  const ALS_X = (x, y) =>
+    `Je hebt met ${y} hetzelfde gedaan als met ${x}. Dat hoort bij evenredig. Hier blijft het product hetzelfde, dus met ${y} doe je het omgekeerde.`;
+  if (coin()) {
+    const s = coin() ? pick(FORMULES) : null,
+      [x, y] = s ? [s.x, s.y] : pick(LETTERPAREN),
+      klein = ri(2, 15),
+      oud = groter ? klein * k : klein,
+      goed = groter ? klein : klein * k,
+      fields = [F(`${y} =`, goed)];
+    return {
+      q: T(
+        `${y} is {{omgekeerd-evenredig|omgekeerd evenredig}} met ${x}. Bij een bepaalde waarde van ${x} is ${y} = ${oud}. Daarna ${groter ? `wordt ${x} ${k} keer zo groot` : `wordt ${x} gedeeld door ${k}`}. Hoe groot is ${y} dan?`,
+      ),
+      fields,
+      hint: `Het product van ${x} en ${y} blijft hetzelfde. Wordt ${x} groter, dan wordt ${y} kleiner.`,
+      steps: [...regel(x, y), `${y} = ${groter ? `{${oud}/${k}}` : `${oud}*${k}`} = ${goed}`],
+      traps: [
+        trap(
+          'omgekeerd-als-evenredig',
+          ALS_X(x, y),
+          miss(0, [groter ? oud * k : oud / k], goed, 0.0051),
+        ),
+        trap(
+          'plus-in-plaats-van-keer',
+          `Je hebt ${k} opgeteld of afgetrokken. Bij omgekeerd evenredig reken je met keer en gedeeld door.`,
+          miss(0, [oud - k, oud + k], goed, 1e-9),
+        ),
+      ].filter(Boolean),
+      // Controle: neem een x, en kijk of het product voor en na hetzelfde is.
+      v: () => {
+        const voor = 7 * k,
+          na = groter ? voor * k : voor / k;
+        return near(voor * oud, na * fields[0].a, 1e-9);
+      },
+    };
+  }
+  const { x, y, C, t } = omgFormule(),
+    keuzes = [
+      [wordt(y, groter ? 'gedeeld' : 'keer'), (b) => (groter ? b / k : b * k)],
+      [wordt(y, maak), (b) => (groter ? b * k : b / k)],
+      [`${y} wordt ${k} ${groter ? 'minder' : 'meer'}`, (b) => (groter ? b - k : b + k)],
+      [`${y} blijft gelijk`, (b) => b],
+    ],
+    opts = keuzes.map(([tekst]) => T(tekst)),
+    mc = MC(opts, 0);
+  return {
+    q: T(
+      `${t}De formule is ${y} = {${C}/${x}}. Wat gebeurt er met ${y} als ${groter ? `${x} ${k} keer zo groot wordt` : `je ${x} deelt door ${k}`}?`,
+    ),
+    mc,
+    hint: `Probeer het met een getal voor ${x}. Bereken ${y}, en bereken ${y} daarna nog een keer met de nieuwe ${x}.`,
+    steps: regel(x, y),
+    traps: [
+      { id: 'omgekeerd-als-evenredig', f: (v) => v[0] === opts[1], m: ALS_X(x, y) },
+      {
+        id: 'plus-in-plaats-van-keer',
+        f: (v) => v[0] === opts[2],
+        m: `Je telt op of trekt af. Bij omgekeerd evenredig reken je met keer en gedeeld door.`,
+      },
+      {
+        id: 'product-blijft-gelijk',
+        f: (v) => v[0] === opts[3],
+        m: `Het product van ${x} en ${y} blijft gelijk, maar ${y} zelf verandert.`,
+      },
+    ],
+    // Controle: vul bij twee waarden van x de oude en de nieuwe x in, en vergelijk met de gekozen zin.
+    v: () => {
+      const effect = keuzes[opts.indexOf(mc.opts[mc.a])][1];
+      return [1, 60].every((a) => near(C / (groter ? a * k : a / k), effect(C / a), 1e-9));
+    },
+  };
+}
+
+function s473rekenen() {
+  return ri(1, 5) <= 3 ? invullenEnTerug() : keerZoGroot();
+}
+
 // --- 288 De grafiek bij een evenredig verband ---
 
 // De assen hebben een korte naam in de figuur; de vraag zegt wat erop staat. ys zijn de mogelijke
@@ -982,7 +1316,7 @@ export default {
   slug: 'evenredig-en-omgekeerd-evenredig',
   title: 'Evenredig en omgekeerd evenredig',
   intro:
-    'Met een verhouding vergelijk je hoeveelheden, zoals 2 : 3. Hier leer je een verhouding vereenvoudigen en een verhoudingstabel invullen met × en :. Ook herken je of iets evenredig, omgekeerd evenredig of geen van beide is, reken je ermee en lees je de grafiek af.',
+    'Met een verhouding vergelijk je hoeveelheden, zoals 2 : 3. Hier leer je een verhouding vereenvoudigen en een verhoudingstabel invullen met × en :. Ook herken je of iets evenredig, omgekeerd evenredig of geen van beide is, reken je ermee, ook met een formule, en lees je de grafiek af.',
   description:
     'Evenredig en omgekeerd evenredig oefenen: verhoudingen vereenvoudigen, verhoudingstabellen met × en :, en de grafiek. Gratis met uitleg en uitwerkingen.',
   videos: {},
@@ -992,6 +1326,8 @@ export default {
     [285, 'Een verhouding met drie getallen', s285drie],
     [286, 'Evenredig of omgekeerd evenredig', s286herkennen],
     [287, 'Omgekeerd evenredig uitrekenen', s287omgekeerd],
+    [472, 'De formule bij omgekeerd evenredig', s472opstellen],
+    [473, 'Rekenen met y = a/x', s473rekenen],
     [288, 'De grafiek bij evenredig', s288grafiek],
   ],
   learn: [
@@ -1093,6 +1429,21 @@ export default {
       },
       watch:
         'Meer pompen betekent minder tijd. Reken dus niet alsof het evenredig is: 5 pompen doen er niet langer over dan 3.',
+    },
+    {
+      t: 'De formule bij omgekeerd evenredig',
+      p: [
+        'Bij omgekeerd evenredig is het product van x en y steeds hetzelfde getal a. De formule is dus y = {a/x}. Je vindt a met één paar waarden: vermenigvuldig ze.',
+        'Weet je y en zoek je x, dan deel je ook: x = {a/y}.',
+        'Wordt x 3 keer zo groot, dan wordt y gedeeld door 3. Het product blijft zo hetzelfde.',
+      ],
+      ex: {
+        q: T(
+          'y is omgekeerd evenredig met x. Bij x = 6 hoort y = 7. Stel de formule voor y op en bereken x bij y = 3.',
+        ),
+        steps: [productRegel('x', 'y', 6, 7, 42), 'y = 3 geeft x = {42/3} = 14'],
+      },
+      watch: 'Boven de streep komt het product, dus 42, en niet de gegeven waarde 7.',
     },
     {
       t: 'De grafiek bij evenredig',

@@ -466,4 +466,6 @@ export default {
   469: 's469machten',
   470: 's470oplossen',
   471: 's471kubus',
+  472: 's472opstellen',
+  473: 's473rekenen',
 };
