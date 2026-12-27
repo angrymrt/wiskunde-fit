@@ -799,7 +799,7 @@ export const WOORDEN = {
   derdemachtswortel: {
     naam: 'derdemachtswortel',
     uitleg:
-      'De derdemachtswortel van een getal is het getal dat tot de derde macht dat getal geeft. Zo is de derdemachtswortel van 343 gelijk aan 7, want 7³ = 343. Hij bestaat ook van een negatief getal.',
+      'De derdemachtswortel van een getal is het getal dat tot de derde macht dat getal geeft. Zo is de derdemachtswortel van 216 gelijk aan 6, want 6³ = 216. Hij bestaat ook van een negatief getal.',
     onderwerp: 'machtsverbanden',
   },
 };

@@ -211,6 +211,8 @@ const MET_VAK = [
   6, 7, 9, 10, 327, 329, 330, 333, 337, 338, 339, 340, 341, 342, 345, 347, 348, 350, 361, 362, 363,
   364, 365, 366, 389, 390, 415, 429, 431,
 ];
+// Hier heeft alleen een deel van de vragen het vak: die met x². Bij x³ kan TS niet.
+const SOMS_VAK = [469, 470];
 const juisteRegel = (q, x) => {
   const g = q.fields.filter((f) => f.grp != null).map((f) => f.a);
   return g.length ? g.map((a) => `${x} = ${String(a).replace('.', ',')}`).join(' of ') : null;
@@ -220,16 +222,19 @@ test('de uitwerking en de goede oplossingen zijn nooit fout in de tussenstappen'
   const skills = TOPICS.flatMap((t) => t.skills);
   assert.deepEqual(
     skills
-      .filter((s) => makeQuestion(s, 1).tussenstappen)
+      .filter((s) => !SOMS_VAK.includes(s.id) && makeQuestion(s, 1).tussenstappen)
       .map((s) => s.id)
       .sort((a, b) => a - b),
     MET_VAK,
   );
-  for (const skill of skills.filter((s) => MET_VAK.includes(s.id)))
+  const gezien = new Set();
+  for (const skill of skills.filter((s) => [...MET_VAK, ...SOMS_VAK].includes(s.id)))
     for (let seed = 1; seed <= 40; seed++) {
       const q = makeQuestion(skill, seed),
         doel = q.tussenstappen;
+      if (!doel && SOMS_VAK.includes(skill.id)) continue;
       assert.ok(doel, `${skill.id} seed ${seed} zonder tussenstappen`);
+      gezien.add(skill.id);
       // De tussenstappen staan in de Rekenhulp, dus die moet er zijn.
       assert.notEqual(rekNiveau(skill, q), false, `${skill.id} seed ${seed} zonder Rekenhulp`);
       for (const s of q.steps.filter((x) => typeof x === 'string'))
@@ -243,6 +248,7 @@ test('de uitwerking en de goede oplossingen zijn nooit fout in de tussenstappen'
       ];
       assert.equal(melding(q, vals), '', `${skill.id} seed ${seed}`);
     }
+  for (const id of SOMS_VAK) assert.ok(gezien.has(id), `${id} heeft nooit tussenstappen`);
 });
 
 test('het formulier heeft een verborgen bron en een knop naar het tabblad Stappen, en het telt niet mee', () => {

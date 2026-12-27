@@ -20,6 +20,7 @@ import {
 import { F, RF, MC, orFields, missTrap, needRound, mn } from './shared.js';
 import { T } from '../typeset.js';
 import { graph } from '../figures.js';
+import { TS } from '../tussenstappen.js';
 
 // Afronden op twee decimalen: een fout getal mag de leerling zelf afronden, en ligt nooit te dicht bij het goede.
 const TOL = 0.0051;
@@ -355,6 +356,8 @@ function s469machten() {
       `Los op: ${omgekeerd ? `${c} = ${x}^${n}` : `${x}^${n} = ${c}`}. Rond zo nodig af op twee decimalen.`,
     ),
     fields,
+    // TS kan tot de tweede graad, dus bij x³ is er geen nagekeken vak.
+    ...(n === 2 ? { tussenstappen: TS([[1, 0, -c]], x) } : {}),
     traps: machtFouten(c, n, x, w).filter(Boolean),
     hint:
       n === 2
@@ -415,7 +418,9 @@ function s470oplossen() {
     maal = near(A, 1) ? [] : [`${x}^${n} = ${breuk(k)}`],
     naarMacht = [`${term} = ${c - b}`, ...maal],
     overbrengen = (c + b) / A,
-    TEKEN = `Let op het teken. Breng je ${mn(b)} naar het rechterlid, dan krijgt het daar het andere teken.`;
+    TEKEN = `Let op het teken. Breng je ${mn(b)} naar het rechterlid, dan krijgt het daar het andere teken.`,
+    // TS kan tot de tweede graad, dus bij x³ is er geen nagekeken vak.
+    vak = n === 2 ? { tussenstappen: TS([[A, 0, b - c]], x) } : {};
   if (aantal) {
     const goed = AANTAL[hoeveel(n, K)],
       UIT = `Bij ${x}${EXP[n]} = ${mn(K)} ${K === 0 ? `is ${x} = 0 de enige oplossing.` : n === 3 ? 'is er één oplossing. Een derde macht mag negatief zijn.' : K < 0 ? 'is er geen oplossing. Een kwadraat is nooit negatief.' : 'zijn er twee oplossingen, een positieve en een negatieve.'}`;
@@ -457,6 +462,7 @@ function s470oplossen() {
           : null,
         { id: 'aantal-bij-c', f: (v) => near(v[0], K) && !!v[1] && v[1] !== goed, m: UIT },
       ].filter(Boolean),
+      ...vak,
       hint: `Breng eerst het losse getal naar het rechterlid. Deel dan door het getal voor ${x}^${n}. Is er dan een getal voor ${x} dat klopt?`,
       steps: [...naarMacht, waarom(n, K, x)],
       rek: 'simpel',
@@ -470,6 +476,7 @@ function s470oplossen() {
   return {
     q: T(`Los op: ${tekst}. Rond zo nodig af op twee decimalen.`),
     fields,
+    ...vak,
     traps: [
       fout('teken-bij-overbrengen', n, met(overbrengen), w, TEKEN),
       near(Math.abs(A), 1)
@@ -523,13 +530,18 @@ function s471kubus() {
     [lo, hi] = k.r,
     naarOpp = coin(),
     mooi = !ri(0, 4),
-    x = ri(Math.ceil(lo), Math.floor(hi)),
     macht = naarOpp ? 3 : 2,
     keer = naarOpp ? 1 : 6,
-    // Wat gegeven is: de inhoud of de oppervlakte.
-    G = mooi
-      ? keer * x ** macht
-      : ri(Math.ceil(keer * lo ** macht), Math.floor(keer * hi ** macht)),
+    // Wat gegeven is: de inhoud of de oppervlakte. Twee waarden slaan we over.
+    G = until(
+      () => {
+        const x = ri(Math.ceil(lo), Math.floor(hi));
+        return mooi
+          ? keer * x ** macht
+          : ri(Math.ceil(keer * lo ** macht), Math.floor(keer * hi ** macht));
+      },
+      (g) => g !== (naarOpp ? 343 : 96),
+    ),
     ribbe = wortel(G / keer, macht),
     goed = naarOpp ? 6 * ribbe ** 2 : ribbe ** 3,
     eG = `${k.e}^${macht}`,
@@ -624,7 +636,15 @@ function s471kubus() {
 }
 
 const VB_A = { a: 1, t: '' };
-const VB = `<div class="figbox">${VORMEN.map((k) => schets(VB_A, k, ['y', 'x'])).join('')}</div>`;
+// Twee aan twee: vier naast elkaar krimpen op een telefoon te veel.
+const VB = [0, 2]
+  .map(
+    (i) =>
+      `<div class="figbox">${VORMEN.slice(i, i + 2)
+        .map((k) => schets(VB_A, k, ['y', 'x']))
+        .join('')}</div>`,
+  )
+  .join('');
 
 export default {
   slug: 'machtsverbanden',
