@@ -1912,41 +1912,41 @@
       "exact": false
     },
     "456": {
-      "aantal": 652398,
+      "aantal": 755225,
       "ondergrens": true,
       "exact": false
     },
     "457": {
-      "aantal": 5471371,
+      "aantal": 5705321,
       "ondergrens": true,
       "exact": false
     },
     "458": {
-      "aantal": 3547257,
+      "aantal": 3750237,
       "ondergrens": true,
       "exact": false
     },
     "459": {
-      "aantal": 11271589,
+      "aantal": 11773496,
       "ondergrens": true,
       "exact": false
     },
     "460": {
-      "aantal": 695815,
+      "aantal": 737395,
       "exact": true
     },
     "461": {
-      "aantal": 2385960,
+      "aantal": 2799976,
       "ondergrens": true,
       "exact": false
     },
     "462": {
-      "aantal": 896395,
+      "aantal": 1014084,
       "ondergrens": true,
       "exact": false
     },
     "463": {
-      "aantal": 918189,
+      "aantal": 948147,
       "ondergrens": true,
       "exact": false
     }

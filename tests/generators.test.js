@@ -281,6 +281,29 @@ test('dezelfde seed geeft precies dezelfde vraag, zonder Math.random', () => {
   }
 });
 
+// Uit de review van pull request 471: de controle v leest b en g uit de vraag en keurt een fout
+// antwoord dus af, en b en g zijn nooit gelijk (seed 5818 gaf b = 2 en g = 2).
+test('de controle van De formule opstellen keurt een fout antwoord af', () => {
+  const topic = TOPICS.find((t) => t.slug === 'exponentiele-groei'),
+    skill = topic.skills.find((k) => k.id === 456);
+  eachQuestion(topic, skill, (q) => {
+    for (const i of [0, 1]) {
+      const goed = q.fields[i].a;
+      q.fields[i].a = goed + 1;
+      assert.ok(!q.v(), q.q);
+      q.fields[i].a = goed;
+    }
+  });
+  for (let seed = 0; seed < 20000; seed++) {
+    const q = makeQuestion(skill, seed);
+    assert.ok(q.v(), `seed ${seed}`);
+    assertNoTrap(
+      q,
+      q.fields.map((f) => f.a),
+    );
+  }
+});
+
 test('een seed staat kort in het adres en gaat heen en terug', () => {
   for (const seed of [0, 1, 35, 36, 2654435761, 0xffffffff]) {
     assert.equal(parseSeed(seedText(seed)), seed);

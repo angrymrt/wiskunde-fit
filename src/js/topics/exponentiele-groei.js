@@ -36,12 +36,12 @@ const VERHALEN = [
   {
     L: 'N',
     e: 'jaar',
-    begin: (b) => `In een natuurgebied leven ${b} bevers.`,
-    de: 'het aantal bevers',
-    post: 'bevers',
-    b: [20, 160],
+    begin: (b) => `Een buurtbibliotheek heeft ${b} luisterboeken.`,
+    de: 'het aantal luisterboeken',
+    post: 'luisterboeken',
+    b: [200, 1600],
     g: [1.05, 1.35],
-    grens: 2000,
+    grens: 20000,
   },
   {
     L: 'R',
@@ -56,10 +56,10 @@ const VERHALEN = [
   },
   {
     L: 'A',
-    e: 'week',
-    begin: (b) => `Op een vochtige muur zit een schimmelplek van ${b} vierkante centimeter.`,
-    de: 'de oppervlakte van de schimmelplek',
-    post: 'vierkante centimeter',
+    e: 'uur',
+    begin: (b) => `Na een lek drijft op een kanaal een olievlek van ${b} vierkante meter.`,
+    de: 'de oppervlakte van de olievlek',
+    post: 'vierkante meter',
     maat: true,
     b: [15, 240],
     g: [1.1, 1.6],
@@ -114,10 +114,10 @@ const VERHALEN = [
     keer: [0.5],
   },
   {
-    L: 'S',
+    L: 'G',
     e: 'maand',
-    begin: (b) => `In een meer zit ${b} kg van een giftige stof.`,
-    de: 'de hoeveelheid gif',
+    begin: (b) => `Achter een schoolkantine ligt een composthoop van ${b} kg.`,
+    de: 'het gewicht van de composthoop',
     post: 'kg',
     maat: true,
     b: [120, 950],
@@ -262,15 +262,31 @@ const eenTeVer = (b, g) =>
 
 // ---------- 456 De formule opstellen ----------
 
+const FACTOREN = { verdubbelt: 2, verdrievoudigt: 3, halveert: 0.5 };
+// Het eerste getal in een zin van de vraag, zoals 2 500 of 1,25.
+const eersteGetal = (zin) =>
+  Number(
+    zin
+      .match(/\d(\s?\d)*(,\d+)?/)[0]
+      .replace(/\s/g, '')
+      .replace(',', '.'),
+  );
+
 function s456formule() {
   const inWoorden = ri(0, 3) === 0,
     c = pick(inWoorden ? VERHALEN.filter((x) => x.keer) : VERHALEN),
-    b = kiesB(c),
-    g = inWoorden ? pick(c.keer) : kiesG(c);
+    // Zijn b en g gelijk, dan zou de valkuil bij verwisselen het goede antwoord vangen.
+    [b, g] = until(
+      () => [kiesB(c), inWoorden ? pick(c.keer) : kiesG(c)],
+      ([b, g]) => !near(b, g),
+    ),
+    start = c.begin(n(b)),
+    zin = groeiZin(c, g),
+    fields = formuleVelden(c, b, F('', g));
   return {
-    q: T(`${c.begin(n(b))} ${groeiZin(c, g)} Stel de formule op van ${naT(c)}.`),
+    q: T(`${start} ${zin} Stel de formule op van ${naT(c)}.`),
     compact: true,
-    fields: formuleVelden(c, b, F('', g)),
+    fields,
     hint: T(
       `De formule heeft de vorm ${c.L} = b*g^t. Hierin is b de {{beginhoeveelheid|beginhoeveelheid}} en g de {{groeifactor|groeifactor}} per ${c.e}.`,
     ),
@@ -294,8 +310,16 @@ function s456formule() {
           miss(1, [g - 1], g, 1e-6),
         ),
     ].filter(Boolean),
-    // Op t = 0 en t = 1 geeft de formule wat er in het verhaal staat: het begin, en g keer zo veel.
-    v: () => near(b * g ** 0, b) && near((b * g ** 1) / b, g) && c.g[0] > 1 === g > 1,
+    // Lees b en g terug uit de zinnen van de vraag, en vergelijk die met de antwoorden in de velden.
+    v: () => {
+      const woord = Object.keys(FACTOREN).find((w) => zin.includes(w)),
+        factor = woord ? FACTOREN[woord] : eersteGetal(zin);
+      return (
+        near(fields[0].a, eersteGetal(start)) &&
+        near(fields[1].a, factor) &&
+        c.g[0] > 1 === factor > 1
+      );
+    },
   };
 }
 
@@ -970,25 +994,25 @@ export default {
       ],
       ex: {
         q: T(
-          'Een ijsbaan heeft 850 abonnees. Het aantal abonnees neemt elk jaar met 2,5% toe. Stel de formule op van het aantal abonnees N na t jaar.',
+          'Een muziekschool heeft 640 leerlingen. Het aantal leerlingen neemt elk jaar met 3,5% toe. Stel de formule op van het aantal leerlingen N na t jaar.',
         ),
         steps: [
-          '2,5% toename geeft 100% + 2,5% = 102,5%, dus × 1,025',
-          'N = b*g^t met b = 850 en g = 1,025',
-          'Dus N = 850*1,025^t.',
+          '3,5% toename geeft 100% + 3,5% = 103,5%, dus × 1,035',
+          'N = b*g^t met b = 640 en g = 1,035',
+          'Dus N = 640*1,035^t.',
         ],
       },
       ex2: {
-        q: T('Met hoeveel procent neemt het aantal abonnees in 5 jaar toe?'),
+        q: T('Met hoeveel procent neemt het aantal leerlingen in 5 jaar toe?'),
         steps: [
-          'De groeifactor in 5 jaar is 1,025^5 = 1,1314...',
-          '× 1,1314... hoort bij 113,14...%',
-          '113,14...% - 100% ≈ 13,1%',
-          'Dus in 5 jaar neemt het aantal abonnees met ongeveer 13,1% toe.',
+          'De groeifactor in 5 jaar is 1,035^5 = 1,1876...',
+          '× 1,1876... hoort bij 118,76...%',
+          '118,76...% - 100% ≈ 18,8%',
+          'Dus in 5 jaar neemt het aantal leerlingen met ongeveer 18,8% toe.',
         ],
       },
       watch:
-        'Bij 2,5% hoort 1,025 en niet 1,25. En in 5 jaar komt er niet 5 × 2,5% = 12,5% bij, want elk jaar neem je 2,5% van een groter getal.',
+        'Bij 3,5% hoort 1,035 en niet 1,35. En in 5 jaar komt er niet 5 × 3,5% = 17,5% bij, want elk jaar neem je 3,5% van een groter getal.',
     },
     {
       t: 'Lineair of exponentieel',
