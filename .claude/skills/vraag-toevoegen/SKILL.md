@@ -55,6 +55,8 @@ Een figuur uit `graph(...)`, `geo(...)` of `angleFig(...)` maakt zelf een beschr
 
 `graph` tekent naast lijnen (`lines`) ook parabolen, met `curves: [{ abc: [a, b, c], name: 'f' }]` voor y = ax² + bx + c, met a niet 0. Net als bij een lijn is `c` de kleur (1, 2 of 3) en `at` de x waar de naam staat. Het werkt ook met `sketch: true`, `xs`, `ys`, `xn` en `yn`. De beschrijving noemt dal- of bergparabool, de top en de snijpunten met de assen die in beeld liggen. Bij een schets zegt die alleen waar ze liggen, zoals "De top ligt links van de y-as en onder de x-as", want getallen staan er niet in.
 
+Een andere vloeiende kromme geef je als functie: `curves: [{ f: (x) => 12 / x, name: 'k' }]`, in de getallen van de assen (#104). Waar de functie geen getal geeft of buiten `yr` komt, stopt de kromme. De beschrijving zegt of hij stijgt, daalt of op en neer gaat, met de hoogste en laagste punten of de roosterpunten erbij. Bij `coords: false` staan die er niet in. Met `zeg` geef je een eigen zin. Begint `yr` boven 0, dan tekent `graph` een scheurlijn in de verticale as.
+
 `intervalLijn({ xr, delen, dicht })` in `figures.js` tekent de oplossing van een ongelijkheid op een getallenlijn (#386): een streepje en een getal bij elk geheel getal van `xr`, en boven de lijn in kleur de stukken uit `delen`, zoals `[{ tot: -3 }, { van: 2 }]` voor x < −3 ∨ x > 2 en `[{ van: -1, tot: 4 }]` voor −1 < x < 4. Een grens krijgt een open bolletje, en een stuk zonder `van` of `tot` loopt met een pijl door. Met `dicht: true` zijn de bolletjes dicht, alleen als foute keuze bij meerkeuze. Gebruik hem in de uitwerking na `Uit de figuur volgt:`, met `H(...)`. Zie Ongelijkheden en grafieken.
 
 Voor getallen en breuken staan er twee figuren in `getalfiguren.js` (niet in `figures.js`, want dat laadt bij elk eerste bezoek mee). De opties staan bij de functies. Een rechthoekige driehoek mag niet scherper zijn dan 8 tegen 1 tussen de rechthoekszijden (een hoek tussen ongeveer 7,2° en 82,8°): `goniTri` geeft anders een Error, want de figuur wordt dan te plat om te lezen. Een label bij een hoekboogje blijft altijd bij zijn eigen hoekpunt, ook als het bij een scherpe hoek (onder ongeveer 15°) een lijn raakt.
@@ -171,6 +173,8 @@ Een veld kan ook `label` krijgen, de naam voor een schermlezer als de tekst erna
 | `{1 1/2}`                    | Gemengd getal                                              |
 | `{DE/AB}`                    | Breuk met letters                                          |
 | `8*-4`                       | `8·−4`, met een korte negatieve min                        |
+| `√45`, `∛20`, `∛-8`, `∛x`    | Wortel en derdemachtswortel, met een streep                |
+| `∛[{27/8}]`, `√[16 + 9]`     | Een wortel over een breuk of over meer dan één getal       |
 | `AC^2`, `rc_k`               | Superscript en subscript                                   |
 | `x-as`, `F-hoeken`, `0-punt` | Koppelteken blijft staan, geen minteken                    |
 

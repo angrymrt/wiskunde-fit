@@ -456,6 +456,33 @@ test('ook in gewone tekst en in een melding staat het getekende wortelteken (#33
   assert.ok(meldingen > 50);
 });
 
+test('een derdemachtswortel krijgt een kleine 3 en een eigen tekst voor de schermlezer (#104)', () => {
+  // Wat een schermlezer hoort: zonder wat aria-hidden is, en zonder de overige tags.
+  const hoor = (html) =>
+    html.replace(/<(span|svg) aria-hidden="true".*?<\/\1>/g, '').replace(/<[^>]+>/g, '');
+  for (const html of [
+    T('∛20'),
+    T('∛x'),
+    T('∛-8'),
+    T('∛[{27/8}]'),
+    wortelsIn('∛20'),
+    wortelsIn('∛−8'),
+  ]) {
+    assert.ok(!html.includes('∛'), html);
+    assert.match(html, /<span aria-hidden="true"[^>]*>3<\/span><svg/);
+  }
+  assert.equal(hoor(T('x = ∛20 ≈ 2,71')), 'x = derdemachtswortel 20 ≈ 2,71');
+  assert.equal(hoor(T('2∛12,5')), '2derdemachtswortel 12,5');
+  assert.equal(hoor(T('∛-8 = -2')), 'derdemachtswortel −8 = −2');
+  assert.equal(hoor(wortelsIn('∛-8')), 'derdemachtswortel −8');
+  // Een breuk, ook met een min ervoor, staat tussen rechte haken.
+  assert.match(T('∛[-{27/8}]'), /<\/svg>.*−.*<span class="f">.* einde wortel<\/span><\/span>$/);
+  assert.equal(hoor(T('√[16 + 9]')), 'wortel 16 + 9 einde wortel');
+  // Een gewone wortel is niet veranderd.
+  assert.equal(T('√45'), U('√45'));
+  assert.ok(!T('√45').includes('>3<'));
+});
+
 test('wortel en sqrt worden √, en hoofdletters kleine letters (#304)', () => {
   allemaal(
     '6√3',
