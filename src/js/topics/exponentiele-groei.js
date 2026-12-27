@@ -114,7 +114,7 @@ const VERHALEN = [
     keer: [0.5],
   },
   {
-    L: 'G',
+    L: 'C',
     e: 'maand',
     begin: (b) => `Achter een schoolkantine ligt een composthoop van ${b} kg.`,
     de: 'het gewicht van de composthoop',
