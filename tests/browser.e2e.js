@@ -4532,8 +4532,8 @@ test('de pagina van een hoofdstuk: lezen, kiezen en oefenen (#25)', async () => 
     assert.match(await p.textContent('h1'), /Hoofdstuk 5: Rekenen met letters/);
     // Een hoofdstuk zonder iets om te oefenen heeft geen pagina en geen link.
     await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-3'));
-    assert.equal(await p.locator('a[href$="/hoofdstuk-8"]').count(), 0);
-    await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-3/hoofdstuk-8'));
+    assert.equal(await p.locator('a[href$="/hoofdstuk-9"]').count(), 0);
+    await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-3/hoofdstuk-9'));
     assert.match(await p.textContent('h1'), /Deze pagina bestaat niet/);
     assert.deepEqual(errors, []);
   } finally {

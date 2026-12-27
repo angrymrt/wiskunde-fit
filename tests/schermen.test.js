@@ -94,7 +94,7 @@ test('Kies uit je boek toont de boeken die bij de filters passen, met je boek bo
   assert.deepEqual(all.ids, ['gr13-hv1', 'gr13-hv2', 'gr13-vwo1', 'gr13-havo3']);
   assert.equal(all.status, '4 boeken');
   assert.doesNotMatch(all.html, /Mijn boek/);
-  assert.match(all.html, /35 van de 46 paragrafen kun je hier oefenen, 10 daarvan deels\./);
+  assert.match(all.html, /41 van de 46 paragrafen kun je hier oefenen, 13 daarvan deels\./);
   assert.match(all.html, /14 van de 39 paragrafen kun je hier deels oefenen\./);
   assert.match(all.html, /Deel 1 en deel 2, leerboek of FLEX-boek/);
   // Een boek voor havo/vwo hoort bij havo en bij vwo.
@@ -555,7 +555,7 @@ test('de pagina van een hoofdstuk toont wat er te oefenen is, en Kies uit je boe
     );
     assert.doesNotMatch(kies, /Wat ontbreekt|Oefen met|Onderwerp:|Dit kun je hier al oefenen/);
     // Een hoofdstuk zonder iets om te oefenen heeft geen link.
-    assert.doesNotMatch(kies, /hoofdstuk-8/);
+    assert.doesNotMatch(kies, /havo-3\/hoofdstuk-9/);
   } finally {
     prog.stof = vorig.stof;
     state.view = vorig.view;

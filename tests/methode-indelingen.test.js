@@ -91,13 +91,13 @@ test('een deels gedekte paragraaf zegt wat ontbreekt', () => {
   }
 });
 
-test('havo 3 dekt vijfentwintig paragrafen en tien deels, zonder de voorkennis', () => {
+test('havo 3 dekt achtentwintig paragrafen en dertien deels, zonder de voorkennis', () => {
   const m = MAPPING['gr13-havo3'];
   const count = (c) => paragraphsOf(m).filter((p) => p.coverage === c).length;
-  assert.equal(count('gedekt'), 25);
-  assert.equal(count('deels'), 10);
-  assert.equal(count('niet'), 11);
-  assert.equal(skillIdsOf(m).length, 222);
+  assert.equal(count('gedekt'), 28);
+  assert.equal(count('deels'), 13);
+  assert.equal(count('niet'), 5);
+  assert.equal(skillIdsOf(m).length, 242);
   for (const id of [1, 2, 38, 39, 40]) assert.ok(!skillIdsOf(m).includes(id), `voorkennis ${id}`);
 });
 

@@ -2,6 +2,17 @@
 
 De bovenste versie moet gelijk zijn aan de versie in `package.json`. Na een geslaagde deploy wordt die vanzelf een release op GitHub. Zie de skill `release-maken` in `.claude/skills/`.
 
+## 1.48.0
+
+### Nieuw
+
+- **Allerlei verbanden.** Hoofdstuk 8 van havo 3 (Getal & Ruimte, 13e editie) staat erbij, met drie nieuwe onderwerpen:
+  - Exponentiële groei: de formule opstellen bij een verhaal, bij procenten of bij een tabel, ermee rekenen, en lineair en exponentieel uit elkaar houden.
+  - Periodieke verbanden: de periode, de evenwichtsstand en de amplitude, en een waarde ver buiten de figuur.
+  - Machtsverbanden: de grafiek bij y = ax² of y = ax³ kiezen, vergelijkingen met x² en x³ oplossen en rekenen met de inhoud en oppervlakte van een kubus.
+- Bij Evenredig en omgekeerd evenredig stel je nu de formule bij een omgekeerd evenredig verband op en reken je ermee.
+- Zelf grafieken tekenen bij groei en machten, en de grafiek bij omgekeerd evenredig, kun je hier nog niet oefenen.
+
 ## 1.47.0
 
 ### Nieuw
