@@ -937,7 +937,30 @@ test('een vrije kromme staat in de grafiek en in de beschrijving (#104)', () => 
   );
   assert.equal(
     schets((x) => 1 - x ** 3),
-    'Schets. De grafiek is een vloeiende kromme die daalt. Hij snijdt de y-as boven O. Hij snijdt de x-as.',
+    'Schets. De grafiek is een vloeiende kromme die daalt. Hij snijdt de y-as boven O. Hij snijdt de x-as één keer.',
+  );
+  // Ook een snijpunt vlak bij de y-as telt mee.
+  assert.equal(
+    schets((x) => x - 0.08),
+    'Schets. De grafiek is een vloeiende kromme die stijgt. Hij snijdt de y-as onder O. Hij snijdt de x-as één keer.',
+  );
+  // Raken is geen snijden, ook als het raakpunt tussen twee meetpunten ligt.
+  for (const top of [2, 2.02])
+    assert.match(
+      schets((x) => (x - top) ** 2 / 2),
+      /Hij snijdt de y-as boven O\. Hij raakt de x-as één keer\.$/,
+    );
+  assert.match(
+    schets((x) => x ** 2 / 2),
+    /Hij raakt de x-as in O\.$/,
+  );
+  assert.match(
+    schets((x) => (x ** 3 - 4 * x) / 2),
+    /Hij gaat door O\. Hij snijdt de x-as ook twee keer ergens anders\.$/,
+  );
+  assert.match(
+    schets((x) => x ** 2 - 1),
+    /Hij snijdt de x-as twee keer\.$/,
   );
   assert.equal(
     schets((x) => (x > 0 ? 2 / x : NaN)),

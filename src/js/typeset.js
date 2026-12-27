@@ -16,8 +16,8 @@ const naNeg = /[\d{A-Za-zÀ-ÿ]/;
 // staat de streep in een noemer niet op de breukstreep. De opmaak staat hier en niet in styles.css,
 // want de CSS zit tegen zijn grens (#80). `binnen` is al HTML. Een derdemachtswortel (#104) heeft een
 // kleine 3 boven het haakje van het wortelteken, en wat meer ruimte ervoor.
-const wortel = (binnen, derde = false) =>
-  `<span class="wortel" style="display:inline-block;position:relative;margin-left:${derde ? 0.85 : 0.72}em;line-height:1.15;padding-top:0.1em"><span class="sr">${derde ? 'derdemachtswortel' : 'wortel'} </span>${derde ? '<span aria-hidden="true" style="position:absolute;right:calc(100% + 0.32em);bottom:48%;font-size:0.6em;line-height:1">3</span>' : ''}<svg aria-hidden="true" style="position:absolute;left:-0.62em;top:-1px;bottom:0;height:calc(100% + 1px)" width="0.6em" viewBox="0 0 10 20" preserveAspectRatio="none" overflow="visible" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M0 12.5L2.5 11L5.5 20L10 0" vector-effect="non-scaling-stroke"/></svg>${binnen}</span>`;
+const wortel = (binnen, derde) =>
+  `<span class="wortel" style="display:inline-block;position:relative;margin-left:.${derde ? 85 : 72}em;line-height:1.15;padding-top:.1em"><span class="sr">${derde ? 'derdemachts' : ''}wortel </span>${derde ? '<span aria-hidden="true" style="position:absolute;right:calc(100% + .32em);bottom:48%;font-size:.6em;line-height:1">3</span>' : ''}<svg aria-hidden="true" style="position:absolute;left:-.62em;top:-1px;bottom:0;height:calc(100% + 1px)" width=".6em" viewBox="0 0 10 20" preserveAspectRatio="none" overflow="visible" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M0 12.5L2.5 11L5.5 20L10 0" vector-effect="non-scaling-stroke"/></svg>${binnen}</span>`;
 // Een wortel in gewone tekst: √ met direct een getal of een losse letter erachter, zoals √45, √12,25
 // of √x (#331). Net zo ∛ voor een derdemachtswortel, ook van een negatief getal: ∛-8. Staat er meer
 // onder, zoals een breuk, dan staat dat tussen rechte haken: ∛[{27/8}] of √[16 + 9]. Een schermlezer

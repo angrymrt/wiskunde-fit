@@ -112,9 +112,37 @@ function stukken({ f }, { xr, yr, xs, ys }, m = 0) {
   }
   return uit;
 }
+// Waar een vrije kromme de x-as snijdt of raakt, met van en tot in hokjes. toppen zijn de hoogste en
+// laagste punten: daarmee zie je ook raken tussen twee meetpunten.
+function nulpunten(S, toppen) {
+  const uit = [];
+  for (const s of S) {
+    const punten = [...s, ...toppen.filter(([x]) => x > s[0][0] && x < s[s.length - 1][0])].sort(
+      (a, b) => a[0] - b[0],
+    );
+    let voor = 0, // Aan welke kant van de x-as de kromme hiervoor was.
+      op = null; // Het stuk waarin hij op de x-as ligt.
+    // Aan het eind van een stuk telt alleen een los punt, niet een kromme die naar de as toe kruipt.
+    const los = () => op[1] - op[0] < 0.1;
+    for (const [x, y] of punten) {
+      if (Math.abs(y) < 1e-6) {
+        op = [op ? op[0] : x, x];
+        continue;
+      }
+      const kant = Math.sign(y);
+      if (op) {
+        if (voor || los()) uit.push({ van: op[0], tot: op[1], raakt: voor === kant });
+        op = null;
+      } else if (voor && voor !== kant) uit.push({ van: x, tot: x, raakt: false });
+      voor = kant;
+    }
+    if (op && voor && los()) uit.push({ van: op[0], tot: op[1], raakt: false });
+  }
+  return uit;
+}
 // Wat je van een vrije kromme ziet: of hij stijgt, daalt of op en neer gaat. Met coords erbij ook de
 // hoogste en laagste punten, of anders de roosterpunten waar hij door gaat. Bij een schets alleen waar
-// hij de assen snijdt. Het woord periodiek staat er niet, want dat kan het antwoord zijn.
+// hij de assen snijdt, en hoe vaak hij de x-as snijdt of raakt. Het woord periodiek staat er niet, want dat kan het antwoord zijn.
 function vrijDesc(k, who, { xr, yr, xs, ys, xn, yn, sketch, coords }) {
   if (k.zeg) return k.zeg;
   const g = (x) => k.f(x * xs) / ys,
@@ -171,18 +199,26 @@ function vrijDesc(k, who, { xr, yr, xs, ys, xn, yn, sketch, coords }) {
     ];
   if (sketch) {
     const y0 = xr[0] <= 0 && xr[1] >= 0 && yr[0] <= 0 && yr[1] >= 0 ? g(0) : NaN,
-      door = S.some((s) =>
-        s.some(
-          (p, i) =>
-            i && s[i - 1][1] * p[1] <= 0 && Math.abs(p[0]) > 0.1 && Math.abs(s[i - 1][0]) > 0.1,
-        ),
-      ),
-      opY = y0 >= yr[0] && y0 <= yr[1];
-    if (opY && near(y0, 0, 1e-9)) out.push('Hij gaat door O.');
+      opY = y0 >= yr[0] && y0 <= yr[1],
+      inO = opY && Math.abs(y0) < 1e-6,
+      nul = nulpunten(S, [...tops, ...lows]),
+      // Het punt op de x-as dat O zelf is, staat in een eigen zin.
+      isO = (p) => inO && p.van <= 1e-6 && p.tot >= -1e-6,
+      elders = nul.filter((p) => !isO(p));
+    if (inO)
+      out.push(
+        nul.some((p) => isO(p) && p.raakt) ? `Hij raakt de ${xn}-as in O.` : 'Hij gaat door O.',
+      );
     else if (opY) out.push(`Hij snijdt de ${yn}-as ${y0 > 0 ? 'boven' : 'onder'} O.`);
-    if (door)
-      out.push(`Hij snijdt de ${xn}-as${opY && near(y0, 0, 1e-9) ? ' ook ergens anders' : ''}.`);
-    if (!opY && !door) out.push('Hij snijdt de assen niet.');
+    for (const [werkwoord, raakt] of [
+      ['snijdt', false],
+      ['raakt', true],
+    ]) {
+      const n = elders.filter((p) => p.raakt === raakt).length,
+        keer = `${['', 'één', 'twee', 'drie', 'vier', 'vijf', 'zes'][n] || n} keer`;
+      if (n) out.push(`Hij ${werkwoord} de ${xn}-as ${inO ? `ook ${keer} ergens anders` : keer}.`);
+    }
+    if (!opY && !nul.length) out.push('Hij snijdt de assen niet.');
   } else if (coords && (tops.length || lows.length)) {
     const eerste = S[0][0],
       laatste = S[S.length - 1][S[S.length - 1].length - 1];

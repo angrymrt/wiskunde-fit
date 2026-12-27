@@ -6,24 +6,11 @@
 import { ri, pick, coin, nz, near, until, gcd, Q, qv, d, fr } from '../math.js';
 import { F, H, MC } from './shared.js';
 import { geo } from '../figures.js';
-import { T, wortel } from '../typeset.js';
+import { T } from '../typeset.js';
 import { reken, regelsKloppen, valkuilen } from '../kwadraatrekenen.js';
 
 // ---------------------------------------------------------------------------------------------------
 // Tekst, meldingen en narekenen
-
-// T, maar met √[...] voor een wortel over meer dan één getal, zoals √[16 + 9] of √[{9/16}]: de streep
-// staat dan over alles wat eronder hoort. Een schermlezer hoort dan ook waar de wortel ophoudt. Een
-// wortel van één getal, zoals √49, kan T zelf.
-const TW = (s) =>
-  String(s)
-    .split(/(√\[[^\]]*\])/)
-    .map((p) =>
-      p.startsWith('√[')
-        ? wortel(`${T(p.slice(2, -1))}<span class="sr"> einde wortel</span>`)
-        : T(p),
-    )
-    .join('');
 
 // Een melding na een valkuil is gewone tekst: met ², ·, een echt minteken en een breuk als 3/4. Het
 // wortelteken zet het scherm zelf om (wortelsIn in typeset.js).
@@ -916,10 +903,10 @@ function s394wortel() {
     hint += ' Schrijf een gemengd getal eerst als een breuk.';
   }
   const steps = rijen.map((r, i) =>
-    H(TW(want && i === rijen.length - 1 ? `${r}, want ${want}` : r)),
+    H(T(want && i === rijen.length - 1 ? `${r}, want ${want}` : r)),
   );
   return {
-    q: TW(`Bereken ${expr}.`),
+    q: T(`Bereken ${expr}.`),
     fields: [veld('Uitkomst:', ans)],
     hint: T(hint),
     steps,
@@ -1401,10 +1388,10 @@ export default {
       t: 'Wortels',
       p: [
         'De {{=wortel|wortel}} van 64 is het getal dat in het kwadraat 64 geeft, en dat niet negatief is. Je schrijft √64 = 8, want 8^2 = 64. Een wortel is nooit negatief.',
-        TW(
+        T(
           'Staat er een berekening onder het wortelteken, reken die dan eerst uit: √[16 + 9] = √25 = 5. Dat is iets anders dan √16 + √9 = 4 + 3 = 7.',
         ),
-        TW(
+        T(
           'Bij een breuk neem je de wortel van de teller en van de noemer: √[{25/36}] = {5/6}, want ({5/6})^2 = {25/36}.',
         ),
         'Een getal vlak voor een wortel betekent keer: 3√16 = 3 * 4 = 12. In een berekening neem je eerst de wortels, en daarna doe je keer en plus.',
