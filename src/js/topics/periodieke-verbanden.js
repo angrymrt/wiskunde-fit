@@ -143,7 +143,7 @@ const tekening = ({ s, ts, stap, van, half, top, laag, D, u = 22 }) => {
       van: 0,
       tot: schoon(NX * ts),
       stap: ts,
-      eenheid: s.t,
+      eenheid: ts <= 1 ? ENKEL[s.t] : s.t,
     },
     y: { naam: s.y, van, tot: schoon(van + NY * stap), stap, eenheid: s.e },
     grafieken: [
@@ -511,7 +511,7 @@ function s467vaak() {
 // Het voorbeeld in de uitleg: een periode van 6 seconden, tussen 20 en 60 cm.
 const VOORBEELD = maak({
   s: {
-    titel: 'Boei op het water',
+    titel: 'Grijper van een robotarm',
     y: 'hoogte in cm',
     e: 'cm',
     t: 'seconden',
@@ -548,7 +548,7 @@ export default {
         'De {{=periode|periode}} is de kortste tijd waarna de grafiek zich herhaalt. Die lees je af van een top tot de volgende top, of van een dal tot het volgende dal.',
       ],
       ex: {
-        q: T('Een boei gaat op en neer op het water. Hoe lang duurt één periode?') + VB,
+        q: T('De grijper van een robotarm gaat steeds op en neer. Hoe lang duurt één periode?') + VB,
         steps: [
           'De grafiek is het hoogst bij 2 en daarna weer bij 8 seconden.',
           'periode = 8 - 2 = 6 seconden',
@@ -563,7 +563,7 @@ export default {
         'De {{=amplitude|amplitude}} is hoe ver de grafiek boven de evenwichtsstand uitkomt: de hoogste stand min de evenwichtsstand.',
       ],
       ex: {
-        q: T('Bereken de evenwichtsstand en de amplitude van de boei.') + VB,
+        q: T('Bereken de evenwichtsstand en de amplitude van de grijper.') + VB,
         steps: [
           'De hoogste stand is 60 en de laagste stand is 20.',
           'evenwichtsstand = {60 + 20/2} = 40 cm',
@@ -580,7 +580,7 @@ export default {
         'Trek er zo veel af dat je een tijd krijgt die in de figuur staat. Lees daar de waarde af.',
       ],
       ex: {
-        q: T('Hoe hoog is de boei na 83 seconden?') + VB,
+        q: T('Hoe hoog is de grijper na 83 seconden?') + VB,
         steps: [
           'periode = 8 - 2 = 6 seconden',
           '83 : 6 ≈ 13,8, dus trek 13 hele perioden af.',
@@ -598,7 +598,7 @@ export default {
         'Zorg dat beide tijden dezelfde eenheid hebben. Een minuut is 60 seconden en een uur is 3600 seconden.',
       ],
       ex: {
-        q: T('Hoe vaak gaat de boei in een minuut op en neer?') + VB,
+        q: T('Hoe vaak gaat de grijper in een minuut op en neer?') + VB,
         steps: [
           'periode = 8 - 2 = 6 seconden',
           'Een minuut is 60 seconden.',
