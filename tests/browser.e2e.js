@@ -5084,7 +5084,9 @@ const LIMITS = {
   // de grens ging van 35 naar 35,5. Het eerste bezoek groeit met elke vraagsoort door zijn nummer in de catalogus.
   // Hoofdstuk 7 van havo/vwo 1 (#272) voegt vijf onderwerpen toe: met Lengtes en eenheden is het 87,1 kB, dus
   // de grens ging van 87 naar 89.
-  start: { sent: 35.5, own: 89, why: 'de code bij het eerste bezoek' },
+  // Hoofdstuk 8 van havo 3 (#104) voegt drie onderwerpen en 16 vraagsoorten toe, en de derdemachtswortel
+  // in typeset.js. Met Exponentiële groei is het 35,6 kB verstuurd, dus de grens ging van 35,5 naar 36.
+  start: { sent: 36, own: 89, why: 'de code bij het eerste bezoek' },
   // De tellen voor de pagina Cijfers (src/js/cijfers-data.js). Dit bestand groeit met elke week aan
   // tellen en valt niet onder de code bij het eerste bezoek. Wordt het te groot, dan moet de build de
   // cijfers beperken of in delen splitsen. Nu is het 5,4 kB zelf en 1,0 kB verstuurd (vier dagen
