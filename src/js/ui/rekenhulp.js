@@ -124,6 +124,7 @@ const uitspraak = (t) =>
     .replace(/\^/g, ' tot de macht ')
     .replace(/²/g, ' kwadraat ')
     .replace(/√/g, ' wortel ')
+    .replace(/∛/g, ' derdemachtswortel ')
     .replace(/±/g, ' plus of min ')
     .replace(/=/g, ' is ')
     .replace(/ +/g, ' ')
