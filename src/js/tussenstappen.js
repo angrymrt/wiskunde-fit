@@ -80,7 +80,8 @@ function oplossingen(c, derde = false) {
 const gelijk = (u, t) => Math.abs(u - t) <= 1e-6 * Math.max(1, Math.abs(t));
 const dichtbij = (u, t) => Math.abs(u - t) <= 0.05 + 0.01 * Math.abs(t);
 // Bij een regel met x³ vergelijkt de site de derde machten: derdemachtswortels liggen dicht bij elkaar, dus anders valt
-// een fout als 5x³ = -46 in plaats van 5x³ = -50 niet op. Een afgerond rechterlid, zoals x³ = 3,33, mag wel.
+// een fout als 5x³ = -46 in plaats van 5x³ = -50 niet op. Hetzelfde geldt bij x = ∛(-46/5). Een afgerond
+// rechterlid, zoals x³ = 3,33 of x = ∛3,33, mag wel.
 const dichtbijDerde = (u, t) => dichtbij(u ** 3, t ** 3);
 // De oplossingen van een regel (lr) tegen die van de vergelijking uit de vraag (vr): 'goed' als ze gelijk
 // zijn, 'fout' als de regel een oplossing heeft die niet bij de vraag hoort, of geen oplossing terwijl de
@@ -132,7 +133,8 @@ function lezing(regel, doel) {
       derde,
     );
     if (!o) return null;
-    if (!derde || (L[3] || 0) === (R[3] || 0)) bij = dichtbij;
+    // Zonder x³ staat er een oplossing als getal, misschien afgerond. Een ∛ is exact, dus dan niet.
+    if (!derde || ((L[3] || 0) === (R[3] || 0) && !kanten.some(derdemachtswortel))) bij = dichtbij;
     lr.push(...o);
   }
   const vr = doel.vgl.map((v) => oplossingen([...v].reverse(), derde) ?? []),

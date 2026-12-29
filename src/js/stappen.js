@@ -38,11 +38,12 @@ const leesbaar = (s, letters) => !vreemd(s, letters) && lees(s);
 // Een kant met alleen een derdemachtswortel van een getal, zoals ∛-10, -∛10 of ∛(27/8) (#104). Een uitdrukking kent
 // ∛ niet, want die rekent exact, dus dit staat apart. Alleen bij een vraag met x³ (derde). Geeft { min, binnen, los }:
 // of er een min voor staat, wat onder de wortel staat en of dat zonder haakjes is. Null als het iets anders is.
-const DERDE = /^\s*([-−–‒]?)\s*∛\s*(?:\((.+)\)|([-−–‒]?\s*\d+(?:[.,]\d+)?))\s*$/;
+// Er mag ook een + voor staan, want zo leest het nakijken ±∛10.
+const DERDE = /^\s*([-−–‒+]?)\s*∛\s*(?:\((.+)\)|([-−–‒]?\s*\d+(?:[.,]\d+)?))\s*$/;
 function derdemachtswortel(s) {
   const m = DERDE.exec(s),
     binnen = m && leesbaar(m[2] ?? m[3], '');
-  return binnen ? { min: !!m[1], binnen, los: m[2] === undefined } : null;
+  return binnen ? { min: !!m[1] && m[1] !== '+', binnen, los: m[2] === undefined } : null;
 }
 const derdeHTML = ({ min, binnen, los }) =>
   `${min ? '−' : ''}${wortel(`${html(binnen.boom)}${los ? '' : '<span class="sr"> einde wortel</span>'}`, true)}`;

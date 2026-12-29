@@ -273,6 +273,7 @@ test('bij een vergelijking met x³ kijkt de site de regels ook na (#104)', () =>
       'x = ∛(-10)',
       'x = ∛(-50/5)',
       'x = -∛10',
+      'x = +∛-10',
     ],
     'goed',
   );
@@ -286,6 +287,12 @@ test('bij een vergelijking met x³ kijkt de site de regels ook na (#104)', () =>
       'x = 2,15',
       'x = ∛10',
       'x = ∛-50',
+      // Een ∛ met bijna het goede getal eronder.
+      'x = ∛-11',
+      'x = ∛-9,2',
+      'x = ∛(-46/5)',
+      'x = ±∛10',
+      'x = ∛-10 of x = ∛10',
       'x = 2,15 of x = -2,15',
       'x = ±2,15',
       'x = -10/3',
@@ -316,8 +323,12 @@ test('bij een vergelijking met x³ kijkt de site de regels ook na (#104)', () =>
   );
   // Met een breuk ervoor, en met 0 als oplossing.
   allemaal(TS([[1 / 3, 0, 0, -9]], 't'), ['1/3t^3 = 9', 't^3 = 27', 't = 3', 't = ∛27'], 'goed');
-  // Een afgerond rechterlid.
-  allemaal(TS([[3, 0, 0, 10]]), ['x^3 = -3,33', 'x^3 = -3,3'], null);
+  // Een afgerond rechterlid, ook onder de wortel.
+  allemaal(TS([[3, 0, 0, 10]]), ['x^3 = -3,33', 'x^3 = -3,3', 'x = ∛-3,33', 'x = -∛3,3'], null);
+  // Bij ∛200 ligt ook een fout ver van het goede getal dicht bij de oplossing.
+  allemaal(TS([[1, 0, 0, -200]]), ['x = ∛210', 'x = ∛190'], 'fout');
+  allemaal(TS([[1, 0, 0, -200]]), ['x = ∛200'], 'goed');
+  allemaal(TS([[1, 0, 0, -200]]), ['x = 5,85', 'x ≈ 5,8'], null);
   allemaal(TS([[2, 0, 0, 0]]), ['2x^3 = 0', 'x = 0'], 'goed');
   allemaal(TS([[8, 0, 0, -27]]), ['x = ∛(27/8)', 'x = 1,5'], 'goed');
   // Bij een vraag zonder x³ blijft een regel met x³ of ∛ buiten beschouwing.
