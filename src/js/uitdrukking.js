@@ -391,7 +391,9 @@ const exponentFout = new Set();
 // Met exponent, zoals 't', mag die letter achter ^ staan (zie boom). Zo'n uitdrukking heeft geen waarde w: daar kijkt
 // groeiDelen naar de boom. Een getal mag dan ook duizendtallen met een spatie hebben, zoals 2 500.
 const DUIZEND = /\d+[.,]\d+|\d{4,}|\d{1,3}(?: \d{3})+(?!\d)/g;
-const sleutelVan = (raw, exponent) => (exponent ? `${exponent}^` : '') + normaal(raw);
+// De sleutel in het geheugen. Met exponent staat er een regeleinde in, en dat levert normaal nooit op: zo botst hij
+// niet met wat een leerling zonder die optie typt, zoals t^6 naast 6 met de letter t.
+const sleutelVan = (raw, exponent) => (exponent ? `${exponent}\n` : '') + normaal(raw);
 function lees(raw, exponent) {
   let s = normaal(raw);
   const plek = sleutelVan(raw, exponent);
@@ -850,7 +852,9 @@ function groeiDelen(r, exponent) {
   if (!letters.length) return { fout: 'niet-in-de-exponent' };
   if (letters.some((l) => l !== exponent)) return { fout: 'andere-exponent' };
   if (elOnderStreep(r.boom)) return { fout: 'deelstreep' };
-  const fs = factoren(r.boom.k === 'haakjes' ? r.boom.a : r.boom),
+  // Haakjes om de macht veranderen niets, zoals in 40 · (1,5^t).
+  const zonder = (f) => (f.k === 'haakjes' && (f.a.k === 'min' ? f.a.a : f.a).el ? f.a : f),
+    fs = factoren(r.boom.k === 'haakjes' ? r.boom.a : r.boom).map(zonder),
     // Een min voor de macht, zoals in 40 · -12^t, hoort hier bij de groeifactor: die is dan fout, en -12 is te herkennen.
     machten = fs.filter((f) => (f.k === 'min' ? f.a : f).el),
     rest = fs.filter((f) => !machten.includes(f));

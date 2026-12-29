@@ -738,6 +738,8 @@ test('een formule met t als exponent: b · g^t in elke schrijfwijze (#104)', () 
     '2500 · 1,5^(t)',
     '2500 · (3/2)^t',
     '(2500 · 1,5^t)',
+    '2500 · (1,5^t)',
+    '(1,5^t) · 2500',
   ])
     assert.ok(checkField(f, goed), goed);
   for (const [fout, reden] of [
@@ -785,6 +787,18 @@ test('een letter na ^ kan alleen waar de vraag erom vraagt (#104)', () => {
   }
   for (const raw of ['40 1,5^t', '40 x 1,5^t', '(40 · 1,5^t', '40 · 1,5^', '40 · 1,5^t20'])
     assert.match(UITDRUKKING.waaromOnleesbaar(raw, 't'), /^Deze formule kan ik niet lezen/, raw);
+});
+
+test('het geheugen haalt een getal met de optie exponent en t tot een macht niet door elkaar (#104)', () => {
+  // Eerst met de optie, dan zonder.
+  assert.ok(UITDRUKKING.lees('31', 't'));
+  assert.ok(checkField(UF('', 't^31'), 't^31'));
+  assert.ok(!checkField(UF('', 't^32'), 't^31'));
+  assert.match(UITDRUKKING.html('t^31'), /<sup>31<\/sup>/);
+  // En andersom.
+  assert.ok(UITDRUKKING.lees('t^33'));
+  assert.equal(UITDRUKKING.html('33', 't'), '33');
+  assert.equal(groeiGetallen('33').fout, 'niet-in-de-exponent');
 });
 
 test('een formule met t als exponent: hoe hij eruitziet en klinkt (#104)', () => {
