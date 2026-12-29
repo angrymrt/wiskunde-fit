@@ -1,7 +1,7 @@
 // Een uitdrukking die de leerling zelf typt (#304): lezen, gelijk aan het goede antwoord (in elke volgorde),
 // herleid of niet, de valkuilen en hoe hij eruitziet. Er is nog geen vraagsoort met zo'n veld; de vraag
 // hieronder is alleen voor de test.
-import { overnemen } from '../src/js/stappen.js';
+import { overnemen, zien } from '../src/js/stappen.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { checkAnswer, checkField, findTrap } from '../src/js/answers.js';
@@ -10,6 +10,7 @@ import {
   UF,
   invullen,
   factorGetallen,
+  groeiGetallen,
   leesUitdrukking as lees,
   metUitdrukking,
   NIET_HERLEID,
@@ -712,4 +713,123 @@ test('Neem over zet bij een topvorm (#339) ook g(x) = in het veld', () => {
   for (const regel of ['g(x) = 2(x + 3)^2 - 5', 'y = 2(x + 3)^2 - 5', '2(x + 3)^2 - 5'])
     assert.deepEqual(overnemen(regel, velden).vul, [[0, '2(x + 3)^2 - 5']], regel);
   assert.match(overnemen('q = 4 - 9', velden).reden, /g\(x\) = /);
+});
+
+// Een formule bij exponentiële groei (#104), met t als exponent: alleen met de optie exponent.
+const groei = { links: 'N', letters: 't', exponent: 't' };
+const groeiVraag = (id, seed) =>
+  makeQuestion(
+    TOPICS.find((t) => t.slug === 'exponentiele-groei').skills.find((k) => k.id === id),
+    seed,
+  );
+
+test('een formule met t als exponent: b · g^t in elke schrijfwijze (#104)', () => {
+  const f = UF('N =', '2500 · 1,5^t', groei);
+  for (const goed of [
+    '2500 · 1,5^t',
+    '2500*1,5^t',
+    '2500 × 1.5 ^ t',
+    '2 500 · 1,5^t',
+    '1,5^t · 2500',
+    'N = 2500 · 1,5^t',
+    'n=1,5^t*2500',
+    'N = 2500 · 1,5^T',
+    '2500 · (1,5)^t',
+    '2500 · 1,5^(t)',
+    '2500 · (3/2)^t',
+    '(2500 · 1,5^t)',
+  ])
+    assert.ok(checkField(f, goed), goed);
+  for (const [fout, reden] of [
+    ['2500 · 1,5 · t', 'niet-in-de-exponent'],
+    ['2500 · 1,5t', 'niet-in-de-exponent'],
+    ['2500 · 1,5', 'niet-in-de-exponent'],
+    ['2500 + 1,5t', 'niet-in-de-exponent'],
+    ['2500 · 1,5^2', 'niet-in-de-exponent'],
+    ['2500 · 1,5^x', 'andere-exponent'],
+    ['(2500 · 1,5)^t', 'begin-ook-tot-de-macht'],
+    ['3750^t', 'een-getal-ontbreekt'],
+    ['1,5^t', 'een-getal-ontbreekt'],
+    ['2500 · 3/2^t', 'deelstreep'],
+    ['2 · 1250 · 1,5^t', 'getallen-niet-uitgerekend'],
+    ['2500 · (1 + 0,5)^t', 'getallen-niet-uitgerekend'],
+    ['2500 + 1,5^t', 'andere-vorm'],
+    ['2500^t · 1,5^t', 'andere-vorm'],
+    ['2500 · 1,5^t + 1', 'andere-vorm'],
+    ['2500 · 1,5^t · t', 'andere-vorm'],
+    ['2500 · 1,6^t', undefined],
+    ['-2500 · 1,5^t', undefined],
+    ['1,5 · 2500^t', undefined],
+  ]) {
+    assert.ok(!checkField(f, fout), fout);
+    assert.equal(groeiGetallen(fout).fout, reden, fout);
+  }
+  assert.deepEqual(oordeel(f, '2500 · (6/4)^t').fout, 'breuk-niet-vereenvoudigd');
+  assert.ok(!checkField(f, 'M = 2500 · 1,5^t'));
+  assert.throws(() => UF('N =', '40 · 1,5 · t', groei));
+});
+
+test('een letter na ^ kan alleen waar de vraag erom vraagt (#104)', () => {
+  // Eerst met de optie en dan zonder: het geheugen haalt ze niet door elkaar.
+  assert.ok(UITDRUKKING.lees('40 · 1,5^t', 't'));
+  assert.ok(!UITDRUKKING.lees('40 · 1,5^t'));
+  assert.match(
+    UITDRUKKING.waaromOnleesbaar('40 · 1,5^t'),
+    /alleen een heel getal lezen, zoals a\^7/,
+  );
+  assert.ok(!UITDRUKKING.lees('2 500a'));
+  // Onleesbaar met de optie: een eigen melding.
+  for (const raw of ['40 · 1,5^(t + 1)', '40 · 1,5^-t', '40 · 1,5^t^2', '40 · 1,5^(2^t)']) {
+    assert.ok(!UITDRUKKING.lees(raw, 't'), raw);
+    assert.match(UITDRUKKING.waaromOnleesbaar(raw, 't'), /^Na \^ kan ik hier/, raw);
+  }
+  for (const raw of ['40 1,5^t', '40 x 1,5^t', '(40 · 1,5^t', '40 · 1,5^', '40 · 1,5^t20'])
+    assert.match(UITDRUKKING.waaromOnleesbaar(raw, 't'), /^Deze formule kan ik niet lezen/, raw);
+});
+
+test('een formule met t als exponent: hoe hij eruitziet en klinkt (#104)', () => {
+  assert.equal(UITDRUKKING.html('40*1.5^t', 't'), '40 · 1,5<sup><span class="v">t</span></sup>');
+  assert.equal(UITDRUKKING.zeg('40*1,5^t', 't'), '40 keer 1,5 tot de macht t');
+  const h = uitdrukkingVeld(groeiVraag(456, 1), 0, 'p', '40 · 1,5^t');
+  assert.match(h, /data-formule="[A-Z]" data-exponent="t"/);
+  assert.match(h, /is 40 keer 1,5 tot de macht t\./);
+  assert.match(zien('N = 40 · 1,5^t', 'tN', false, 't'), /<sup><span class="v">t<\/span><\/sup>/);
+  // Neem over uit het tabblad Stappen.
+  const velden = [{ soort: 'formule', naam: 'N', letter: 't', exponent: 't' }];
+  assert.deepEqual(overnemen('g = 1,5\nN = 40 · 1,5^t', velden), { vul: [[0, '40 · 1,5^t']] });
+  assert.match(overnemen('g = 1,5', velden).reden, /zoals N = 7 · 3\^t/);
+});
+
+test('de valkuilen bij een zelf getypte groeiformule (#104)', () => {
+  const k = (x) => String(Math.round(x * 1e6) / 1e6).replace('.', ',');
+  const gezien = new Set();
+  for (const id of [456, 460, 463])
+    for (let seed = 0; seed < 300; seed++) {
+      const q = groeiVraag(id, seed),
+        { b, g } = groeiGetallen(q.fields[0].a);
+      const valt = (raw) => {
+        assert.ok(!checkField(q.fields[0], raw), raw);
+        const t = findTrap(q, [raw]);
+        gezien.add(`${id} ${t?.id}`);
+        return t?.id;
+      };
+      assert.equal(findTrap(q, [q.fields[0].a]), null);
+      assert.equal(valt(`${k(g)} · ${k(b)}^t`), 'b-en-g-verwisseld');
+      assert.equal(valt(`(${k(b)} · ${k(g)})^t`), 'begin-ook-tot-de-macht');
+      assert.equal(valt(`${k(b)} · ${k(g)} · t`), 'niet-in-de-exponent');
+      assert.equal(valt(`${k(b)} · ${k(g)}^x`), 'andere-exponent');
+      if (id !== 463) assert.equal(valt(`${k(b * g)} · ${k(g)}^t`), 'een-tijdseenheid-te-ver');
+      if (id === 456) valt(`${k(b)} · ${k(g > 1 ? g - 1 : 1 / g)}^t`);
+      if (id === 460) valt(`${k(b)} · ${k(2 - g)}^t`);
+      if (id === 463) valt(`${k(b)} · ${k(g + 0.00001)}^t`);
+      if (id === 463) valt(`${k(b)} · ${k(1 / g)}^t`);
+    }
+  for (const x of [
+    '456 alleen-de-toename',
+    '456 afname-als-toename',
+    '460 toename-afname-omgedraaid',
+    '463 te-veel-decimalen',
+    '463 andersom-gedeeld',
+  ])
+    assert.ok(gezien.has(x), x);
 });

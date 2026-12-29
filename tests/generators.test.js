@@ -287,12 +287,13 @@ test('de controle van De formule opstellen keurt een fout antwoord af', () => {
   const topic = TOPICS.find((t) => t.slug === 'exponentiele-groei'),
     skill = topic.skills.find((k) => k.id === 456);
   eachQuestion(topic, skill, (q) => {
-    for (const i of [0, 1]) {
-      const goed = q.fields[i].a;
-      q.fields[i].a = goed + 1;
+    const goed = q.fields[0].a,
+      [b, g] = goed.split(' · ');
+    for (const fout of [`1${b} · ${g}`, `${b} · 1${g}`]) {
+      q.fields[0].a = fout;
       assert.ok(!q.v(), q.q);
-      q.fields[i].a = goed;
     }
+    q.fields[0].a = goed;
   });
   for (let seed = 0; seed < 20000; seed++) {
     const q = makeQuestion(skill, seed);

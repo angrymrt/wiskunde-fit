@@ -10,7 +10,8 @@ import { esc, T } from '../typeset.js';
 
 // Bij een formule (de optie links, #336) is het veld één regel: de formule zelf. De berekening typt de leerling in het
 // tabblad Stappen van de Rekenhulp.
-function formuleZienHTML(waarde, links, functie) {
+// exponent is de letter die na ^ mag, zoals t in 40 · 1,5^t (#104).
+function formuleZienHTML(waarde, links, functie, exponent) {
   const lijst = UITDRUKKING.stappen?.(waarde) ?? [],
     s = lijst[lijst.length - 1];
   if (!s) return '';
@@ -22,8 +23,9 @@ function formuleZienHTML(waarde, links, functie) {
   const naam = functie && /^\s*([a-z])\s*\(\s*x\s*\)\s*=/i.exec(String(waarde))?.[1];
   if (naam && naam.toLowerCase() !== functie[0])
     return `<span class="muted">Links van = hoort ${esc(functie)} of ${esc(links)}.</span>`;
-  if (!UITDRUKKING.lees(s)) return '<span class="muted">Dit kan ik nog niet lezen.</span>';
-  return `<span aria-hidden="true"><span class="muted">Zo lees ik het:</span> ${T(`${functie || links} =`)} ${UITDRUKKING.html(s)}</span><span class="sr">Zo lees ik het: ${esc(functie || links)} is ${esc(UITDRUKKING.zeg(s))}.</span>`;
+  if (!UITDRUKKING.lees(s, exponent))
+    return '<span class="muted">Dit kan ik nog niet lezen.</span>';
+  return `<span aria-hidden="true"><span class="muted">Zo lees ik het:</span> ${T(`${functie || links} =`)} ${UITDRUKKING.html(s, exponent)}</span><span class="sr">Zo lees ik het: ${esc(functie || links)} is ${esc(UITDRUKKING.zeg(s, exponent))}.</span>`;
 }
 
 // Een veld voor twee getallen met + of − (#338), met de woorden vast erachter. Eronder staat de hele formule,
@@ -46,8 +48,8 @@ function somVeld(q, i, pfx, waarde, cl, locked) {
 // opmaak slecht voor. In plaats daarvan staat er een zin in woorden. Het veld verwijst ernaar met
 // aria-describedby, zodat een schermlezer hem voorleest als je naar het veld gaat, en niet bij elke toets.
 // Bij meer stappen leest een schermlezer alleen de laatste stap voor, want daar typt de leerling.
-function zienHTML(waarde, links, eenRegel, functie) {
-  if (links) return formuleZienHTML(waarde, links, functie);
+function zienHTML(waarde, links, eenRegel, functie, exponent) {
+  if (links) return formuleZienHTML(waarde, links, functie, exponent);
   let lijst = UITDRUKKING.stappen ? UITDRUKKING.stappen(waarde) : [];
   // Bij een ontbinding telt alleen het laatste stuk: x^2 + 5x = x(x + 5) is x(x + 5).
   if (eenRegel) lijst = lijst.slice(-1);
@@ -79,6 +81,7 @@ function uitdrukkingVeld(q, i, pfx, waarde, cl, locked) {
     links = f.uitdrukking.links,
     product = !!f.uitdrukking.product,
     topvorm = f.uitdrukking.topvorm,
+    exponent = f.uitdrukking.exponent,
     tip =
       q.fields.findIndex((g) => g.uitdrukking) !== i
         ? ''
@@ -86,17 +89,19 @@ function uitdrukkingVeld(q, i, pfx, waarde, cl, locked) {
           ? '<p class="small muted">Typ de ontbinding op één regel, met haakjes.</p>'
           : topvorm
             ? '<p class="small muted">Typ de formule op één regel. Een kwadraat typ je als ^2. Je berekening kun je in de Rekenhulp typen, bij Stappen.</p>'
-            : links && f.uitdrukking.zonderRekenen
-              ? '<p class="small muted">Typ de formule op één regel.</p>'
-              : links
-                ? `<p class="small muted">Typ de formule op één regel. Een breuk typ je als 2/3${esc(letters)}. Je berekening kun je in de Rekenhulp typen, bij Stappen.</p>`
-                : '<p class="small muted">Een macht typ je als a^3, een wortel als √5 of wortel 5, een breuk als 2a/(3c) en een gemengd getal als 2 1/3. Tussenstappen mogen: zet elke stap op een nieuwe regel. De laatste stap is je antwoord. Nakijken doe je met Controleer, of met Ctrl+Enter.</p>';
+            : exponent
+              ? `<p class="small muted">Typ de formule op één regel. Keer typ je als · of *, en een exponent met ^, zoals 5^${esc(exponent)}. Je berekening kun je in de Rekenhulp typen, bij Stappen.</p>`
+              : links && f.uitdrukking.zonderRekenen
+                ? '<p class="small muted">Typ de formule op één regel.</p>'
+                : links
+                  ? `<p class="small muted">Typ de formule op één regel. Een breuk typ je als 2/3${esc(letters)}. Je berekening kun je in de Rekenhulp typen, bij Stappen.</p>`
+                  : '<p class="small muted">Een macht typ je als a^3, een wortel als √5 of wortel 5, een breuk als 2a/(3c) en een gemengd getal als 2 1/3. Tussenstappen mogen: zet elke stap op een nieuwe regel. De laatste stap is je antwoord. Nakijken doe je met Controleer, of met Ctrl+Enter.</p>';
   const attrs = `inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-uitdrukking="${letters}" ${naam} aria-describedby="${pfx}q ${id}z" ${locked ? 'disabled' : ''}`;
   const input =
     links || product
-      ? `<input type="text" id="${id}" ${attrs} maxlength="200" ${product ? 'data-product' : `data-formule="${esc(links)}"${f.uitdrukking.zonderRekenen ? ' data-zonder-rekenen' : ''}${topvorm ? ` data-functie="${esc(topvorm)}"` : ''}`} value="${esc(waarde ?? '').replace(/"/g, '&quot;')}">`
+      ? `<input type="text" id="${id}" ${attrs} maxlength="200" ${product ? 'data-product' : `data-formule="${esc(links)}"${f.uitdrukking.zonderRekenen ? ' data-zonder-rekenen' : ''}${topvorm ? ` data-functie="${esc(topvorm)}"` : ''}${exponent ? ` data-exponent="${esc(exponent)}"` : ''}`} value="${esc(waarde ?? '').replace(/"/g, '&quot;')}">`
       : `<textarea id="${id}" rows="3" ${attrs} maxlength="600" aria-keyshortcuts="Control+Enter">${esc(waarde ?? '')}</textarea>`;
-  return `<label class="fld uitdr ${cl}">${f.pre ? `<span>${T(f.pre)}</span>` : ''}${input}</label><div class="uitdr-zien" id="${id}z">${zienHTML(waarde, links, product, topvorm)}</div>${tip}`;
+  return `<label class="fld uitdr ${cl}">${f.pre ? `<span>${T(f.pre)}</span>` : ''}${input}</label><div class="uitdr-zien" id="${id}z">${zienHTML(waarde, links, product, topvorm, exponent)}</div>${tip}`;
 }
 
 // Na elke toets in zo'n veld: zet onder het veld hoe het eruitziet.
@@ -111,6 +116,7 @@ function toonUitdrukking(el) {
       el.dataset.formule,
       el.hasAttribute('data-product'),
       el.dataset.functie,
+      el.dataset.exponent,
     );
 }
 

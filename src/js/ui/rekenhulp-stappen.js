@@ -173,7 +173,12 @@ function teken() {
   zienVak.classList.toggle('fout', !!m && !m.ok);
   if (m) zienVak.textContent = m.tekst;
   else if (v.value.trim())
-    zienVak.innerHTML = zien(v.value, letters, formNu()?.hasAttribute('data-stap-derde'));
+    zienVak.innerHTML = zien(
+      v.value,
+      letters,
+      formNu()?.hasAttribute('data-stap-derde'),
+      document.querySelector('#pform [data-exponent]')?.dataset.exponent,
+    );
   else zienVak.innerHTML = `<span class="muted">${UITLEG[bron ? 'nakijken' : 'vrij']}</span>`;
   // Een melding lees je van het begin, de regels bij de laatste regel, want daar typt de leerling.
   zienVak.scrollTop = m ? 0 : zienVak.scrollHeight;
@@ -248,6 +253,7 @@ function veldenVan(form) {
         // Bij een topvorm (#339) mag een regel ook met g(x) = beginnen.
         functie: el.dataset.functie,
         letter: el.dataset.uitdrukking,
+        exponent: el.dataset.exponent,
         waarde: el.value ?? '',
         soort,
         eenheid: el.closest('.fin')?.lastElementChild?.textContent ?? '',

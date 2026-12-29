@@ -5,6 +5,8 @@
 import { ri, pick, coin, near, rd, isNice, d, until } from '../math.js';
 import { F, RF, H, MC, needRound, group, dots, vast, groot, miss, trap, vtp } from './shared.js';
 import { T, dt } from '../typeset.js';
+import { roundTraps } from '../answers.js';
+import { UF, metUitdrukking, groeiGetallen, NIET_GROEI } from '../uitdrukking.js';
 
 // De tijdseenheden: elk of elke, het lidwoord, het woord na een getal en het gewone meervoud.
 const TIJD = {
@@ -226,11 +228,33 @@ const procentZin = (c, p, op) =>
 const procentStap = (p, op) =>
   `${d(p)}% ${op ? 'toename' : 'afname'} geeft 100% ${op ? '+' : '-'} ${d(p)}% = ${d(rd(op ? 100 + p : 100 - p, 6))}%, dus × ${d(rd((op ? 100 + p : 100 - p) / 100, 6))}`;
 
-// De velden voor b en g in de formule N = b · g^t.
-const formuleVelden = (c, b, g) => [
-  { ...F(`${c.L} =`, b, '·'), label: 'De beginhoeveelheid b' },
-  { ...g, pre: '', post: '^t', label: 'De groeifactor g' },
-];
+// Een vraag waarin de leerling de formule zelf typt, zoals 40 · 1,5^t (#104). De valkuilen in traps krijgen de getallen
+// b en g uit die formule, in die volgorde. velden zijn de twee antwoorden als getal, voor de valkuilen bij afronden.
+const formuleVraag = (c, b, g, { traps, ...q }, velden = [F('', b), F('', g)]) =>
+  metUitdrukking({
+    ...q,
+    fields: [UF(`${c.L} =`, `${d(b)} · ${d(g)}^t`, { links: c.L, letters: 't', exponent: 't' })],
+    traps: [
+      ...[...traps, ...roundTraps(velden)].map((t) => ({
+        ...t,
+        f: (v, [raw] = []) => {
+          const x = groeiGetallen(raw);
+          return !!x && !x.fout && t.f([x.b, x.g]);
+        },
+      })),
+      ...Object.entries(NIET_GROEI).map(([id, m]) => ({
+        id,
+        m,
+        f: (v, [raw] = []) => groeiGetallen(raw)?.fout === id,
+      })),
+    ],
+  });
+// De getallen b en g uit de tekst van het goede antwoord, voor v.
+const bEnG = (q) =>
+  q.fields[0].a
+    .replace('^t', '')
+    .split(' · ')
+    .map((x) => Number(x.replace(',', '.')));
 // Het verhaal bij een vraag waarin je met de formule rekent: soms staat de formule er al, en soms stel
 // je hem eerst zelf op. Bij jaren hoort t = 0 soms bij 1 januari van een jaar.
 function inleiding(c, b, g) {
@@ -281,12 +305,9 @@ function s456formule() {
       ([b, g]) => !near(b, g),
     ),
     start = c.begin(n(b)),
-    zin = groeiZin(c, g),
-    fields = formuleVelden(c, b, F('', g));
-  return {
+    zin = groeiZin(c, g);
+  const vraag = formuleVraag(c, b, g, {
     q: T(`${start} ${zin} Stel de formule op van ${naT(c)}.`),
-    compact: true,
-    fields,
     hint: T(
       `De formule heeft de vorm ${c.L} = b*g^t. Hierin is b de {{beginhoeveelheid|beginhoeveelheid}} en g de {{groeifactor|groeifactor}} per ${c.e}.`,
     ),
@@ -310,17 +331,15 @@ function s456formule() {
           miss(1, [g - 1], g, 1e-6),
         ),
     ].filter(Boolean),
-    // Lees b en g terug uit de zinnen van de vraag, en vergelijk die met de antwoorden in de velden.
+    // Lees b en g terug uit de zinnen van de vraag, en vergelijk die met het antwoord in het veld.
     v: () => {
       const woord = Object.keys(FACTOREN).find((w) => zin.includes(w)),
-        factor = woord ? FACTOREN[woord] : eersteGetal(zin);
-      return (
-        near(fields[0].a, eersteGetal(start)) &&
-        near(fields[1].a, factor) &&
-        c.g[0] > 1 === factor > 1
-      );
+        factor = woord ? FACTOREN[woord] : eersteGetal(zin),
+        [b1, g1] = bEnG(vraag);
+      return near(b1, eersteGetal(start)) && near(g1, factor) && c.g[0] > 1 === factor > 1;
     },
-  };
+  });
+  return vraag;
 }
 
 // ---------- 457 Een waarde berekenen ----------
@@ -545,10 +564,8 @@ function s460procent() {
     op1 = c.g[0] > 1,
     p = pick(procentenBij(c)),
     g = factor(p, op1);
-  return {
+  const vraag = formuleVraag(c, b, g, {
     q: T(`${c.begin(n(b))} ${procentZin(c, p, op1)} Stel de formule op van ${naT(c)}.`),
-    compact: true,
-    fields: formuleVelden(c, b, F('', g)),
     hint: T(
       `De formule heeft de vorm ${c.L} = b*g^t. Bereken eerst hoeveel procent er na één ${c.e} is, vergeleken met het begin: ${op1 ? 'tel het procent op bij 100%' : 'haal het procent van 100% af'}. Deel dat door 100, dan heb je de {{groeifactor|groeifactor}} g.`,
     ),
@@ -579,8 +596,12 @@ function s460procent() {
         ),
     ].filter(Boolean),
     // Eén tijdseenheid verder: het begin en p procent van het begin erbij of eraf.
-    v: () => near(b * g, b + (op1 ? 1 : -1) * b * (p / 100), 1e-6),
-  };
+    v: () => {
+      const [b1, g1] = bEnG(vraag);
+      return near(b1, b) && near(b1 * g1, b + (op1 ? 1 : -1) * b * (p / 100), 1e-6);
+    },
+  });
+  return vraag;
 }
 
 // ---------- 461 De verandering over meer tijdseenheden ----------
@@ -858,17 +879,14 @@ function s463tabelformule() {
   const b = ys[0],
     ds = delingen(ys),
     tol = [0.5 * 10 ** -k, 0.5 * 10 ** -k],
-    precies = ds.every((x) => isNice(x, k)),
-    fields = formuleVelden(c, b, RF('', ds[0], k));
-  return {
+    precies = ds.every((x) => isNice(x, k));
+  const basis = {
     q:
       T(`${c.begin(n(b))} In de tabel staat ${naT(c)}.`) +
       tabel(c, ys) +
       T(
         `Er is sprake van {{exponentiele-groei|exponentiële groei}}. Stel de formule op van ${c.L}. Rond de groeifactor af op ${k === 1 ? '1 decimaal' : `${k} decimalen`}.`,
       ),
-    compact: true,
-    fields,
     hint: T(
       `De formule heeft de vorm ${c.L} = b*g^t. De {{beginhoeveelheid|beginhoeveelheid}} b staat bij t = 0. Voor g deel je een getal door het vorige.`,
     ),
@@ -904,8 +922,13 @@ function s463tabelformule() {
       ),
     ].filter(Boolean),
     // Over vier stappen samen: de vierdemachtswortel uit het laatste getal gedeeld door het eerste.
-    v: () => near(rd((ys[4] / ys[0]) ** 0.25, k), rd(ds[0], k)) && near(rd(ds[0], k), G),
+    v: () => {
+      const [b1, g1] = bEnG(vraag);
+      return near(b1, ys[0]) && near(rd((ys[4] / ys[0]) ** 0.25, k), g1) && near(rd(ds[0], k), g1);
+    },
   };
+  const vraag = formuleVraag(c, b, G, basis, [F('', b), RF('', ds[0], k)]);
+  return vraag;
 }
 
 // De tabellen in de uitleg.

@@ -4078,6 +4078,57 @@ test('een formule typ je op één regel, met je berekening bij Stappen (#336)', 
   }
 });
 
+test('een groeiformule met t als exponent typ je op een telefoon met de Rekenhulp (#104)', async () => {
+  const browser = await launch();
+  try {
+    const errors = [];
+    const context = await browser.newContext({
+      viewport: { width: 360, height: 740 },
+      hasTouch: true,
+      isMobile: true,
+      reducedMotion: 'reduce',
+    });
+    const p = await context.newPage();
+    p.on('pageerror', (e) => errors.push(e.message));
+    for (const id of [456, 460, 463]) {
+      const skill = TOPIC['exponentiele-groei'].skills.find((k) => k.id === id),
+        goed = makeQuestion(skill, 1).fields[0].a;
+      await p.goto(at(`/exponentiele-groei/oefenen?soort=${id}&seed=1`));
+      await p.waitForSelector('#rekenhulp:not([hidden])');
+      await p.tap('#pf0');
+      // Alle toetsen die je nodig hebt staan in beeld: elke tik werkt alleen op een toets die te zien is.
+      for (const k of goed.replace(/ /g, '')) {
+        const toets = p.locator(`.rh [data-k="V:${k === '·' ? '*' : k}"]`);
+        const { y, height } = await toets.boundingBox();
+        assert.ok(y >= 0 && y + height <= 740, `toets ${k} in beeld`);
+        await toets.tap();
+      }
+      assert.equal(await p.inputValue('#pf0'), goed);
+      assert.match(await p.innerHTML('#pf0z'), /<sup><span class="v">t<\/span><\/sup>/);
+      assert.match(await p.textContent('#pf0z .sr'), /keer .* tot de macht t\./);
+      assert.ok(
+        await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        'de pagina is niet breder dan het scherm',
+      );
+      await p.screenshot({ path: `${shotDir}groeiformule-telefoon-${id}.png` });
+      await p.tap('.rh [data-k="V:CONTROLEER"]');
+      await p.waitForSelector('.fld.uitdr.ok');
+    }
+    // Onleesbaar: een melding over deze formule. Met t als factor: de valkuil.
+    await p.goto(at('/exponentiele-groei/oefenen?soort=456&seed=1'));
+    await p.fill('#pf0', '40 1,5^t');
+    await p.press('#pf0', 'Enter');
+    await p.waitForSelector('text=Deze formule kan ik niet lezen');
+    await p.fill('#pf0', '40 · 1,5 · t');
+    await p.press('#pf0', 'Enter');
+    await p.waitForSelector('text=staat in je formule niet als exponent');
+    await p.screenshot({ path: `${shotDir}groeiformule-telefoon-fout.png`, fullPage: true });
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
 test('een ontbinding typ je op één regel, met de knop voor tussenstappen (#337)', async () => {
   const browser = await launch();
   try {

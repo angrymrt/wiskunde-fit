@@ -85,13 +85,15 @@ function unreadable(q, vals) {
   if (q.fields.some((f, i) => f.som && !leeg(i) && !BEREKENING.leesSom?.(vals[i], f.post)))
     return 'Typ twee getallen met + of − ertussen, zoals 8 − 2.';
   const nietTeLezen = q.fields.findIndex(
-    (f, i) => f.uitdrukking && !leeg(i) && !UITDRUKKING.lees?.(vals[i]),
+    (f, i) => f.uitdrukking && !leeg(i) && !UITDRUKKING.lees?.(vals[i], f.uitdrukking.exponent),
   );
-  if (nietTeLezen >= 0)
+  if (nietTeLezen >= 0) {
+    const wat = [vals[nietTeLezen], q.fields[nietTeLezen].uitdrukking.exponent];
     return (
-      (UITDRUKKING.welkeOnleesbaar?.(vals[nietTeLezen]) ?? '') +
-      (UITDRUKKING.waaromOnleesbaar?.(vals[nietTeLezen]) || UITDRUKKING.onleesbaar)
+      (UITDRUKKING.welkeOnleesbaar?.(...wat) ?? '') +
+      (UITDRUKKING.waaromOnleesbaar?.(...wat) || UITDRUKKING.onleesbaar)
     );
+  }
   return q.fields.some(
     (f, i) =>
       !f.sel &&

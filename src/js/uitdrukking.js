@@ -6,7 +6,7 @@
 //
 // Een generator maakt het veld met UF en zet de vraag in metUitdrukking, zie de skill vraag-toevoegen.
 import { checkField } from './answers.js';
-import { gcd, UITDRUKKING } from './math.js';
+import { gcd, near, UITDRUKKING } from './math.js';
 import { esc, wortel } from './typeset.js';
 
 // ---------------------------------------------------------------------------------------------------
@@ -230,8 +230,12 @@ function tekens(s) {
 // { k: 'haakjes', a }, { k: 'min', a } en { k: '*' | '/' | '+' | '-', a, b }. Bij * staat in x of
 // het maalteken er stond, en bij / in op of het / of : was.
 const metLetter = (n) =>
-  n.k === 'letter' || ['a', 'b', 'eb'].some((d) => typeof n[d] === 'object' && metLetter(n[d]));
-function boom(ts) {
+  n.k === 'letter' ||
+  !!n.el ||
+  ['a', 'b', 'eb'].some((d) => typeof n[d] === 'object' && metLetter(n[d]));
+// Met exponent, zoals 't', mag achter ^ ook een letter staan, zoals in 40 · 1,5^t (#104). Dan staat die letter in el, en
+// is er geen e. Elke letter is te lezen, zodat een valkuil kan zeggen dat het de verkeerde is.
+function boom(ts, exponent) {
   let i = 0;
   const is = (w) => ts[i]?.k === 'teken' && ts[i].w === w;
   const neem = (w) => {
@@ -261,6 +265,15 @@ function boom(ts) {
     const a = basis();
     if (!is('^')) return a;
     i++;
+    if (exponent) {
+      const h = is('(') ? 1 : 0,
+        l = ts[i + h];
+      if (l?.k === 'letter' && (!h || ts[i + 2]?.w === ')')) {
+        i += 1 + 2 * h;
+        if (is('^')) throw EXPONENT_KAPOT;
+        return { k: 'macht', a, el: l.w };
+      }
+    }
     // Tussen haakjes mag ook een berekening met alleen getallen staan, zoals a^(4 + 3) of a^(4 · 3),
     // als tussenstap bij machten herleiden (#326). Die moet een heel getal tot en met 40 opleveren. In
     // eb staat de berekening zelf, zodat de wiskundezetting en de schermlezer hem laten zien.
@@ -375,9 +388,15 @@ function waarde(n, waarden) {
 const geheugen = new Map();
 // Wat niet te lezen was omdat de exponent niet mag (EXPONENT_KAPOT), voor waaromOnleesbaar (#326).
 const exponentFout = new Set();
-function lees(raw) {
-  const s = normaal(raw);
-  if (geheugen.has(s)) return geheugen.get(s);
+// Met exponent, zoals 't', mag die letter achter ^ staan (zie boom). Zo'n uitdrukking heeft geen waarde w: daar kijkt
+// groeiDelen naar de boom. Een getal mag dan ook duizendtallen met een spatie hebben, zoals 2 500.
+const DUIZEND = /\d+[.,]\d+|\d{4,}|\d{1,3}(?: \d{3})+(?!\d)/g;
+const sleutelVan = (raw, exponent) => (exponent ? `${exponent}^` : '') + normaal(raw);
+function lees(raw, exponent) {
+  let s = normaal(raw);
+  const plek = sleutelVan(raw, exponent);
+  if (geheugen.has(plek)) return geheugen.get(plek);
+  if (exponent) s = s.replace(DUIZEND, (m) => m.replace(/ /g, ''));
   if (geheugen.size > 500) {
     geheugen.clear();
     exponentFout.clear();
@@ -386,15 +405,15 @@ function lees(raw) {
   try {
     const ts = s && tekens(s);
     if (ts && ts.length) {
-      const b = boom(ts);
-      r = { boom: b, w: waarde(b) };
+      const b = boom(ts, exponent);
+      r = exponent ? { boom: b } : { boom: b, w: waarde(b) };
     }
   } catch (e) {
     // Bij heel diepe haakjes loopt de stack vol: ook dan is het niet te lezen.
-    if (e === EXPONENT_KAPOT) exponentFout.add(s);
+    if (e === EXPONENT_KAPOT) exponentFout.add(plek);
     else if (e !== KAPOT && !(e instanceof RangeError)) throw e;
   }
-  geheugen.set(s, r);
+  geheugen.set(plek, r);
   return r;
 }
 
@@ -803,13 +822,78 @@ function topGetallen(raw) {
 }
 
 // ---------------------------------------------------------------------------------------------------
+// Exponentiële groei (#104). Met de optie exponent, zoals 't', is het antwoord een formule als b · g^t, zoals
+// 40 · 1,5^t of 1,5^t · 40, met b en g elk als één getal. Een half als groeifactor mag ook als (1/2)^t.
+const NIET_GROEI = {
+  'niet-in-de-exponent':
+    'De tijd t staat in je formule niet als exponent. Je vermenigvuldigt steeds opnieuw met de groeifactor, dus die krijgt de exponent t.',
+  'andere-exponent': 'De exponent is de tijd, en daarvoor gebruik je hier de letter t.',
+  deelstreep:
+    'Schrijf de formule zonder deelstreep, als b · g^t. Is de groeifactor een breuk, zet die dan tussen haakjes, zoals (2/3)^t.',
+  'begin-ook-tot-de-macht':
+    'Alleen de groeifactor heeft de exponent t, de beginhoeveelheid niet. Laat de haakjes weg.',
+  'een-getal-ontbreekt':
+    'Er staat maar één getal in je formule. Je hebt er twee nodig: de beginhoeveelheid, en de groeifactor met de exponent t.',
+  'getallen-niet-uitgerekend':
+    'Reken de beginhoeveelheid en de groeifactor eerst uit, zodat het allebei één getal is.',
+  'andere-vorm':
+    'De formule heeft de vorm b · g^t: de beginhoeveelheid keer de groeifactor met de exponent t.',
+};
+const takken = (n) => ['a', 'b'].map((d) => n[d]).filter(Boolean);
+const elLetters = (n) => [...(n.el ? [n.el] : []), ...takken(n).flatMap(elLetters)];
+const elOnderStreep = (n) =>
+  (n.k === '/' && elLetters(n).length > 0) || takken(n).some(elOnderStreep);
+// De delen van zo'n formule: { fout } met de reden waarom hij niet als b · g^t is geschreven, of { b, g, breuk }, met
+// breuk true als een breuk nog niet vereenvoudigd is.
+function groeiDelen(r, exponent) {
+  const letters = elLetters(r.boom);
+  if (!letters.length) return { fout: 'niet-in-de-exponent' };
+  if (letters.some((l) => l !== exponent)) return { fout: 'andere-exponent' };
+  if (elOnderStreep(r.boom)) return { fout: 'deelstreep' };
+  const fs = factoren(r.boom.k === 'haakjes' ? r.boom.a : r.boom),
+    // Een min voor de macht, zoals in 40 · -12^t, hoort hier bij de groeifactor: die is dan fout, en -12 is te herkennen.
+    machten = fs.filter((f) => (f.k === 'min' ? f.a : f).el),
+    rest = fs.filter((f) => !machten.includes(f));
+  if (machten.length !== 1 || rest.some((f) => metLetter(f))) return { fout: 'andere-vorm' };
+  const min = machten[0].k === 'min',
+    grond = kaal((min ? machten[0].a : machten[0]).a);
+  if (metLetter(grond.n)) return { fout: 'andere-vorm' };
+  if (!rest.length)
+    return { fout: grond.n.k === '*' ? 'begin-ook-tot-de-macht' : 'een-getal-ontbreekt' };
+  const begin = kaal(rest[0]);
+  if (rest.length > 1 || begin.n.k !== 'getal' || grond.n.k !== 'getal')
+    return { fout: 'getallen-niet-uitgerekend' };
+  const getal = ({ n, min }) => ((min ? -1 : 1) * n.q.n) / n.q.d;
+  return {
+    b: getal(begin),
+    g: (min ? -1 : 1) * getal(grond),
+    breuk: getalFout(begin.n) || getalFout(grond.n),
+  };
+}
+const zelfdeGroei = (r, v, exponent) => {
+  const [x, y] = [groeiDelen(r, exponent), groeiDelen(v, exponent)];
+  return !x.fout && near(x.b, y.b, 1e-9) && near(x.g, y.g, 1e-9);
+};
+// De delen van wat de leerling typte, of null als het niet te lezen is. Voor een valkuil.
+function groeiGetallen(raw, exponent = 't') {
+  const r = lees(antwoordVan(raw), exponent);
+  return r && groeiDelen(r, exponent);
+}
+
+// ---------------------------------------------------------------------------------------------------
 // Nakijken. Een veld met een uitdrukking heeft het goede antwoord als tekst in a, zoals '12a^3b^6', en
 // de opties in uitdrukking (zie UF). Geeft { gelijk, fout, goed }: gelijk als de waarde klopt, fout met
 // de reden als het niet herleid is, en goed als het allebei klopt.
 function oordeel(f, raw) {
-  const r = lees(antwoordVan(raw)),
-    v = lees(f.a);
-  if (!r || !v || andereLetter(f, raw) || !gelijk(r.w, v.w))
+  const { exponent } = f.uitdrukking,
+    r = lees(antwoordVan(raw), exponent),
+    v = lees(f.a, exponent);
+  if (
+    !r ||
+    !v ||
+    andereLetter(f, raw) ||
+    !(exponent ? zelfdeGroei(r, v, exponent) : gelijk(r.w, v.w))
+  )
     return { gelijk: false, fout: null, goed: false };
   let fout = null;
   try {
@@ -827,7 +911,10 @@ const vormFout = (r, opties, verwacht) =>
     ? ontbondenFout(r)
     : opties.topvorm
       ? (topvormDelen(r).fout ?? null)
-      : herleidFout(r, opties, verwacht);
+      : opties.exponent
+        ? groeiFout(groeiDelen(r, opties.exponent))
+        : herleidFout(r, opties, verwacht);
+const groeiFout = (d) => d.fout ?? (d.breuk ? 'breuk-niet-vereenvoudigd' : null);
 
 // De valkuilen voor een antwoord dat klopt maar niet herleid is, een per reden. Ze vallen alleen als elk
 // veld goed is of gelijk maar niet herleid, net als bij de vorm van een breuk (vormTraps in answers.js).
@@ -915,6 +1002,7 @@ function html(n) {
       // Het getekende wortelteken uit typeset.js (#325).
       return wortel(html(zonderHaakjes(n.a)));
     case 'macht':
+      if (n.el) return `${html(n.a)}<sup><span class="v">${n.el}</span></sup>`;
       return `${html(n.a)}<sup>${n.eb ? `(${html(n.eb)})` : n.e}</sup>`;
     case 'haakjes':
       return `(${html(n.a)})`;
@@ -962,6 +1050,7 @@ function zeg(n) {
     case 'wortel':
       return n.a.k === 'getal' ? `wortel ${zeg(n.a)}` : `wortel van ${zeg(zonderHaakjes(n.a))}`;
     case 'macht':
+      if (n.el) return `${zeg(n.a)} tot de macht ${n.el}`;
       if (n.eb) return `${zeg(n.a)} tot de macht ${zeg({ k: 'haakjes', a: n.eb })}`;
       return `${zeg(n.a)} ${n.e === 2 ? 'kwadraat' : `tot de macht ${n.e}`}`;
     case 'haakjes':
@@ -998,9 +1087,11 @@ function zeg(n) {
 //   een berekening.
 // - kort: true als een term geen maalpunt en geen 1 voor de letter mag hebben (#437): 3ab en a, en niet
 //   3a · b of 1a. Voor havo/vwo 1, waar het korter schrijven zelf de stof is.
+// - exponent: de letter die als exponent mag, zoals 't', als het antwoord een formule als b · g^t is (#104). Geef ook
+//   links, zoals 'N'. Een valkuil met als kan hier niet: gebruik groeiGetallen.
 // toon is het goede antwoord als HTML, voor de uitslag van de proeftoets.
 function UF(pre, a, opties = {}) {
-  const r = lees(a);
+  const r = lees(a, opties.exponent);
   if (!r) throw new Error(`Het antwoord is niet te lezen: ${a}`);
   const letters = opties.letters ?? [...new Set(normaal(a).match(/[a-z]/g) ?? [])].sort().join('');
   const f = { pre, a, uitdrukking: { ...opties, letters }, toon: html(r.boom) };
@@ -1097,20 +1188,33 @@ function invullen(tekst, waarden) {
 UITDRUKKING.klopt = uitdrukkingKlopt;
 // Te lezen als elke stap te lezen is. stappen geeft de stappen, voor wat onder het veld staat. html en zeg
 // gaan over één stap; zeg leest de laatste stap voor, want daar typt de leerling.
-UITDRUKKING.lees = (raw) => stappen(raw).length > 0 && stappen(raw).every((s) => !!lees(s));
+// exponent is de optie van het veld (zie UF), of leeg.
+UITDRUKKING.lees = (raw, exponent) =>
+  stappen(raw).length > 0 && stappen(raw).every((s) => !!lees(s, exponent));
 UITDRUKKING.stappen = stappen;
 UITDRUKKING.delen = delen;
-UITDRUKKING.html = (raw) => (lees(raw) ? html(lees(raw).boom) : '');
-UITDRUKKING.zeg = (raw) => (lees(antwoordVan(raw)) ? zeg(lees(antwoordVan(raw)).boom) : '');
+UITDRUKKING.html = (raw, exponent) => {
+  const r = lees(raw, exponent);
+  return r ? html(r.boom) : '';
+};
+UITDRUKKING.zeg = (raw, exponent) => {
+  const r = lees(antwoordVan(raw), exponent);
+  return r ? zeg(r.boom) : '';
+};
 // De melding als een stap niet te lezen is. Bij meer stappen staat erbij welke.
-UITDRUKKING.welkeOnleesbaar = (raw) => {
+UITDRUKKING.welkeOnleesbaar = (raw, exponent) => {
   const lijst = stappen(raw),
-    k = lijst.findIndex((s) => !lees(s));
+    k = lijst.findIndex((s) => !lees(s, exponent));
   return lijst.length > 1 && k >= 0 ? `Stap ${k + 1} kan ik niet lezen. ` : '';
 };
 // Stopt het lezen van de eerste stap die niet te lezen is bij de exponent, zoals bij a^x, a^41 of
-// a^(1/2), dan zegt de melding wat na ^ mag (#326), en anders '' (dan geldt onleesbaar).
-UITDRUKKING.waaromOnleesbaar = (raw) => {
+// a^(1/2), dan zegt de melding wat na ^ mag (#326), en anders '' (dan geldt onleesbaar). Een formule met de optie
+// exponent heeft altijd een eigen melding.
+UITDRUKKING.waaromOnleesbaar = (raw, exponent) => {
+  if (exponent)
+    return stappen(raw).some((x) => exponentFout.has(sleutelVan(x, exponent)))
+      ? `Na ^ kan ik hier alleen een letter of een heel getal lezen, zoals 5^${exponent}.`
+      : `Deze formule kan ik niet lezen. Typ keer als · of *, en een exponent met ^, zoals 5^${exponent}. Kijk ook of elk haakje dicht is.`;
   const s = stappen(raw).find((x) => !lees(x));
   return s && exponentFout.has(normaal(s))
     ? 'Na ^ kan ik alleen een heel getal lezen, zoals a^7, of een berekening met alleen getallen tussen haakjes, zoals a^(4 + 3).'
@@ -1128,6 +1232,8 @@ export {
   factorGetallen,
   topGetallen,
   NIET_TOPVORM,
+  groeiGetallen,
+  NIET_GROEI,
   ontbondenFout,
   NIET_ONTBONDEN,
   lees as leesUitdrukking,
