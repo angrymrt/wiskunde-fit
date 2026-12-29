@@ -727,6 +727,29 @@ export const WOORDEN = {
       'De drie hoeken van een driehoek zijn samen 180°. Weet je twee hoeken, dan reken je zo de derde uit.',
     onderwerp: 'hoekensom-van-een-driehoek',
   },
+  'exponentiele-groei': {
+    naam: 'exponentiële groei',
+    uitleg:
+      'Groei waarbij je de hoeveelheid per tijdseenheid steeds met hetzelfde getal vermenigvuldigt. Is dat getal kleiner dan 1, dan neemt de hoeveelheid af.',
+    onderwerp: 'exponentiele-groei',
+  },
+  groeifactor: {
+    naam: 'groeifactor',
+    uitleg:
+      'Het getal waarmee je bij exponentiële groei per tijdseenheid vermenigvuldigt. In N = 60 · 1,3ᵗ is de groeifactor 1,3.',
+    onderwerp: 'exponentiele-groei',
+  },
+  beginhoeveelheid: {
+    naam: 'beginhoeveelheid',
+    uitleg: 'De hoeveelheid op het moment t = 0. In N = 60 · 1,3ᵗ is de beginhoeveelheid 60.',
+    onderwerp: 'exponentiele-groei',
+  },
+  'lineaire-groei': {
+    naam: 'lineaire groei',
+    uitleg:
+      'Groei waarbij er per tijdseenheid steeds evenveel bij komt, of steeds evenveel af gaat.',
+    onderwerp: 'exponentiele-groei',
+  },
   ruimtediagonaal: {
     naam: 'ruimtediagonaal',
     uitleg:
@@ -738,6 +761,46 @@ export const WOORDEN = {
     uitleg:
       'Een rechthoek binnen in een balk of kubus, door twee ribben die schuin tegenover elkaar liggen, zoals ACGE in balk ABCD.EFGH. Er liggen twee ruimtediagonalen in.',
     onderwerp: 'goniometrie-in-de-ruimte',
+  },
+  periodiek: {
+    naam: 'periodiek verband',
+    uitleg: 'Een verband waarbij de grafiek zich steeds op dezelfde manier herhaalt.',
+    onderwerp: 'periodieke-verbanden',
+  },
+  periode: {
+    naam: 'periode',
+    uitleg:
+      'De kortste tijd waarna een periodieke grafiek zich herhaalt, bijvoorbeeld van een top tot de volgende top.',
+    onderwerp: 'periodieke-verbanden',
+  },
+  evenwichtsstand: {
+    naam: 'evenwichtsstand',
+    uitleg:
+      'De stand precies midden tussen de hoogste en de laagste stand van een periodieke grafiek.',
+    onderwerp: 'periodieke-verbanden',
+  },
+  amplitude: {
+    naam: 'amplitude',
+    uitleg:
+      'Het verschil tussen de hoogste stand en de evenwichtsstand van een periodieke grafiek.',
+    onderwerp: 'periodieke-verbanden',
+  },
+  machtsverband: {
+    naam: 'machtsverband',
+    uitleg: 'Een verband met een formule als y = ax² of y = ax³, waarbij a niet 0 is.',
+    onderwerp: 'machtsverbanden',
+  },
+  'punt-van-symmetrie': {
+    naam: 'punt van symmetrie',
+    uitleg:
+      'Een punt waar je een figuur een halve slag om kunt draaien, zodat je weer dezelfde figuur krijgt. Bij de grafiek van y = ax³ is dat O.',
+    onderwerp: 'machtsverbanden',
+  },
+  derdemachtswortel: {
+    naam: 'derdemachtswortel',
+    uitleg:
+      'De derdemachtswortel van een getal is het getal dat tot de derde macht dat getal geeft. Zo is de derdemachtswortel van 216 gelijk aan 6, want 6³ = 216. Hij bestaat ook van een negatief getal.',
+    onderwerp: 'machtsverbanden',
   },
 };
 

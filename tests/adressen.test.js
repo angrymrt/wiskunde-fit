@@ -204,8 +204,8 @@ test('elk domein heeft een eigen adres', () => {
 
 test('een hoofdstuk heeft een pagina als je er iets uit kunt oefenen (#25)', () => {
   const havo3 = '/methode-indeling/getal-en-ruimte-13-havo-3';
-  // Hoofdstuk 8 en 9 van havo 3 zijn nog niet te oefenen: geen pagina, en dus een 404.
-  for (const n of [8, 9, 10, 0])
+  // Hoofdstuk 9 van havo 3 is nog niet te oefenen: geen pagina, en dus een 404.
+  for (const n of [9, 10, 0])
     assert.equal(viewFor(`${havo3}/hoofdstuk-${n}`).name, 'missing', `hoofdstuk-${n}`);
   // Een adres dat er bijna op lijkt, geldt niet.
   for (const p of ['hoofdstuk-04', 'hoofdstuk-4a', 'hoofdstuk', 'hoofdstuk-4/x', 'Hoofdstuk-4'])
@@ -221,10 +221,10 @@ test('een hoofdstuk heeft een pagina als je er iets uit kunt oefenen (#25)', () 
       assert.ok(titleFor(view).startsWith(`Hoofdstuk ${c.number}: ${c.description} oefenen`));
       titels.add(titleFor(view));
     }
-  assert.equal(titels.size, 22, 'elke titel is anders');
+  assert.equal(titels.size, 23, 'elke titel is anders');
   // Een hoofdstuk zonder pagina toont de 404, en dan ook de titel van de 404.
   assert.match(
-    titleFor({ name: 'hoofdstuk', id: 'gr13-havo3', number: '8' }),
+    titleFor({ name: 'hoofdstuk', id: 'gr13-havo3', number: '9' }),
     /^Pagina niet gevonden/,
   );
 });

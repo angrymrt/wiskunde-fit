@@ -85,11 +85,168 @@ function curveDesc(k, who, { view, xn, yn, sketch }) {
   return out.join(' ');
 }
 
+// Een vrije kromme staat als functie in f, in de getallen van de assen (#104). De stukken die in beeld
+// zijn, als lijsten van punten [x, y] in hokjes. Waar de kromme het beeld uit gaat of niet bestaat,
+// zoals y = a/x bij x = 0, begint een nieuw stuk: het laatste punt ligt dan op de rand, met marge m.
+function stukken({ f }, { xr, yr, xs, ys }, m = 0) {
+  const g = (x) => f(x * xs) / ys,
+    ok = (x) => g(x) >= yr[0] - m - 1e-9 && g(x) <= yr[1] + m + 1e-9,
+    n = (xr[1] - xr[0]) * 20,
+    xk = (k) => xr[0] + k / 20,
+    // De rand tussen een punt p in beeld en een punt q erbuiten, door steeds te halveren.
+    rand = (p, q) => {
+      for (let i = 0; i < 40; i++) {
+        const h = (p + q) / 2;
+        if (ok(h)) p = h;
+        else q = h;
+      }
+      return [p, g(p)];
+    },
+    uit = [];
+  for (let k = 0; k <= n; k++) {
+    if (!ok(xk(k))) continue;
+    if (k === 0 || !ok(xk(k - 1))) uit.push(k ? [rand(xk(k), xk(k - 1))] : []);
+    const s = uit[uit.length - 1];
+    s.push([xk(k), g(xk(k))]);
+    if (k < n && !ok(xk(k + 1))) s.push(rand(xk(k), xk(k + 1)));
+  }
+  return uit;
+}
+// Waar een vrije kromme de x-as snijdt of raakt, met van en tot in hokjes. toppen zijn de hoogste en
+// laagste punten: daarmee zie je ook raken tussen twee meetpunten.
+function nulpunten(S, toppen) {
+  const uit = [];
+  for (const s of S) {
+    const punten = [...s, ...toppen.filter(([x]) => x > s[0][0] && x < s[s.length - 1][0])].sort(
+      (a, b) => a[0] - b[0],
+    );
+    let voor = 0, // Aan welke kant van de x-as de kromme hiervoor was.
+      op = null; // Het stuk waarin hij op de x-as ligt.
+    // Aan het eind van een stuk telt alleen een los punt, niet een kromme die naar de as toe kruipt.
+    const los = () => op[1] - op[0] < 0.1;
+    for (const [x, y] of punten) {
+      if (Math.abs(y) < 1e-6) {
+        op = [op ? op[0] : x, x];
+        continue;
+      }
+      const kant = Math.sign(y);
+      if (op) {
+        if (voor || los()) uit.push({ van: op[0], tot: op[1], raakt: voor === kant });
+        op = null;
+      } else if (voor && voor !== kant) uit.push({ van: x, tot: x, raakt: false });
+      voor = kant;
+    }
+    if (op && voor && los()) uit.push({ van: op[0], tot: op[1], raakt: false });
+  }
+  return uit;
+}
+// Wat je van een vrije kromme ziet: of hij stijgt, daalt of op en neer gaat. Met coords erbij ook de
+// hoogste en laagste punten, of anders de roosterpunten waar hij door gaat. Bij een schets alleen waar
+// hij de assen snijdt, en hoe vaak hij de x-as snijdt of raakt. Het woord periodiek staat er niet, want dat kan het antwoord zijn.
+function vrijDesc(k, who, { xr, yr, xs, ys, xn, yn, sketch, coords }) {
+  if (k.zeg) return k.zeg;
+  const g = (x) => k.f(x * xs) / ys,
+    S = stukken(k, { xr, yr, xs, ys }),
+    at = ([x, y]) => {
+      // Zonder de kleine afrondfout van het zoeken naar het hoogste of laagste punt.
+      const [p, q] = [x * xs, y * ys].map((v) => (near(v, rd(v, 4), 1e-6) ? rd(v, 4) : v));
+      return whole(p) && whole(q) ? spot(p, q) : `${about(xn, p)} en ${about(yn, q)}`;
+    },
+    tops = [],
+    lows = [],
+    dirs = [];
+  let hol = true, // De helling neemt steeds toe.
+    bol = true; // De helling neemt steeds af.
+  for (const s of S) {
+    let vorige = null;
+    for (let i = 1; i < s.length; i++) {
+      const [a, b] = [s[i - 1], s[i]],
+        h = (b[1] - a[1]) / (b[0] - a[0]);
+      if (!(b[0] - a[0] > 1e-6) || Math.abs(h) < 1e-9) continue;
+      const r = Math.sign(h);
+      if (vorige) {
+        if (h < vorige.h - 1e-6) hol = false;
+        if (h > vorige.h + 1e-6) bol = false;
+        if (r !== vorige.r) {
+          // Het hoogste of laagste punt ligt ergens tussen de punten hieromheen.
+          let [p, q] = [vorige.x, b[0]];
+          for (let j = 0; j < 80; j++) {
+            const [u, v] = [p + (q - p) / 3, q - (q - p) / 3];
+            if ((g(u) - g(v)) * r > 0) p = u;
+            else q = v;
+          }
+          (r < 0 ? tops : lows).push([p, g(p)]);
+        }
+      }
+      if (dirs[dirs.length - 1] !== r) dirs.push(r);
+      vorige = { h, r, x: a[0] };
+    }
+  }
+  const woord = (r) => (r > 0 ? 'stijgt' : 'daalt'),
+    tempo = hol === bol ? '' : hol === dirs[0] > 0 ? 'steeds sneller ' : 'steeds langzamer ',
+    out = [
+      cap(
+        `${who} is een vloeiende kromme${S.length > 1 ? ` in ${S.length} losse delen` : ''} die ${
+          !dirs.length
+            ? 'horizontaal loopt'
+            : dirs.length === 1
+              ? tempo + woord(dirs[0])
+              : dirs.length === 2
+                ? `eerst ${woord(dirs[0])} en dan ${woord(dirs[1])}`
+                : 'op en neer gaat'
+        }.`,
+      ),
+    ];
+  if (sketch) {
+    const y0 = xr[0] <= 0 && xr[1] >= 0 && yr[0] <= 0 && yr[1] >= 0 ? g(0) : NaN,
+      opY = y0 >= yr[0] && y0 <= yr[1],
+      inO = opY && Math.abs(y0) < 1e-6,
+      nul = nulpunten(S, [...tops, ...lows]),
+      // Het punt op de x-as dat O zelf is, staat in een eigen zin.
+      isO = (p) => inO && p.van <= 1e-6 && p.tot >= -1e-6,
+      elders = nul.filter((p) => !isO(p));
+    if (inO)
+      out.push(
+        nul.some((p) => isO(p) && p.raakt) ? `Hij raakt de ${xn}-as in O.` : 'Hij gaat door O.',
+      );
+    else if (opY) out.push(`Hij snijdt de ${yn}-as ${y0 > 0 ? 'boven' : 'onder'} O.`);
+    for (const [werkwoord, raakt] of [
+      ['snijdt', false],
+      ['raakt', true],
+    ]) {
+      const n = elders.filter((p) => p.raakt === raakt).length,
+        keer = `${['', 'één', 'twee', 'drie', 'vier', 'vijf', 'zes'][n] || n} keer`;
+      if (n) out.push(`Hij ${werkwoord} de ${xn}-as ${inO ? `ook ${keer} ergens anders` : keer}.`);
+    }
+    if (!opY && !nul.length) out.push('Hij snijdt de assen niet.');
+  } else if (coords && (tops.length || lows.length)) {
+    const eerste = S[0][0],
+      laatste = S[S.length - 1][S[S.length - 1].length - 1];
+    for (const [w, L] of [
+      ['Hoogste', tops],
+      ['Laagste', lows],
+    ])
+      if (L.length) out.push(`${w} punt${L.length > 1 ? 'en' : ''}: ${L.map(at).join('; ')}.`);
+    out.push(`Links begint hij bij ${at(eerste)}, en rechts eindigt hij bij ${at(laatste)}.`);
+  } else if (coords) {
+    const rooster = [];
+    for (let i = xr[0]; i <= xr[1]; i++) {
+      const y = g(i);
+      if (whole(y) && y >= yr[0] - 1e-9 && y <= yr[1] + 1e-9) rooster.push(at([i, y]));
+    }
+    if (rooster.length)
+      out.push(
+        `Hij gaat door ${rooster.length > 1 ? 'de roosterpunten' : 'het roosterpunt'} ${and(rooster)}.`,
+      );
+  }
+  return out.join(' ');
+}
+
 function graphDesc({ xr, yr, lines, curves, pts, xs, ys, xn, yn, sketch, coords, label }) {
   const out = [label.replace(/\.$/, '') + '.'];
   if (!sketch) {
     out.push(
-      `De ${xn}-as loopt van ${num(xr[0] * xs)} tot ${num(xr[1] * xs)} en de ${yn}-as van ${num(yr[0] * ys)} tot ${num(yr[1] * ys)}.`,
+      `De ${xn}-as loopt van ${num(xr[0] * xs)} tot ${num(xr[1] * xs)} en de ${yn}-as van ${num(yr[0] * ys)} tot ${num(yr[1] * ys)}${yr[0] > 0 ? ', met een scheurlijn tussen 0 en het eerste getal' : ''}.`,
     );
     if (xs !== 1 || ys !== 1)
       out.push(`Eén hokje is ${num(xs)} op de ${xn}-as en ${num(ys)} op de ${yn}-as.`);
@@ -130,7 +287,11 @@ function graphDesc({ xr, yr, lines, curves, pts, xs, ys, xn, yn, sketch, coords,
       : curves.length > 1
         ? `grafiek ${i + 1}`
         : 'de grafiek';
-    out.push(curveDesc(k, who, { view, xn, yn, sketch }));
+    out.push(
+      k.f
+        ? vrijDesc(k, who, { xr, yr, xs, ys, xn, yn, sketch, coords })
+        : curveDesc(k, who, { view, xn, yn, sketch }),
+    );
   });
   pts.forEach((p) => {
     const ls = lines.map((l, i) => [l, i]).filter(([l]) => on(l, p)),
@@ -243,7 +404,9 @@ function graph({
   lines = [],
   // Parabolen: { abc: [a, b, c], name: 'f', c: 2, at: 3 } voor y = ax² + bx + c. Net als bij lines
   // is c de kleur en at de plek van de naam. Met geenTop: true noemt de beschrijving de top het
-  // laagste of hoogste punt.
+  // laagste of hoogste punt. Een andere kromme is een vloeiende functie: { f: (x) => 12 / x, name, c, at },
+  // die geen getal hoeft te geven waar hij niet bestaat. De beschrijving maakt hij zelf; met zeg geef
+  // je een eigen zin.
   curves = [],
   pts = [],
   u = 26,
@@ -263,7 +426,9 @@ function graph({
   const ml = 30,
     mr = 20,
     mt = 20,
-    mb = 22,
+    // Begint de verticale as boven 0, dan staat er een scheurlijn in, onder het rooster.
+    scheur = !sketch && yr[0] > 0 ? 24 : 0,
+    mb = 22 + scheur,
     W = (xr[1] - xr[0]) * u + ml + mr,
     Ht = (yr[1] - yr[0]) * u + mt + mb;
   const X = (x) => ml + (x - xr[0]) * u,
@@ -281,13 +446,14 @@ function graph({
       o += `<line class="gl" x1="${X(xr[0])}" x2="${X(xr[1])}" y1="${Y(j)}" y2="${Y(j)}"/>`;
   }
   const ax = Math.max(xr[0], 0),
-    ay = Math.max(yr[0], 0);
-  o += `<path class="ax" d="M${X(xr[0]) - 6} ${Y(ay)}H${X(xr[1]) + 10}m-6 -4l6 4l-6 4M${X(ax)} ${Y(yr[0]) + 6}V${Y(yr[1]) - 10}m-4 6l4 -6l4 6"/>`;
-  o += `<text class="ti" x="${X(xr[1]) + 6}" y="${Y(ay) - 8}">${xn}</text><text class="ti" x="${X(ax) + 9}" y="${Y(yr[1]) - 5}">${yn}</text><text class="ti tk" x="${X(ax) - 11}" y="${Y(ay) + 14}">O</text>`;
+    ay = Math.max(yr[0], 0),
+    y0 = Y(ay) + scheur;
+  o += `<path class="ax" d="M${X(xr[0]) - 6} ${y0}H${X(xr[1]) + 10}m-6 -4l6 4l-6 4M${X(ax)} ${Y(yr[0]) + 6 + scheur}V${scheur ? `${y0 - 2}l-5 -2l10 -6l-10 -6l5 -3V` : ''}${Y(yr[1]) - 10}m-4 6l4 -6l4 6"/>`;
+  o += `<text class="ti" x="${X(xr[1]) + 6}" y="${y0 - 8}">${xn}</text><text class="ti" x="${X(ax) + 9}" y="${Y(yr[1]) - 5}">${yn}</text><text class="ti tk" x="${X(ax) - 11}" y="${y0 + 14}">O</text>`;
   if (!sketch) {
     for (let i = xr[0]; i <= xr[1]; i++)
       if (i && i % lx === 0)
-        o += `<text class="tk" text-anchor="middle" x="${X(i)}" y="${Y(ay) + 15}">${String(i * xs).replace('-', '−')}</text>`;
+        o += `<text class="tk" text-anchor="middle" x="${X(i)}" y="${y0 + 15}">${String(i * xs).replace('-', '−')}</text>`;
     for (let j = yr[0]; j <= yr[1]; j++)
       if (j && j % ly === 0)
         o += `<text class="tk" text-anchor="end" x="${X(ax) - 5}" y="${Y(j) + 4}">${String(j * ys).replace('-', '−')}</text>`;
@@ -300,14 +466,19 @@ function graph({
   // Een parabool krijgt na de lijnen de volgende kleur, of een eigen kleur met c.
   const color = (k, i) => k.c || ((lines.length + i) % 3) + 1;
   curves.forEach((k, i) => {
-    o += `<path class="l${color(k, i)}" d="${curvePath(k.abc, { xr, yr, xs, ys, X, Y })}"/>`;
+    const pad = k.f
+      ? stukken(k, { xr, yr, xs, ys }, 1)
+          .map((s) => `M${s.map(([x, y]) => `${rd(X(x), 1)} ${rd(Y(y), 1)}`).join('L')}`)
+          .join('')
+      : curvePath(k.abc, { xr, yr, xs, ys, X, Y });
+    o += `<path class="l${color(k, i)}" d="${pad}"/>`;
   });
   o += '</svg>';
   // De namen van de parabolen krijgen eerst hun plek, zodat de naam van een lijn daar niet op komt.
   const curveNames = curves.map((k, i) => {
     if (!k.name) return null;
-    const f = (x) => val(k.abc, x * xs) / ys,
-      slope = (x) => ((2 * k.abc[0] * x * xs + k.abc[1]) * xs) / ys;
+    const f = (x) => (k.f ? k.f(x * xs) : val(k.abc, x * xs)) / ys,
+      slope = (x) => f(x + 1e-4) - f(x - 1e-4);
     let tx = k.at ?? xr[1] - 0.1;
     for (let j = 0; j < 400 && k.at === undefined; j++) {
       if (f(tx) >= yr[0] + 0.3 && f(tx) <= yr[1] - 0.3) break;

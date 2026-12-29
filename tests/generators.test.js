@@ -281,6 +281,30 @@ test('dezelfde seed geeft precies dezelfde vraag, zonder Math.random', () => {
   }
 });
 
+// Uit de review van pull request 471: de controle v leest b en g uit de vraag en keurt een fout
+// antwoord dus af, en b en g zijn nooit gelijk (seed 5818 gaf b = 2 en g = 2).
+test('de controle van De formule opstellen keurt een fout antwoord af', () => {
+  const topic = TOPICS.find((t) => t.slug === 'exponentiele-groei'),
+    skill = topic.skills.find((k) => k.id === 456);
+  eachQuestion(topic, skill, (q) => {
+    const goed = q.fields[0].a,
+      [b, g] = goed.split(' · ');
+    for (const fout of [`1${b} · ${g}`, `${b} · 1${g}`]) {
+      q.fields[0].a = fout;
+      assert.ok(!q.v(), q.q);
+    }
+    q.fields[0].a = goed;
+  });
+  for (let seed = 0; seed < 20000; seed++) {
+    const q = makeQuestion(skill, seed);
+    assert.ok(q.v(), `seed ${seed}`);
+    assertNoTrap(
+      q,
+      q.fields.map((f) => f.a),
+    );
+  }
+});
+
 test('een seed staat kort in het adres en gaat heen en terug', () => {
   for (const seed of [0, 1, 35, 36, 2654435761, 0xffffffff]) {
     assert.equal(parseSeed(seedText(seed)), seed);
@@ -872,6 +896,103 @@ test('een parabool staat in de grafiek en in de beschrijving', () => {
   assert.equal(
     sketch([-1, -4, -4]),
     'Schets. De grafiek is een bergparabool. De top ligt links van de y-as en op de x-as. Hij raakt de x-as in de top. Hij snijdt de y-as onder O.',
+  );
+});
+
+test('een vrije kromme staat in de grafiek en in de beschrijving (#104)', () => {
+  const label = (o) => graph(o).match(/aria-label="([^"]*)"/)[1];
+  // De punten van het pad in hokjes, per stuk. Het rooster begint bij 30 en 20 pixels, met u = 26.
+  const paden = (o) =>
+    graph(o)
+      .match(/<path class="l1" d="([^"]*)"/)[1]
+      .split('M')
+      .slice(1)
+      .map((s) =>
+        s.split('L').map((p) => {
+          const [x, y] = p.split(' ').map(Number);
+          return [o.xr[0] + (x - 30) / 26, o.yr[1] - (y - 20) / 26];
+        }),
+      );
+  const golf = {
+    xr: [0, 12],
+    yr: [2, 9],
+    ys: 10,
+    xn: 't',
+    yn: 'h',
+    curves: [{ f: (t) => 60 + 20 * Math.sin((Math.PI * (t - 1)) / 4) }],
+  };
+  const fig = graph(golf);
+  assert.equal(graph(golf), fig, 'twee keer dezelfde tekst');
+  assert.doesNotMatch(fig, / id="|NaN|Infinity|undefined/);
+  assert.equal(paden(golf).length, 1);
+  for (const [x, y] of paden(golf)[0])
+    assert.ok(Math.abs(golf.curves[0].f(x) / 10 - y) < 0.01, `(${x}, ${y})`);
+  // De verticale as begint niet bij 0: een scheurlijn, en geen scheurlijn als hij wel bij 0 begint.
+  assert.match(label(golf), /h-as van 20 tot 90, met een scheurlijn/);
+  assert.match(fig, /l-5 -2l10 -6l-10 -6/);
+  assert.doesNotMatch(graph({ ...golf, yr: [0, 9] }), /l-5 -2l10 -6l-10 -6/);
+  assert.match(
+    label(golf),
+    /De grafiek is een vloeiende kromme die op en neer gaat\. Hoogste punten: \(3, 80\); \(11, 80\)\. Laagste punt: \(7, 40\)\. Links begint hij bij t = 0 en h ≈ 45,9, en rechts/,
+  );
+  // Bij aflezen staan er geen punten in, en ook niet dat het verband periodiek is.
+  const stil = label({ ...golf, coords: false });
+  assert.match(stil, /op en neer gaat\.$/);
+  assert.doesNotMatch(stil, /40|80|periodiek|punt/);
+  // Een hyperbool stopt bij de rand van het rooster, ook waar hij niet bestaat.
+  const hyp = { xr: [0, 12], yr: [0, 8], curves: [{ f: (x) => 12 / x, name: 'k' }] };
+  for (const [x, y] of paden(hyp)[0]) assert.ok(y <= 9.05 && Math.abs(x * y - 12) < 0.3);
+  assert.ok(paden(hyp)[0][0][1] > 8.9, 'loopt door tot buiten het rooster');
+  assertDescribed(graph(hyp), 'hyperbool');
+  assert.match(
+    label(hyp),
+    /De grafiek van k is een vloeiende kromme die steeds langzamer daalt\. Hij gaat door de roosterpunten \(2, 6\), \(3, 4\), \(4, 3\), \(6, 2\) en \(12, 1\)\./,
+  );
+  // Twee takken worden niet met elkaar verbonden.
+  const takken = { xr: [-4, 4], yr: [-4, 4], curves: [{ f: (x) => 2 / x }] };
+  assert.equal(paden(takken).length, 2);
+  assert.match(label(takken), /in 2 losse delen die daalt\./);
+  // Schetsen noemen geen getallen en verschillen van elkaar.
+  const schets = (f) =>
+    label({ xr: [-4, 4], yr: [-4, 4], sketch: true, label: 'Schets', curves: [{ f }] });
+  assert.equal(
+    schets((x) => x ** 3 / 2),
+    'Schets. De grafiek is een vloeiende kromme die stijgt. Hij gaat door O.',
+  );
+  assert.equal(
+    schets((x) => 1 - x ** 3),
+    'Schets. De grafiek is een vloeiende kromme die daalt. Hij snijdt de y-as boven O. Hij snijdt de x-as één keer.',
+  );
+  // Ook een snijpunt vlak bij de y-as telt mee.
+  assert.equal(
+    schets((x) => x - 0.08),
+    'Schets. De grafiek is een vloeiende kromme die stijgt. Hij snijdt de y-as onder O. Hij snijdt de x-as één keer.',
+  );
+  // Raken is geen snijden, ook als het raakpunt tussen twee meetpunten ligt.
+  for (const top of [2, 2.02])
+    assert.match(
+      schets((x) => (x - top) ** 2 / 2),
+      /Hij snijdt de y-as boven O\. Hij raakt de x-as één keer\.$/,
+    );
+  assert.match(
+    schets((x) => x ** 2 / 2),
+    /Hij raakt de x-as in O\.$/,
+  );
+  assert.match(
+    schets((x) => (x ** 3 - 4 * x) / 2),
+    /Hij gaat door O\. Hij snijdt de x-as ook twee keer ergens anders\.$/,
+  );
+  assert.match(
+    schets((x) => x ** 2 - 1),
+    /Hij snijdt de x-as twee keer\.$/,
+  );
+  assert.equal(
+    schets((x) => (x > 0 ? 2 / x : NaN)),
+    'Schets. De grafiek is een vloeiende kromme die steeds langzamer daalt. Hij snijdt de assen niet.',
+  );
+  assert.equal(
+    label({ ...hyp, sketch: true, label: 'Schets', curves: [{ f: Math.sqrt, zeg: 'Eigen zin.' }] }),
+    'Schets. Eigen zin.',
   );
 });
 

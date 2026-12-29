@@ -1720,7 +1720,10 @@ test('een leerling kiest stof uit het boek en oefent die', { timeout: 120_000 },
     );
     assert.equal(await p.locator('[data-act="chapter"][data-id="6"]').count(), 1);
     assert.equal(await p.locator('[data-act="chapter"][data-id="7"]').count(), 1);
-    assert.match(await p.textContent('.chapter:nth-of-type(8)'), /nog niet oefenen/);
+    assert.equal(await p.locator('[data-act="chapter"][data-id="8"]').count(), 1);
+    // Hoofdstuk 9 heeft nog geen stof: geen vinkje, wel de melding.
+    assert.equal(await p.locator('[data-act="chapter"][data-id="9"]').count(), 0);
+    assert.match(await p.textContent('.chapter:nth-of-type(9)'), /nog niet oefenen/);
     await fits('methode-indeling');
     await p.screenshot({ path: `${shotDir}methode-indeling.png`, fullPage: true });
 
@@ -4075,6 +4078,57 @@ test('een formule typ je op één regel, met je berekening bij Stappen (#336)', 
   }
 });
 
+test('een groeiformule met t als exponent typ je op een telefoon met de Rekenhulp (#104)', async () => {
+  const browser = await launch();
+  try {
+    const errors = [];
+    const context = await browser.newContext({
+      viewport: { width: 360, height: 740 },
+      hasTouch: true,
+      isMobile: true,
+      reducedMotion: 'reduce',
+    });
+    const p = await context.newPage();
+    p.on('pageerror', (e) => errors.push(e.message));
+    for (const id of [456, 460, 463]) {
+      const skill = TOPIC['exponentiele-groei'].skills.find((k) => k.id === id),
+        goed = makeQuestion(skill, 1).fields[0].a;
+      await p.goto(at(`/exponentiele-groei/oefenen?soort=${id}&seed=1`));
+      await p.waitForSelector('#rekenhulp:not([hidden])');
+      await p.tap('#pf0');
+      // Alle toetsen die je nodig hebt staan in beeld: elke tik werkt alleen op een toets die te zien is.
+      for (const k of goed.replace(/ /g, '')) {
+        const toets = p.locator(`.rh [data-k="V:${k === '·' ? '*' : k}"]`);
+        const { y, height } = await toets.boundingBox();
+        assert.ok(y >= 0 && y + height <= 740, `toets ${k} in beeld`);
+        await toets.tap();
+      }
+      assert.equal(await p.inputValue('#pf0'), goed);
+      assert.match(await p.innerHTML('#pf0z'), /<sup><span class="v">t<\/span><\/sup>/);
+      assert.match(await p.textContent('#pf0z .sr'), /keer .* tot de macht t\./);
+      assert.ok(
+        await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        'de pagina is niet breder dan het scherm',
+      );
+      await p.screenshot({ path: `${shotDir}groeiformule-telefoon-${id}.png` });
+      await p.tap('.rh [data-k="V:CONTROLEER"]');
+      await p.waitForSelector('.fld.uitdr.ok');
+    }
+    // Onleesbaar: een melding over deze formule. Met t als factor: de valkuil.
+    await p.goto(at('/exponentiele-groei/oefenen?soort=456&seed=1'));
+    await p.fill('#pf0', '40 1,5^t');
+    await p.press('#pf0', 'Enter');
+    await p.waitForSelector('text=Deze formule kan ik niet lezen');
+    await p.fill('#pf0', '40 · 1,5 · t');
+    await p.press('#pf0', 'Enter');
+    await p.waitForSelector('text=staat in je formule niet als exponent');
+    await p.screenshot({ path: `${shotDir}groeiformule-telefoon-fout.png`, fullPage: true });
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
 test('een ontbinding typ je op één regel, met de knop voor tussenstappen (#337)', async () => {
   const browser = await launch();
   try {
@@ -4532,8 +4586,8 @@ test('de pagina van een hoofdstuk: lezen, kiezen en oefenen (#25)', async () => 
     assert.match(await p.textContent('h1'), /Hoofdstuk 5: Rekenen met letters/);
     // Een hoofdstuk zonder iets om te oefenen heeft geen pagina en geen link.
     await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-3'));
-    assert.equal(await p.locator('a[href$="/hoofdstuk-8"]').count(), 0);
-    await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-3/hoofdstuk-8'));
+    assert.equal(await p.locator('a[href$="/hoofdstuk-9"]').count(), 0);
+    await p.goto(at('/methode-indeling/getal-en-ruimte-13-havo-3/hoofdstuk-9'));
     assert.match(await p.textContent('h1'), /Deze pagina bestaat niet/);
     assert.deepEqual(errors, []);
   } finally {
@@ -5015,7 +5069,8 @@ const LIMITS = {
   // Hoofdstuk 6 van havo/vwo 1 (#437) bracht het op 397 vraagsoorten: Cijfers is 11,7 kB, dus de grens ging van 11,5 naar 12.
   // De niet-gedekte stof (#446) bracht het op 423 vraagsoorten: Cijfers is 12,1 kB, dus de grens ging van 12 naar 12,5.
   // Met Aanzichten (#456) zijn het 447 vraagsoorten: Cijfers is 12,6 kB, dus de grens ging van 12,5 naar 13.
-  page: { sent: 13, why: 'een vooraf gebouwde pagina' },
+  // Hoofdstuk 8 van havo 3 (#104): de pagina Cijfers is 13,0 kB en net boven de grens, dus die ging van 13 naar 13,5.
+  page: { sent: 13.5, why: 'een vooraf gebouwde pagina' },
   // Alleen Zo maken we de vragen: alle 184 vraagsoorten en drie roosters staan erin (10,1 kB, dus de grens ging van 10 naar 10,5).
   // Rekenen met breuken (#244) voegde er zes toe (nu 200 vraagsoorten): 10,6 kB, dus de grens ging van 10,5 naar 11.
   // De puzzels (#262) voegden er vijf toe (nu 220 vraagsoorten): 11,1 kB, dus de grens ging van 11 naar 11,5.
@@ -5028,8 +5083,9 @@ const LIMITS = {
   // Hoofdstuk 6 van havo/vwo 1 (#438) bracht het op 407 vraagsoorten: 15,7 kB, dus de grens ging van 15,5 naar 16.
   // Met Twee grafieken zelf tekenen (#291) is het 16,0 kB, dus de grens ging van 16 naar 16,5.
   // Hoofdstuk 7 van havo/vwo 1 (#272) bracht het op 448 vraagsoorten: net boven 16,5 kB, dus de grens ging van 16,5 naar 17.
+  // Hoofdstuk 8 van havo 3 (#104) bracht het net boven 17 kB, dus de grens ging van 17 naar 17,5.
   lijst: {
-    sent: 17,
+    sent: 17.5,
     why: 'de pagina met alle vraagsoorten; groeit met elke vraagsoort (H5 havo 3, #101)',
   },
   shell: { sent: 2.5, why: 'een schil of de 404-pagina' },
@@ -5084,7 +5140,9 @@ const LIMITS = {
   // de grens ging van 35 naar 35,5. Het eerste bezoek groeit met elke vraagsoort door zijn nummer in de catalogus.
   // Hoofdstuk 7 van havo/vwo 1 (#272) voegt vijf onderwerpen toe: met Lengtes en eenheden is het 87,1 kB, dus
   // de grens ging van 87 naar 89.
-  start: { sent: 35.5, own: 89, why: 'de code bij het eerste bezoek' },
+  // Hoofdstuk 8 van havo 3 (#104) voegt drie onderwerpen en 16 vraagsoorten toe, en de derdemachtswortel
+  // in typeset.js. Met Exponentiële groei is het 35,6 kB verstuurd, dus de grens ging van 35,5 naar 36.
+  start: { sent: 36, own: 89, why: 'de code bij het eerste bezoek' },
   // De tellen voor de pagina Cijfers (src/js/cijfers-data.js). Dit bestand groeit met elke week aan
   // tellen en valt niet onder de code bij het eerste bezoek. Wordt het te groot, dan moet de build de
   // cijfers beperken of in delen splitsen. Nu is het 5,4 kB zelf en 1,0 kB verstuurd (vier dagen
@@ -5098,7 +5156,8 @@ const LIMITS = {
   // Hoofdstuk 6 van havo/vwo 1 (#437) bracht het verstuurd net boven 7 kB (7,01 kB verstuurd, 24,75 kB zelf): die grens ging van 7 naar 7,5 kB.
   // Met vraagsoort 405 tot en met 414 (#438) is het 25,05 kB zelf: de grens ging van 25 naar 26 kB.
   // Rekenen aan de cirkel (#454) bracht het op 438 vraagsoorten en net boven 26 kB zelf: die grens ging van 26 naar 27 kB.
-  scherm: { sent: 7.5, own: 27, why: 'een scherm in een eigen bestand' },
+  // Hoofdstuk 8 van havo 3 (#104) komt met Machtsverbanden op 464 vraagsoorten: het is 27,0 kB zelf, dus de grens ging van 27 naar 28.
+  scherm: { sent: 7.5, own: 28, why: 'een scherm in een eigen bestand' },
   // Goniometrie in de ruimte (#374) is met een punt op een ribbe en genummerde hoeken het grootste onderwerp: 14,3 kB verstuurd, dus de grens ging van 14 naar 15 kB.
   topic: { sent: 15, own: 40, why: 'de code van een onderwerp' },
   // De figuren voor ruimtefiguren (src/js/ruimtefiguren.js en ruimte.js, #232) worden door vier onderwerpen gedeeld en

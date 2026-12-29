@@ -48,13 +48,13 @@ function stappenBron(q, pfx, waarde, locked) {
   return `<input type="hidden" id="${pfx}st" data-stappen="${q.tussenstappen.x}" value="${esc(waarde ?? '').replace(/"/g, '&quot;')}"${locked ? ' disabled' : ''}>`;
 }
 // De naam van een antwoordveld voor Neem over in het tabblad Stappen: wat vlak voor de laatste = in de tekst voor
-// het veld staat, zoals x bij "∨ x =" of "f(x) = g(x) geeft x =", en x^2 bij "x^2 =". Een naam is een letter of een
+// het veld staat, zoals x bij "∨ x =" of "f(x) = g(x) geeft x =", en x^2 bij "x^2 =" (net zo x^3). Een naam is een letter of een
 // woord, ook met een index (x_A) of een kwadraat: een getal of een berekening zoals "20 * 6 =" is geen naam. Een veld
 // zonder = ervoor, zoals een coördinaat in A(…, …), een keuzelijst of een veld voor een berekening, heeft geen naam.
 function stapNaam(f) {
   if (f.sel || f.teken || f.berekening || f.uitdrukking || f.som) return '';
   const naam = /(?:^|\s)([^\s=(),:]+)\s*=\s*$/.exec(f.pre ?? '')?.[1] ?? '';
-  return /^[a-z]+(_[a-z0-9]+)?(\^2|²)?$/i.test(naam) ? naam : '';
+  return /^[a-z]+(_[a-z0-9]+)?(\^[23]|²)?$/i.test(naam) ? naam : '';
 }
 // Zo vindt de leerling het tabblad Stappen, zonder dat de Rekenhulp vanzelf opent. De knop staat er bij tussenstappen die
 // de site nakijkt, en bij een vraag met stappenKnop, waar het rekenen alleen voor de leerling zelf is (#337). Op een telefoon staat de
@@ -85,13 +85,15 @@ function unreadable(q, vals) {
   if (q.fields.some((f, i) => f.som && !leeg(i) && !BEREKENING.leesSom?.(vals[i], f.post)))
     return 'Typ twee getallen met + of − ertussen, zoals 8 − 2.';
   const nietTeLezen = q.fields.findIndex(
-    (f, i) => f.uitdrukking && !leeg(i) && !UITDRUKKING.lees?.(vals[i]),
+    (f, i) => f.uitdrukking && !leeg(i) && !UITDRUKKING.lees?.(vals[i], f.uitdrukking.exponent),
   );
-  if (nietTeLezen >= 0)
+  if (nietTeLezen >= 0) {
+    const wat = [vals[nietTeLezen], q.fields[nietTeLezen].uitdrukking.exponent];
     return (
-      (UITDRUKKING.welkeOnleesbaar?.(vals[nietTeLezen]) ?? '') +
-      (UITDRUKKING.waaromOnleesbaar?.(vals[nietTeLezen]) || UITDRUKKING.onleesbaar)
+      (UITDRUKKING.welkeOnleesbaar?.(...wat) ?? '') +
+      (UITDRUKKING.waaromOnleesbaar?.(...wat) || UITDRUKKING.onleesbaar)
     );
+  }
   return q.fields.some(
     (f, i) =>
       !f.sel &&
@@ -144,12 +146,12 @@ function rekenhulpHTML(skill, q) {
 // Het tabblad Stappen (#32): bij elke vraag met een Rekenhulp, behalve bij een veld voor een uitdrukking, want dat
 // heeft al een eigen vak voor stappen (#319). Een formule (#336) en een ontbinding (#337) zijn één regel en hebben het
 // tabblad wel. Het formulier zegt welke letters de toetsen krijgen (data-stap), of
-// ± en of erbij horen (data-stap-of), en de namen van de velden voor Neem over (data-namen, met stapNaam).
+// ± en of erbij horen (data-stap-of), of ∛ erbij hoort (data-stap-derde, bij x³), en de namen van de velden voor Neem over (data-namen, met stapNaam).
 function stapAttrs(q) {
   const s = stapToetsen(q);
   if (!s) return '';
   const namen = (q.fields ?? []).map(stapNaam);
-  return ` data-stap="${s.letters}"${s.of ? ' data-stap-of' : ''}${namen.some(Boolean) ? ` data-namen="${esc(namen.join('|'))}"` : ''}`;
+  return ` data-stap="${s.letters}"${s.of ? ' data-stap-of' : ''}${q.tussenstappen?.derde ? ' data-stap-derde' : ''}${namen.some(Boolean) ? ` data-namen="${esc(namen.join('|'))}"` : ''}`;
 }
 // De losse letters die in de vraag in wiskundezetting staan, zoals x, s of p in "Los op: 4p = 1". Kleine letters
 // eerst, met x voorop. Een letter die ergens voor een haakje staat, zoals de f van f(x) of de P van een punt, telt niet.

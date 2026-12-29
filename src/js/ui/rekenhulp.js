@@ -124,6 +124,7 @@ const uitspraak = (t) =>
     .replace(/\^/g, ' tot de macht ')
     .replace(/²/g, ' kwadraat ')
     .replace(/√/g, ' wortel ')
+    .replace(/∛/g, ' derdemachtswortel ')
     .replace(/±/g, ' plus of min ')
     .replace(/=/g, ' is ')
     .replace(/ +/g, ' ')
@@ -386,7 +387,11 @@ function typ(k) {
   teken();
   if (k === 'REGEL') return zeg('Nieuwe regel.');
   // Een uitdrukking die te lezen is, leest een schermlezer voor zoals de site hem leest, zoals "a kwadraat".
-  zeg((veld.hasAttribute('data-uitdrukking') && UITDRUKKING.zeg?.(t)) || uitspraak(t) || 'leeg');
+  zeg(
+    (veld.hasAttribute('data-uitdrukking') && UITDRUKKING.zeg?.(t, veld.dataset.exponent)) ||
+      uitspraak(t) ||
+      'leeg',
+  );
 }
 // Een toets in een veld voor een berekening. Een rekenteken krijgt een spatie ervoor en erna. Een min na een getal of
 // een haakje sluiten is een aftrekmin, en anders een negatieve min, die vast aan het getal erachter staat.

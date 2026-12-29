@@ -17,7 +17,7 @@ import {
 import { toets, uitdrukkingToetsen, uitdrukkingTyp } from '../src/js/ui/rekenhulp.js';
 import { stapToetsenHTML as stapToetsen } from '../src/js/ui/rekenhulp-stappen.js';
 
-const stapToetsenHTML = (letters, of = true) => stapToetsen(letters, of, toets);
+const stapToetsenHTML = (letters, of = true, derde) => stapToetsen(letters, of, toets, derde);
 
 const allemaal = (doel, lijst, verwacht) => {
   for (const r of lijst)
@@ -209,8 +209,10 @@ test('onder het vak staat hoe de site elke regel leest', () => {
 // 346 (alleen de manier kiezen), 349 (de oppervlakte als formule) en 353 tot en met 360 (aflezen).
 const MET_VAK = [
   6, 7, 9, 10, 327, 329, 330, 333, 337, 338, 339, 340, 341, 342, 345, 347, 348, 350, 361, 362, 363,
-  364, 365, 366, 389, 390, 415, 429, 431,
+  364, 365, 366, 389, 390, 415, 429, 431, 470,
 ];
+// Hier heeft alleen een deel van de vragen het vak: niet die waarin je alleen het aantal oplossingen kiest.
+const SOMS_VAK = [469];
 const juisteRegel = (q, x) => {
   const g = q.fields.filter((f) => f.grp != null).map((f) => f.a);
   return g.length ? g.map((a) => `${x} = ${String(a).replace('.', ',')}`).join(' of ') : null;
@@ -220,20 +222,25 @@ test('de uitwerking en de goede oplossingen zijn nooit fout in de tussenstappen'
   const skills = TOPICS.flatMap((t) => t.skills);
   assert.deepEqual(
     skills
-      .filter((s) => makeQuestion(s, 1).tussenstappen)
+      .filter((s) => !SOMS_VAK.includes(s.id) && makeQuestion(s, 1).tussenstappen)
       .map((s) => s.id)
       .sort((a, b) => a - b),
     MET_VAK,
   );
-  for (const skill of skills.filter((s) => MET_VAK.includes(s.id)))
+  const gezien = new Set(),
+    metDerde = new Set();
+  for (const skill of skills.filter((s) => [...MET_VAK, ...SOMS_VAK].includes(s.id)))
     for (let seed = 1; seed <= 40; seed++) {
       const q = makeQuestion(skill, seed),
         doel = q.tussenstappen;
+      if (!doel && SOMS_VAK.includes(skill.id)) continue;
       assert.ok(doel, `${skill.id} seed ${seed} zonder tussenstappen`);
+      gezien.add(skill.id);
       // De tussenstappen staan in de Rekenhulp, dus die moet er zijn.
       assert.notEqual(rekNiveau(skill, q), false, `${skill.id} seed ${seed} zonder Rekenhulp`);
       for (const s of q.steps.filter((x) => typeof x === 'string'))
         assert.notEqual(oordeel(s, doel), 'fout', `${skill.id} seed ${seed}: ${s}`);
+      if (doel.derde) metDerde.add(skill.id);
       const goed = juisteRegel(q, doel.x);
       if (goed) assert.notEqual(oordeel(goed, doel), 'fout', `${skill.id} seed ${seed}: ${goed}`);
       // Met het goede antwoord en de uitwerking als tussenstappen is er niets mis.
@@ -243,6 +250,131 @@ test('de uitwerking en de goede oplossingen zijn nooit fout in de tussenstappen'
       ];
       assert.equal(melding(q, vals), '', `${skill.id} seed ${seed}`);
     }
+  for (const id of SOMS_VAK) assert.ok(gezien.has(id), `${id} heeft nooit tussenstappen`);
+  // Alleen hier staat er een vergelijking met x³ (#104).
+  assert.deepEqual([...metDerde].sort(), [469, 470]);
+});
+
+test('bij een vergelijking met x³ kijkt de site de regels ook na (#104)', () => {
+  // 5x³ + 2 = -48, met de oplossing ∛-10 ≈ -2,15.
+  const doel = TS([[5, 0, 0, 50]]);
+  allemaal(
+    doel,
+    [
+      '5x^3 + 2 = -48',
+      '2 + 5x³ = −48',
+      '5x^3 = -48 - 2',
+      '5x^3 = -50',
+      'x^3 = -50/5',
+      'x^3 = -10',
+      '-10 = x^3',
+      'x = ∛-10',
+      'x = ∛−10',
+      'x = ∛(-10)',
+      'x = ∛(-50/5)',
+      'x = -∛10',
+      'x = +∛-10',
+    ],
+    'goed',
+  );
+  allemaal(
+    doel,
+    [
+      '5x^3 = -46',
+      '5x^3 = 50',
+      'x^3 = -50',
+      'x^3 = 10',
+      'x = 2,15',
+      'x = ∛10',
+      'x = ∛-50',
+      // Een ∛ met bijna het goede getal eronder.
+      'x = ∛-11',
+      'x = ∛-9,2',
+      'x = ∛(-46/5)',
+      'x = ±∛10',
+      'x = ∛-10 of x = ∛10',
+      'x = 2,15 of x = -2,15',
+      'x = ±2,15',
+      'x = -10/3',
+      '5x^2 = -50',
+    ],
+    'fout',
+  );
+  // Afgerond, of niet zeker te beoordelen: nooit fout.
+  allemaal(
+    doel,
+    [
+      'x = -2,15',
+      'x ≈ -2,15',
+      'x ≈ -2,2',
+      'x = -2,154',
+      'x^3 + x = -10',
+      '(x + 1)^3 = 4',
+      'x^4 = 12',
+      '5 · ∛-10 = x',
+      'x = ∛-10 = -2,15',
+      'x = ∛x',
+      'x = ∛',
+      'x = ∛(8)(2)',
+      'x = derdemachtswortel van -10',
+      'k = -10',
+    ],
+    null,
+  );
+  // Met een breuk ervoor, en met 0 als oplossing.
+  allemaal(TS([[1 / 3, 0, 0, -9]], 't'), ['1/3t^3 = 9', 't^3 = 27', 't = 3', 't = ∛27'], 'goed');
+  // Een afgerond rechterlid, ook onder de wortel.
+  allemaal(TS([[3, 0, 0, 10]]), ['x^3 = -3,33', 'x^3 = -3,3', 'x = ∛-3,33', 'x = -∛3,3'], null);
+  // Bij ∛200 ligt ook een fout ver van het goede getal dicht bij de oplossing.
+  allemaal(TS([[1, 0, 0, -200]]), ['x = ∛210', 'x = ∛190'], 'fout');
+  allemaal(TS([[1, 0, 0, -200]]), ['x = ∛200'], 'goed');
+  allemaal(TS([[1, 0, 0, -200]]), ['x = 5,85', 'x ≈ 5,8'], null);
+  allemaal(TS([[2, 0, 0, 0]]), ['2x^3 = 0', 'x = 0'], 'goed');
+  allemaal(TS([[8, 0, 0, -27]]), ['x = ∛(27/8)', 'x = 1,5'], 'goed');
+  // Bij een vraag zonder x³ blijft een regel met x³ of ∛ buiten beschouwing.
+  allemaal(TS([[1, 0, -16]]), ['x^3 = 10', 'x = ∛10'], null);
+  assert.equal('derde' in TS([[1, 0, -16]]), false);
+  // Een derdegraadsvergelijking met ook x² of x kan niet.
+  for (const v of [
+    [1, 0, 2, 3],
+    [1, 2, 0, 3],
+    [0, 0, 0, 3],
+    [1, 0, 0, NaN],
+  ])
+    assert.throws(() => TS([v]));
+  const m = melding({ fields: [{ a: -2.15 }], tussenstappen: doel }, [
+    '2,15',
+    '5x^3 = -50\nx^3 = -10\nx = ∛10',
+  ]);
+  assert.match(m, /mis in regel 3: .*derdemachtswortel/);
+});
+
+test('het tabblad Stappen bij x³: een toets ∛, Zo lees ik het en Neem over (#104)', () => {
+  const t = stapToetsenHTML('x', true, true);
+  assert.match(t, /data-k="S:∛" aria-label="derdemachtswortel"/);
+  // 27 toetsen en Leeg: precies vier rijen.
+  assert.equal([...t.matchAll(/data-k="S:/g)].length, 28);
+  assert.doesNotMatch(stapToetsenHTML('x'), /∛/);
+  assert.equal(uitdrukkingTyp(uitdrukkingTyp('x = ', '∛'), '-'), 'x = ∛−');
+  // Een regel met ∛ staat er met het getekende wortelteken, maar alleen bij een vraag met x³.
+  const h = zien('x = ∛-10', 'x', true);
+  assert.match(h, /<svg/);
+  assert.match(h, /derdemachtswortel van min 10\./);
+  assert.doesNotMatch(zien('x = ∛-10', 'x'), /<svg/);
+  assert.doesNotMatch(zien('x = ∛(<b>8</b>)', 'x', true), /<b>/);
+  // Het formulier geeft de toets alleen bij x³, en x^3 is de naam van het veld voor x³.
+  let veldX3 = false;
+  for (let seed = 1; seed <= 40; seed++) {
+    const q = makeQuestion(soort(470), seed),
+      derde = !!q.tussenstappen.derde;
+    assert.equal(/ data-stap-derde/.test(rekenhulpHTML(soort(470), q).attrs), derde);
+    if (!derde || !q.fields[1]?.sel) continue;
+    veldX3 = true;
+    const { x } = q.tussenstappen;
+    for (const macht of ['^3', '³'])
+      assert.deepEqual(overnemen(`${x}${macht} = -10`, veldenVan(q), x).vul, [[0, '-10']]);
+  }
+  assert.ok(veldX3);
 });
 
 test('het formulier heeft een verborgen bron en een knop naar het tabblad Stappen, en het telt niet mee', () => {
@@ -678,7 +810,7 @@ test('bij elke vraagsoort zijn de veldnamen woorden, en 4x = 8 vult nooit 8 in',
         soort: q.fields[i].sel || q.fields[i].teken ? 'keuze' : 'getal',
       }));
       for (const { naam } of velden)
-        assert.match(naam, /^([a-z]+(_[a-z0-9]+)?(\^2|²)?)?$/i, `${skill.id} seed ${seed}`);
+        assert.match(naam, /^([a-z]+(_[a-z0-9]+)?(\^[23]|²)?)?$/i, `${skill.id} seed ${seed}`);
       const x = q.tussenstappen?.x ?? null;
       for (const regel of ['4x = 8', '4p = 8', 's + 1 = 8', '2 · KL = 8'])
         assert.equal(

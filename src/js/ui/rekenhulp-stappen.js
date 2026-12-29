@@ -23,7 +23,7 @@ const bewaard = new Map();
 
 // Zeven kolommen en vier rijen, zodat het paneel op een kleine telefoon niet hoger wordt dan het tabblad Rekenen.
 // Vaste toetsen: cijfers, komma, rekentekens, =, haakjes, macht, kwadraat, wortel, nieuwe regel en wissen. Op de
-// onderste rij komen de letters van de vraag, en ± en of als die zin hebben; Leeg vult de rest. De waarde begint met
+// onderste rij komen de letters van de vraag, ± en of als die zin hebben, en ∛ bij een vraag met x³ (derde); Leeg vult de rest. De waarde begint met
 // S:, zodat het geen toets van een ander tabblad is. [tekst, waarde, soort, naam voor een schermlezer]
 const VAST = [
   ['7'], ['8'], ['9'], ['=', '=', 'op', 'is gelijk aan'], ['(', '(', 'fn', 'haakje openen'], [')', ')', 'fn', 'haakje sluiten'], ['⌫', 'WIS', 'fn', 'Wis het laatste teken'],
@@ -31,15 +31,18 @@ const VAST = [
   ['1'], ['2'], ['3'], ['·', '*', 'op', 'keer'], ['/', '/', 'op', 'breukstreep'], ['²', '^2', 'fn', 'kwadraat'], ['↵', 'REGEL', 'fn', 'nieuwe regel'],
   ['0'], [',', ',', '', 'komma'],
 ]; // prettier-ignore
-function stapToetsenHTML(letters, of, toets) {
+function stapToetsenHTML(letters, of, toets, derde = false) {
   const extra = [
-    ...[...letters].slice(0, of ? 2 : 4).map((l) => [`<span class="v">${l}</span>`, l, '', l]),
+    ...[...letters]
+      .slice(0, derde ? 1 : of ? 2 : 4)
+      .map((l) => [`<span class="v">${l}</span>`, l, '', l]),
     ...(of
       ? [
           ['±', '±', 'fn', 'plus of min'],
           ['of', 'OF', 'fn', 'of'],
         ]
       : []),
+    ...(derde ? [['∛', '∛', 'fn', 'derdemachtswortel']] : []),
   ];
   const leeg = toets(['Leeg', 'S:LEEG', 'fn', 'Maak het vak leeg']);
   return (
@@ -117,10 +120,16 @@ function zet(form) {
   h().stapMelding = null;
   const letters = form.dataset.stap,
     of = form.hasAttribute('data-stap-of'),
-    soort = `${letters}${of ? '+' : ''}`;
+    derde = form.hasAttribute('data-stap-derde'),
+    soort = `${letters}${of ? '+' : ''}${derde ? '3' : ''}`;
   if (soort !== stapSoort) {
     stapSoort = soort;
-    r.paneel.querySelector('#rh-staptoetsen').innerHTML = stapToetsenHTML(letters, of, r.toets);
+    r.paneel.querySelector('#rh-staptoetsen').innerHTML = stapToetsenHTML(
+      letters,
+      of,
+      r.toets,
+      derde,
+    );
   }
   const x = bron?.dataset.stappen;
   // Bij een ontbinding (#337) past geen voorbeeld met een som of een oplossing.
@@ -131,7 +140,9 @@ function zet(form) {
       : form.querySelector('[data-formule]')
         ? 'Bijvoorbeeld:\n7 = 2 · 3 + b\nb = 1'
         : x
-          ? `Bijvoorbeeld:\n${x}^2 - 6${x} + 5 = 0\n${x} = 1 of ${x} = 5`
+          ? derde
+            ? `Bijvoorbeeld:\n${x}^3 + 4 = 5\n${x} = 1`
+            : `Bijvoorbeeld:\n${x}^2 - 6${x} + 5 = 0\n${x} = 1 of ${x} = 5`
           : 'Bijvoorbeeld:\n12 · 3 = 36\n36 + 4 = 40';
   // Neem over is er alleen als er een veld is om in te vullen: niet bij meerkeuze, alleen keuzelijsten of een
   // tekening.
@@ -161,7 +172,13 @@ function teken() {
   const m = h().stapMelding;
   zienVak.classList.toggle('fout', !!m && !m.ok);
   if (m) zienVak.textContent = m.tekst;
-  else if (v.value.trim()) zienVak.innerHTML = zien(v.value, letters);
+  else if (v.value.trim())
+    zienVak.innerHTML = zien(
+      v.value,
+      letters,
+      formNu()?.hasAttribute('data-stap-derde'),
+      document.querySelector('#pform [data-exponent]')?.dataset.exponent,
+    );
   else zienVak.innerHTML = `<span class="muted">${UITLEG[bron ? 'nakijken' : 'vrij']}</span>`;
   // Een melding lees je van het begin, de regels bij de laatste regel, want daar typt de leerling.
   zienVak.scrollTop = m ? 0 : zienVak.scrollHeight;
@@ -236,6 +253,7 @@ function veldenVan(form) {
         // Bij een topvorm (#339) mag een regel ook met g(x) = beginnen.
         functie: el.dataset.functie,
         letter: el.dataset.uitdrukking,
+        exponent: el.dataset.exponent,
         waarde: el.value ?? '',
         soort,
         eenheid: el.closest('.fin')?.lastElementChild?.textContent ?? '',

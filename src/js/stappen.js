@@ -7,7 +7,7 @@
 // tussenstappen nakijkt. Geen DOM: de tests draaien het in Node.
 import { parseNum } from './answers.js';
 import { BEREKENING } from './math.js';
-import { esc, T } from './typeset.js';
+import { esc, T, wortel } from './typeset.js';
 import {
   leesUitdrukking as lees,
   uitdrukkingHTML as html,
@@ -33,41 +33,61 @@ const vreemd = (d, letters) =>
     [...String(letters)].reduce((s, l) => s.split(l).join(''), d.replace(/wortel|sqrt/gi, '')),
   );
 // Kan de site één kant van een regel lezen, met alleen de letters van de vraag?
-const leesbaar = (s, letters) => !vreemd(s, letters) && lees(s);
+// exponent is de letter die na ^ mag, zoals t in 40 · 1,5^t (#104), of leeg.
+const leesbaar = (s, letters, exponent) => !vreemd(s, letters) && lees(s, exponent);
+
+// Een kant met alleen een derdemachtswortel van een getal, zoals ∛-10, -∛10 of ∛(27/8) (#104). Een uitdrukking kent
+// ∛ niet, want die rekent exact, dus dit staat apart. Alleen bij een vraag met x³ (derde). Geeft { min, binnen, los }:
+// of er een min voor staat, wat onder de wortel staat en of dat zonder haakjes is. Null als het iets anders is.
+// Er mag ook een + voor staan, want zo leest het nakijken ±∛10.
+const DERDE = /^\s*([-−–‒+]?)\s*∛\s*(?:\((.+)\)|([-−–‒]?\s*\d+(?:[.,]\d+)?))\s*$/;
+function derdemachtswortel(s) {
+  const m = DERDE.exec(s),
+    binnen = m && leesbaar(m[2] ?? m[3], '');
+  return binnen ? { min: !!m[1] && m[1] !== '+', binnen, los: m[2] === undefined } : null;
+}
+const derdeHTML = ({ min, binnen, los }) =>
+  `${min ? '−' : ''}${wortel(`${html(binnen.boom)}${los ? '' : '<span class="sr"> einde wortel</span>'}`, true)}`;
+const derdeZeg = ({ min, binnen }) =>
+  `${min ? 'min ' : ''}derdemachtswortel van ${zeg(binnen.boom)}`;
 
 // Een regel zoals de site hem leest, in wiskundezetting, met ∨ tussen de delen. Kan de site een deel niet lezen,
 // zoals gewone tekst, een andere letter of een rekensom met %, dan staat de hele regel er gewoon als tekst. Zo maakt
-// het van "ik denk 3 of 4" geen ∨. Veilig als HTML: html maakt het uit de boom, en tekst gaat door esc.
-function regelHTML(regel, letters = 'x') {
+// het van "ik denk 3 of 4" geen ∨. Veilig als HTML: html maakt het uit de boom, en tekst gaat door esc. Met derde
+// leest hij ook een derdemachtswortel.
+function regelHTML(regel, letters = 'x', derde = false, exponent) {
   const delen = regel.split(OF).map((d) => d.split(/(=|≈)/));
   // Een kant met alleen een hoofdletter, zoals de S van S = 5t + 60, blijft een hoofdletter. In een berekening maakt
   // het lezen er een kleine letter van, dus dan staat de regel er als tekst.
   const hoofd = (s) => /^[A-Z]$/.test(s.trim()) && String(letters).includes(s.trim());
-  const kan = (s) => hoofd(s) || (!/[A-Z]/.test(s) && leesbaar(s, letters));
+  const wortel3 = (s) => derde && derdemachtswortel(s);
+  const kan = (s) => hoofd(s) || wortel3(s) || (!/[A-Z]/.test(s) && leesbaar(s, letters, exponent));
+  const kant = (s) => {
+    const w = wortel3(s);
+    return hoofd(s) ? T(s.trim()) : w ? derdeHTML(w) : html(lees(s, exponent).boom);
+  };
   if (delen.some((d) => d.some((s, i) => i % 2 === 0 && !kan(s)))) return esc(regel);
-  return delen
-    .map((d) =>
-      d.map((s, i) => (i % 2 ? ` ${s} ` : hoofd(s) ? T(s.trim()) : html(lees(s).boom))).join(''),
-    )
-    .join(' ∨ ');
+  return delen.map((d) => d.map((s, i) => (i % 2 ? ` ${s} ` : kant(s))).join('')).join(' ∨ ');
 }
 // Hoe een schermlezer een regel voorleest, zodat je hoort hoe de site hem leest. Een regel die de site niet kan
 // lezen, leest hij voor zoals hij er staat.
-function regelZeg(regel, letters = 'x') {
+function regelZeg(regel, letters = 'x', derde = false, exponent) {
   const delen = regel.split(OF).map((d) => d.split(/=|≈/));
-  if (delen.some((d) => d.some((s) => !leesbaar(s, letters)))) return regel;
-  return delen.map((d) => d.map((s) => zeg(lees(s).boom)).join(' is ')).join(' of ');
+  const wortel3 = (s) => derde && derdemachtswortel(s);
+  if (delen.some((d) => d.some((s) => !wortel3(s) && !leesbaar(s, letters, exponent)))) return regel;
+  const kant = (s) => (wortel3(s) ? derdeZeg(wortel3(s)) : zeg(lees(s, exponent).boom));
+  return delen.map((d) => d.map(kant).join(' is ')).join(' of ');
 }
 
 // Wat onder het vak staat ("Zo lees ik het"): elke regel zoals de site hem leest. Het zichtbare deel is voor een
 // schermlezer verborgen; die hoort de laatste regel in woorden, want daar typt de leerling.
-function zien(raw, letters = 'x') {
+function zien(raw, letters = 'x', derde = false, exponent) {
   const lijst = regels(raw);
   if (!lijst.length) return '';
   const rijen = lijst
-    .map((r) => `<span class="uitdr-stap">${regelHTML(r, letters)}</span>`)
+    .map((r) => `<span class="uitdr-stap">${regelHTML(r, letters, derde, exponent)}</span>`)
     .join('');
-  return `<span aria-hidden="true"><span class="muted">Zo lees ik het:</span> ${rijen}</span><span class="sr">Zo lees ik regel ${lijst.length}: ${esc(regelZeg(lijst[lijst.length - 1], letters))}.</span>`;
+  return `<span aria-hidden="true"><span class="muted">Zo lees ik het:</span> ${rijen}</span><span class="sr">Zo lees ik regel ${lijst.length}: ${esc(regelZeg(lijst[lijst.length - 1], letters, derde, exponent))}.</span>`;
 }
 
 // Neem over in het tabblad Stappen: zet wat er op de laatste regel staat in een antwoordveld, letterlijk. De site
@@ -94,7 +114,8 @@ function zien(raw, letters = 'x') {
 const naamVan = (s) =>
   String(s ?? '')
     .replace(/\s+/g, '')
-    .replace(/²/g, '^2');
+    .replace(/²/g, '^2')
+    .replace(/³/g, '^3');
 const toonNaam = (s) => s.trim().replace(/-/g, '−');
 const isNaam = (s) => /^[a-z]{1,2}(\^2)?$/i.test(s);
 const vulbaar = (v) => v && (v.soort ?? 'getal') !== 'keuze';
@@ -126,7 +147,7 @@ function formuleUit(regel, velden, v) {
   const metNaam = kanten.length === 2 && [v.naam, v.functie].includes(naamVan(kanten[0]));
   if (kanten.length > 1 && !metNaam) return null;
   const R = kanten[kanten.length - 1];
-  if (!R || !leesbaar(R, v.letter)) return null;
+  if (!R || !leesbaar(R, v.letter, v.exponent)) return null;
   const andere = velden.some((w) => w !== v && w.naam === v.naam);
   return R.includes(v.letter) || (metNaam && !andere) ? R : null;
 }
@@ -163,7 +184,7 @@ function overnemen(raw, velden, opties) {
     velden = velden.map((w) => (w === v ? { soort: 'keuze' } : w));
     if (!velden.some(vulbaar))
       return {
-        reden: `De laatste regel is nog geen formule. Overnemen kan met een regel zoals ${v.functie ? `${v.functie} = 2(x + 1)^2 - 3` : `${v.naam} = 2${v.letter} + 1`}.`,
+        reden: `De laatste regel is nog geen formule. Overnemen kan met een regel zoals ${v.functie ? `${v.functie} = 2(x + 1)^2 - 3` : v.exponent ? `${v.naam} = 7 · 3^${v.exponent}` : `${v.naam} = 2${v.letter} + 1`}.`,
       };
   }
   if (!velden.some(vulbaar))
@@ -311,4 +332,14 @@ function losOvernemen(regel, velden, doel) {
   return { vul: [[i, t]] };
 }
 
-export { regels, OF, vreemd, regelHTML, regelZeg, zien, overnemen, zonderEenheid };
+export {
+  regels,
+  OF,
+  vreemd,
+  derdemachtswortel,
+  regelHTML,
+  regelZeg,
+  zien,
+  overnemen,
+  zonderEenheid,
+};

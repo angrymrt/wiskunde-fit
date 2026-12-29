@@ -9,7 +9,7 @@
 // laadt alleen met de onderwerpen die tussenstappen nakijken, want die importeren TS. Het vult STAPPEN in math.js in,
 // dat het nakijken in main.js en de proeftoets gebruiken. Geen DOM: de tests draaien het in Node.
 import { STAPPEN } from './math.js';
-import { OF, regelHTML, regels, vreemd } from './stappen.js';
+import { OF, derdemachtswortel, regelHTML, regels, vreemd } from './stappen.js';
 import { leesUitdrukking as lees } from './uitdrukking.js';
 
 // De delen van een regel om na te kijken. Een ± maakt van een deel twee delen, zoals bij x = (6 ± √16)/2.
@@ -28,7 +28,9 @@ function delen(regel) {
 // lezen is, er een andere letter in staat of de onbekende in een noemer.
 function veelterm(s, x) {
   const r = lees(s);
-  if (!r) return null;
+  return r && coefficienten(r, x);
+}
+function coefficienten(r, x) {
   const getal = (t) => (t.c.n / t.c.d) * Math.sqrt(t.r);
   const c = [];
   for (const t of r.w.t.values()) {
@@ -44,13 +46,24 @@ function veelterm(s, x) {
   return n ? Array.from(c, (v) => (v || 0) / n) : null;
 }
 
-// De oplossingen van c[0] + c[1]x + c[2]x² = 0, van klein naar groot. Null als de site dat niet zeker weet:
-// bij een hogere graad, of als er geen onbekende meer in staat, zoals bij 0 = 0 of bij een ingevulde x.
-function oplossingen(c) {
+// Eén kant als veelterm bij een vraag met x³ (#104): daar mag ook een derdemachtswortel van een getal staan, zoals in
+// x = ∛-10.
+function veeltermDerde(s, x) {
+  const w = derdemachtswortel(s);
+  if (!w) return veelterm(s, x);
+  const c = coefficienten(w.binnen, x);
+  return c && [Math.cbrt(c[0] || 0) * (w.min ? -1 : 1)];
+}
+
+// De oplossingen van c[0] + c[1]x + c[2]x² = 0, van klein naar groot, en met derde ook van c[0] + c[3]x³ = 0. Null
+// als de site dat niet zeker weet: bij een andere derde graad of een hogere, of als er geen onbekende meer in staat,
+// zoals bij 0 = 0 of bij een ingevulde x.
+function oplossingen(c, derde = false) {
   const schaal = Math.max(0, ...c.map(Math.abs));
   if (!schaal) return null;
   const k = c.map((v) => (Math.abs(v) < 1e-12 * schaal ? 0 : v));
   while (k.length && !k[k.length - 1]) k.pop();
+  if (derde && k.length === 4 && !k[1] && !k[2]) return [Math.cbrt(-k[0] / k[3])];
   if (k.length < 2 || k.length > 3) return null;
   const [p, q, r = 0] = k;
   if (!r) return [-p / q];
@@ -66,18 +79,22 @@ function oplossingen(c) {
 // leerling heeft afgerond, zoals 0,56 bij (−3 + √17)/2: die is niet aantoonbaar fout.
 const gelijk = (u, t) => Math.abs(u - t) <= 1e-6 * Math.max(1, Math.abs(t));
 const dichtbij = (u, t) => Math.abs(u - t) <= 0.05 + 0.01 * Math.abs(t);
+// Bij een regel met x³ vergelijkt de site de derde machten: derdemachtswortels liggen dicht bij elkaar, dus anders valt
+// een fout als 5x³ = -46 in plaats van 5x³ = -50 niet op. Hetzelfde geldt bij x = ∛(-46/5). Een afgerond
+// rechterlid, zoals x³ = 3,33 of x = ∛3,33, mag wel.
+const dichtbijDerde = (u, t) => dichtbij(u ** 3, t ** 3);
 // De oplossingen van een regel (lr) tegen die van de vergelijking uit de vraag (vr): 'goed' als ze gelijk
 // zijn, 'fout' als de regel een oplossing heeft die niet bij de vraag hoort, of geen oplossing terwijl de
 // vraag die wel heeft. Anders null: mist de regel alleen oplossingen, zoals x = 1 als losse regel, dan kan
 // dat een deel van het antwoord zijn.
-function tegen(lr, vr) {
+function tegen(lr, vr, bij) {
   if (
     lr.every((u) => vr.some((t) => gelijk(u, t))) &&
     vr.every((t) => lr.some((u) => gelijk(u, t)))
   )
     return 'goed';
   if (!lr.length) return 'fout';
-  return lr.some((u) => !vr.some((t) => dichtbij(u, t))) ? 'fout' : null;
+  return lr.some((u) => !vr.some((t) => bij(u, t))) ? 'fout' : null;
 }
 
 // Een noemer zonder haakjes, zoals in (-5 ± √49)/2·2. De site leest dat van links naar rechts, maar de
@@ -99,28 +116,33 @@ function oordeel(regel, doel) {
 // is een regel die oplossingen uit verschillende ervan verzamelt ook niet fout, zoals de x-coördinaten van
 // meer punten.
 function lezing(regel, doel) {
-  const x = doel.x;
+  const { x, derde } = doel,
+    kant = derde ? veeltermDerde : veelterm;
   if (/[<>≤≥]/.test(regel)) return null;
   const lijst = delen(regel);
   if (!lijst) return null;
   const lr = [];
+  let bij = dichtbijDerde;
   for (const d of lijst) {
     const kanten = d.split('=');
     if (kanten.length !== 2 || vreemd(d, x)) return null;
-    const [L, R] = kanten.map((k) => veelterm(k, x));
+    const [L, R] = kanten.map((k) => kant(k, x));
     if (!L || !R) return null;
     const o = oplossingen(
       Array.from({ length: Math.max(L.length, R.length) }, (_, i) => (L[i] || 0) - (R[i] || 0)),
+      derde,
     );
     if (!o) return null;
+    // Zonder x³ staat er een oplossing als getal, misschien afgerond. Een ∛ is exact, dus dan niet.
+    if (!derde || ((L[3] || 0) === (R[3] || 0) && !kanten.some(derdemachtswortel))) bij = dichtbij;
     lr.push(...o);
   }
-  const vr = doel.vgl.map((v) => oplossingen([...v].reverse()) ?? []),
-    uit = vr.map((v) => tegen(lr, v));
+  const vr = doel.vgl.map((v) => oplossingen([...v].reverse(), derde) ?? []),
+    uit = vr.map((v) => tegen(lr, v, bij));
   if (uit.includes('goed')) return 'goed';
   if (!uit.every((u) => u === 'fout')) return null;
   const samen = vr.flat();
-  return vr.length > 1 && lr.length && lr.every((u) => samen.some((t) => dichtbij(u, t)))
+  return vr.length > 1 && lr.length && lr.every((u) => samen.some((t) => bij(u, t)))
     ? null
     : 'fout';
 }
@@ -134,20 +156,26 @@ function misgegaan(q, vals = []) {
   const lijst = regels(vals[q.fields.length]),
     k = lijst.findIndex((r) => oordeel(r, doel) === 'fout');
   if (k < 0) return '';
-  return `In je tussenstappen ging het mis in regel ${k + 1}: ${regelHTML(lijst[k], doel.x)}. Die vergelijking heeft andere oplossingen dan de vergelijking uit de vraag. `;
+  return `In je tussenstappen ging het mis in regel ${k + 1}: ${regelHTML(lijst[k], doel.x, doel.derde)}. Die vergelijking heeft andere oplossingen dan de vergelijking uit de vraag. `;
 }
 
 // Voor een generator: de gegevens voor het vak, in de vraag als tussenstappen. vgl zijn de vergelijkingen uit
 // de vraag als [a, b, c] voor ax² + bx + c = 0, dus links min rechts; a mag 0 zijn bij een lineaire
-// vergelijking. Heeft de vraag meer vergelijkingen, zoals f(x) = 0 en f(x) = g(x), geef ze dan allemaal: een
+// vergelijking. Bij ax³ + d = 0 is het [a, 0, 0, d] (#104); een derdegraadsvergelijking met ook x² of x kan niet. Dan
+// staat derde in de gegevens, en leest de site ook een derdemachtswortel. Heeft de vraag meer vergelijkingen, zoals f(x) = 0 en f(x) = g(x), geef ze dan allemaal: een
 // regel is pas fout als hij bij geen ervan past. x is de onbekende. Alleen gegevens, zodat een bewaarde
 // proeftoets het nog heeft.
 function TS(vgl, x = 'x') {
   if (!/^[a-z]$/.test(x)) throw new Error(`Geen letter voor de onbekende: ${x}`);
   for (const v of vgl)
-    if (v.length !== 3 || !v.some((c) => c) || !v.every(Number.isFinite))
+    if (
+      !(v.length === 3 || (v.length === 4 && v[0] && !v[1] && !v[2])) ||
+      !v.some((c) => c) ||
+      !v.every(Number.isFinite)
+    )
       throw new Error(`Geen vergelijking: ${JSON.stringify(v)}`);
-  return { vgl: vgl.map((v) => [...v]), x };
+  const derde = vgl.some((v) => v.length === 4);
+  return { vgl: vgl.map((v) => [...v]), x, ...(derde ? { derde } : {}) };
 }
 
 STAPPEN.melding = misgegaan;
